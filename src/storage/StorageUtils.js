@@ -1,0 +1,29 @@
+export const StorageKeys = {
+    token: "token",
+    userId: "userId",
+    users: 'users',
+    fixtures: 'fixtures',
+    lastRefreshFixtures: "lastRefreshFixtures",
+    lastRefreshUsers: "lastRefreshUsers",
+    busy: 'busy',
+    height: "height",
+    images: "images",
+    admin: "admin"
+}
+
+export function getValueFromStorage(key, defaultValue) {
+    let value = localStorage.getItem(key)
+
+    if (value == undefined ||
+        value == "undefined" ||
+        value == null ||
+        value == "null") {
+        value = defaultValue;
+    }
+    
+    return value
+}
+
+export function setValueInStorage(key, value) {
+    localStorage.setItem(key, value)
+}

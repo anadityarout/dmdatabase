@@ -59,8 +59,8 @@ export const ListFiles = async (projectId, cacheOverride) => {
     });
 
     try {
-        const response = await client.send(command);
-        const fileNames = response.Contents.map(item => { return item.Key })
+        const response = await client.send(command).Contents ?? [];
+        const fileNames = response.map(item => { return item.Key })
 
         console.log(fileNames)
 

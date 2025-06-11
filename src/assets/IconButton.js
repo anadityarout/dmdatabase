@@ -16,7 +16,7 @@ export function IconButton(props) {
             style={finalStyles}
             title={props.hint}
             onClick={props.onClick}>
-            <Container style={{alignItems: "center", fontSize: 20}} gap={8}>
+            <Container style={{alignItems: "center"}} gap={8}>
                 <img style={{ width: props.override ? undefined: 32, height: props.override ? undefined: 32, verticalAlign: "middle" }} src={props.icon} />
                 {props.label && <text>{props.label}</text>}
             </Container>

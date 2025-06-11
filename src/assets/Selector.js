@@ -4,9 +4,8 @@ import React from 'react';
 export function Selector(props) {
     const finalStyle = {
         ...props.style,
-        fontSize: 20,
+        fontSize: 18,
         color: props.selected ? Colors.White : Colors.Black,
-        fontWeight: props.selected ? "bold" : undefined,
         backgroundColor: props.selected ? Colors.Orange : undefined,
     }
 

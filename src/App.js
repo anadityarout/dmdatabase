@@ -1,4 +1,6 @@
 import './App.css';
+import { Context } from './Context.js';
+import { Modal } from './assets/Modal.js';
 import React, { useEffect } from 'react';
 import { LoggedOutView } from './loggedout/LoggedOutView';
 import { LeftBarView } from './toolbars/LeftBar';
@@ -9,6 +11,7 @@ import { Container } from './assets/Container';
 import { Colors } from './assets/constants/Colors';
 
 function App() {
+  const context = React.useContext(Context)
   const [isLoggedIn, setIsLoggedIn] = React.useState(
     getValueFromStorage(StorageKeys.token, null) != null &&
     getValueFromStorage(StorageKeys.userId, null) != null
@@ -37,7 +40,15 @@ function App() {
           }
         </div>
       </div>
-      <div style={{ height: 2 }} />
+      <Modal
+        title={context.modal?.title}
+        message={context.modal?.message}
+        onCancel={context.modal?.onCancel}
+        onConfirm={context.modal?.onConfirm}
+        confirmLabel={context.modal?.confirmLabel}
+        cancelLabel={context.modal?.cancelLabel}
+        placeholder={context.modal?.placeholder}
+        isShowing={context.modal !== null && context.modal !== undefined} />
     </Container>
   );
 }

@@ -1,4 +1,4 @@
-import React, { createRef, useRef } from 'react';
+import React, { createRef, useContext, useRef } from 'react';
 import { Container } from '../assets/Container';
 import { designParamsLeft, designParamsLeftTitle, designParamsRight } from "../assets/constants/Labels"
 import { FileUploadComponent } from './FileUploader';
@@ -10,8 +10,11 @@ import { Icons } from '../assets/constants/Icons';
 import { DateField, Dropdown, FixtureDetails, InputField } from './FixtureDetails';
 import { ListFiles } from '../network/AwsUploader';
 import Accordion from '../assets/Accordian';
+import { TextView } from '../assets/TextView';
+import { Context } from '../Context';
 
 const FormComponent = (props) => {
+    const context = useContext(Context)
     const [visible, setVisible] = React.useState("Design Intent");
     const maxHeight = getValueFromStorage("height") + "px"
     const [selectedReference, setSelectedReference] = React.useState();
@@ -147,15 +150,54 @@ const FormComponent = (props) => {
 
     const areasExist = props.getValue("areas")?.keys?.length > 0;
 
+    const editingToolbar = () => {
+        return (
+            <Container>
+                <IconButton override={24} icon={Icons.delete} onClick={props.onDelete} />
+                <div style={{marginRight: 6}} />
+                <IconButton override={24} icon={Icons.done} onClick={props.onDone} />
+            </Container>
+        )
+    };
+
+    const viewingToolbar = () => {
+        return (
+            <Container>
+                <IconButton
+                    override={24}
+                    icon={Icons.edit}
+                    hide={props.item == null}
+                    disabled={props.item?.currentUser !== 'none' || getValueFromStorage(StorageKeys.busy) == "true"} 
+                    onClick={props.onEdit} />
+            </Container>
+        )
+    };
+
+    const loadingToolbar = () => {
+        return (
+            <Container>
+                <IconButton
+                    override={24}
+                    icon={Icons.loading} 
+                    disabled={true} />
+            </Container>
+        )
+    };
+
     return (
-        <Container setHeight={(height, width) => { if (getValueFromStorage("height") == null) { setValueInStorage("height", height); setValueInStorage("width", width) } }} direction={"column"} style={{ height: maxHeight, background: Colors.InputForm, maxWidth: "30%", width: "30%", borderRadius: 8, padding: 4 }}>
-            <Container style={{ justifyContent: "center", marginTop: 7 }}>
-                <text style={{ alignContent: "center", width: "50%", maxWidth: "50%", fontSize: 24, fontWeight: "bold", textOverflow: 'ellipsis', overflow: "hidden", whiteSpace: "nowrap" }}>{props.item?.id}</text>
-                <text style={{ alignContent: "center", fontSize: 16, fontStyle: "italic" }}>{props.item?.currentUser == "fuddu" ? "free" : additionalName}</text>
+        <Container
+            setHeight={(height, width) => { if (getValueFromStorage("height") == null) { setValueInStorage("height", height); setValueInStorage("width", width) } }}
+            direction={"column"}
+            style={{ height: maxHeight, background: Colors.InputForm, maxWidth: "30%", width: "30%", borderRadius: 8, padding: 4 }}>
+            <Container style={{ margin: 10 }}>
+                <TextView style={{ justifyContent: "left", width: "100%", fontSize: 20, fontWeight: "bold", textOverflow: 'ellipsis', overflow: "hidden", whiteSpace: "nowrap" }} text={props.item?.id} />
+                {props.isEditing && props.isLoading == false && editingToolbar()}
+                {!props.isEditing && props.isLoading == false && viewingToolbar()}
+                {props.isLoading === true && loadingToolbar()}
             </Container>
 
 
-            <div style={{ marginTop: 7, marginBottom: 16, height: 2, width: "100%", backgroundColor: Colors.Orange }} />
+            <div style={{ marginBottom: 16, height: 2, width: "100%", backgroundColor: Colors.Orange }} />
 
             {/* {props.item?.id && getValueFromStorage(StorageKeys.busy) !== 'true' &&
                 <ImagesContainer
@@ -303,11 +345,6 @@ const ImagesContainer = (props) => {
 
         const existingImages = JSON.parse(getValueFromStorage(StorageKeys.images))
         existingImages[props.currentItem.id] = { ...newImages }
-
-        console.log("???", existingImages)
-        console.log("???", JSON.parse(getValueFromStorage(StorageKeys.images)))
-        console.log("???", { ...newImages })
-        console.log("???", JSON.stringify(newImages))
 
         setValueInStorage(StorageKeys.images, JSON.stringify({ ...existingImages }))
         props.setValue("images", newImages)

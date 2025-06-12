@@ -6,9 +6,10 @@ import { Context } from './Context';
 
 export const ContextProvider = ({ children }) => {
   const [modal, setModal] = React.useState()
+  const [page, setPage] = React.useState("fixtures")
 
   return (
-    <Context.Provider value={{ modal, setModal }}>
+    <Context.Provider value={{ modal, setModal, page, setPage }}>
       {children}
     </Context.Provider>
   );

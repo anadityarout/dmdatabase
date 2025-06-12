@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { LogoutUser } from '../network/User';
 import { getValueFromStorage, setValueInStorage, StorageKeys } from '../storage/StorageUtils';
 import { Colors } from "../assets/constants/Colors";
 import { Container } from '../assets/Container';
 import { StyleSheet } from '@react-pdf/renderer';
+import { Context } from '../Context';
 
 const style = StyleSheet.create({
     parent: {
@@ -14,7 +15,7 @@ const style = StyleSheet.create({
         borderRadius: 8,
         height: "100%",
         alignItems: "center",
-        justifyContent: "flex-end",
+        justifyContent: "space-between",
         backgroundColor: Colors.TopToolbar
     },
     bubble: {
@@ -29,6 +30,7 @@ const style = StyleSheet.create({
 });
 
 export const TopBarView = (props) => {
+    const context = useContext(Context)
     const toolbarRef = React.useRef();
 
     React.useEffect(() => {
@@ -46,12 +48,15 @@ export const TopBarView = (props) => {
 
     return (
         <Container ref={toolbarRef} style={style.parent}>
-            <Container style={{ width: "80%" }}>
-                {/* <text style={style.bubble}>{getValueFromStorage(StorageKeys.userId, "lol")}</text> */}
-            </Container>
+            <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
+                context.setPage(context.page === "Fixtures" ? "Tasks" : "Fixtures")
+            }}>
+                {context.page === "Fixtures" ? "Tasks" : "Fixtures"}
+            </button>
             <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => { logout(); }}>
                 {"Logout" + " v3"}
             </button>
+
         </Container>
     );
 }

@@ -66,3 +66,4 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+console.log("hello world");

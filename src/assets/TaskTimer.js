@@ -1,5 +1,30 @@
 import React, { useState, useEffect } from "react";
 
+const employeeList = [
+  { name: "Anaditya Rout", position: "Software Devloper" },
+  { name: "Bharti Chhabra", position: "Executive Director" },
+  { name: "Vivek Pandey", position: "IT,Admin" },
+  { name: "Hema Singh", position: "Admin" },
+  { name: "Dinesh Gupta", position: "Technical Head" },
+  { name: "Karan Rathore", position: "Bim Moduler" },
+  { name: "Zanul Zafer", position: "Graphic Coordinator" },
+  { name: "Subham Badola", position: "Senior Graphic Coordinator" },
+  { name: "Suresh Chandra", position: "Visulizer" },
+  { name: "Rahul Kumar", position: "Document Coordinator" },
+  { name: "Ajay Kamboj", position: "Assistant designer and draftsman" },
+  { name: "Gaurav Kumar", position: "Assistant designer and draftsman" },
+  { name: "Sunil Gussain", position: "Technical Manager" },
+  { name: "Sapna Rodiyal", position: "Senoir Specilization" },
+  { name: "Ravi Kapoor", position: "Graphic designer" },
+  { name: "Ajay Sharma", position: "Senior Lighting Designer" },
+  { name: "Harshita Upadhiya", position: "Assistant Designer" },
+  { name: "Sonali Panwar", position: "Design Coordinator" },
+  { name: "Astha Rai", position: "Assistant Lighting Designer" },
+  { name: "Rajneet Kaur", position: "Operation Manager" },
+  
+  
+];
+
 const TaskTimer = ({ onTaskEnd }) => {
   const [name, setName] = useState("");
   const [position, setPosition] = useState("");
@@ -11,7 +36,6 @@ const TaskTimer = ({ onTaskEnd }) => {
   // Update live duration every second after start
   useEffect(() => {
     if (!startTime || endTime) {
-      // Stop timer if not started or ended
       setLiveDuration("0h 0m 0s");
       return;
     }
@@ -93,21 +117,23 @@ const TaskTimer = ({ onTaskEnd }) => {
             type="text"
             placeholder="Enter employee name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              const inputName = e.target.value;
+              setName(inputName);
+
+              const matchedEmployee = employeeList.find(
+                (emp) => emp.name.toLowerCase() === inputName.trim().toLowerCase()
+              );
+
+              setPosition(matchedEmployee ? matchedEmployee.position : "");
+            }}
             style={{ width: "100%", padding: "8px", marginTop: "4px" }}
           />
         </label>
 
-        <label>
-          <strong>Position:</strong>
-          <input
-            type="text"
-            placeholder="Enter position"
-            value={position}
-            onChange={(e) => setPosition(e.target.value)}
-            style={{ width: "100%", padding: "8px", marginTop: "4px" }}
-          />
-        </label>
+        <p>
+          <strong>Position:</strong> {position || "-"}
+        </p>
 
         <div>
           <p>
@@ -126,7 +152,13 @@ const TaskTimer = ({ onTaskEnd }) => {
         {!startTime && (
           <button
             onClick={handleStart}
-            style={{ padding: "10px", background: "green", color: "#fff", border: "none" }}
+            style={{
+              padding: "10px",
+              background: "green",
+              color: "#fff",
+              border: "none",
+              cursor: "pointer",
+            }}
           >
             Start Task
           </button>
@@ -135,7 +167,13 @@ const TaskTimer = ({ onTaskEnd }) => {
         {startTime && !endTime && (
           <button
             onClick={handleEnd}
-            style={{ padding: "10px", background: "red", color: "#fff", border: "none" }}
+            style={{
+              padding: "10px",
+              background: "red",
+              color: "#fff",
+              border: "none",
+              cursor: "pointer",
+            }}
           >
             End Task
           </button>

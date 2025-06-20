@@ -31,7 +31,7 @@ export const Icons = {
     owned: Owned,
     images: Images,
     back: Back,
-    Forward: Forward,
+    forward: Forward,
     users: users,
     loading: loading
 }

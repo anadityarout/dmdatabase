@@ -273,9 +273,10 @@ export const MyDocument = (props) => {
         <PDFViewer showToolbar={true} style={styles.PDFViewer}>
             <Document>
                 <Page size="A4" orientation={"landscape"} style={styles.page}>
-                    <View>
+                    <View style={{ flexDirection: "column", justifyContent: "flex-end" }}>
                         <Text style={styles.title}>spec Sheet</Text>
                         <Text style={styles.subTitle}>{formatDate(props.getValue('date'))}</Text>
+                        <View style={styles.orangeDivider} />
                     </View>
                     <View style={styles.orangeDivider} />
                     <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>

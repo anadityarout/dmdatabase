@@ -51,21 +51,25 @@ export const DeleteFile = async (name) => {
     }
 };
 
-export const ListFiles = async (projectId, cacheOverride) => {
+export const ListImageFiles = async (projectId) => {
     const command = new ListObjectsV2Command({
         Bucket: "fixture-db-files",
-        Prefix: projectId,
+        Prefix: projectId + "/",
         MaxKeys: 10
     });
 
     try {
-        const response = await client.send(command).Contents ?? [];
-        const fileNames = response.map(item => { return item.Key })
+        let response = await client.send(command);
+        const fileNames = (response.Contents ?? []).map(item => { 
+            return item.Key 
+        })
 
-        console.log(fileNames)
+        const storedImages = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
 
-        //setValueInStorage(StorageKeys.fixtures, JSON.stringify(newFixtures))
+        storedImages[projectId] = fileNames;
 
+        setValueInStorage(StorageKeys.images, JSON.stringify(storedImages));
+        
         return fileNames
     } catch (err) {
         console.error(err);

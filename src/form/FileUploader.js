@@ -3,35 +3,38 @@ import { Colors } from '../assets/constants/Colors';
 import { Icons } from '../assets/constants/Icons';
 import { Container } from '../assets/Container';
 import { IconButton } from '../assets/IconButton';
+import { Context } from '../Context';
 import { DeleteFile, S3BaseUrl, UploadFiles } from '../network/AwsUploader';
-import { getValueFromStorage, StorageKeys } from '../storage/StorageUtils';
-import { imageIds } from './FomComponent';
 
 export const FileUploadComponent = (props) => {
+    const context = React.useContext(Context);
+
     const imagesToChooseFrom = [null].concat(props.images ?? [])
     const ref = React.useRef(null)
-    const fileExists = props.getValue(props.keyValue) != null
     const [currentFile, setCurrentFile] = React.useState();
-    const [index, setIndex] = React.useState(imagesToChooseFrom.indexOf(props.getValue(props.keyValue)))
+    const [toUpload, setToUpload] = React.useState();
+    const fileExists = currentFile != null
+    const [index, setIndex] = React.useState(imagesToChooseFrom.indexOf(props.value))
     const [dragging, setDragging] = React.useState(false);
+    
     if (props.hide === true) {
         return null
     }
 
     const handleFile = (file) => {
-        setCurrentFile(file)
-        getImageFileAsBinary(file, result => { props.setValue(props.keyValue, result.data) })
+        setToUpload(file)
+        getImageFileAsBinary(file, result => { setCurrentFile(result.data) })
     }
     const handleFileChange = (e) => {
         handleFile(Array.from(e.target.files)[0])
     };
 
-    const onClick = () => {
+    const onUpload = () => {
         if (fileExists) {
-            UploadFiles(props.id + "/" + props.keyValue, currentFile)
+            UploadFiles(props.id + "/" + props.keyValue, toUpload)
                 .then(result => {
                     setCurrentFile(null)
-                    props.onComplete(props.keyValue, result)
+                    props.onComplete(result)
                 })
                 .catch(error => {
                     console.log("error: ", error)
@@ -44,26 +47,41 @@ export const FileUploadComponent = (props) => {
             ref.current.showPicker()
         }
     };
+
     const onDelete = () => {
-        DeleteFile(props.keyValue)
-            .then(result => {
-                props.onDeleted?.(props.keyValue)
-            })
-            .catch(error => {
-                console.log("error: ", error)
-                props.onDeleted?.(props.keyValue)
-            })
+        context.setModal({
+            title: "Deleting image",
+            message: "Are you sure you want to delete this image?",
+            onConfirm: () => {
+                DeleteFile(props.keyValue)
+                    .then(result => {
+                        props.onDeleted?.(props.keyValue)
+                    })
+                    .catch(error => {
+                        console.log("error: ", error)
+                        props.onDeleted?.(props.keyValue)
+                    })
+                    .finally(() => {
+                        context.setModal(null)
+                    })
+            },
+            onCancel: () => { context.setModal(null); }
+        })
     };
+    
+    const onClear = () => {
+        setCurrentFile(null)
+    }
 
     const rotateImage = (forward) => {
-        const newIndex = (forward === true ? index + 1 : index + imagesToChooseFrom.length - 1) % imagesToChooseFrom.length
+        let newIndex = index == -1 ? 0 : index;
+        newIndex = (forward === true ? newIndex + 1 : newIndex + imagesToChooseFrom.length - 1) % imagesToChooseFrom.length
         props.setValue(props.keyValue, imagesToChooseFrom[newIndex])
 
         setIndex(newIndex)
     };
 
-    const postfix = props.images ? props.getValue(props.keyValue) : props.keyValue;
-    const s3Url = props.keyValue === null || props.keyValue === undefined ? null : S3BaseUrl + postfix;
+    const s3Url = S3BaseUrl + props.value;
 
     const handleDrop = (event) => {
         event.preventDefault()
@@ -99,7 +117,7 @@ export const FileUploadComponent = (props) => {
                 <img
                     onDrop={handleDrop}
                     alt={"Drag & drop"}
-                    src={props.preview === true ? s3Url : props.getValue(props.keyValue)}
+                    src={props.preview === true ? s3Url : currentFile}
                     style={{ backgroundColor: dragging ? Colors.Black : Colors.Grey, alignSelf: "center", maxWidth: "100%", maxHeight: "100%" }} />
             </view>
             <input ref={ref} style={{ width: 0, height: 0 }} id={props.keyValue + "files"} type="file" onChange={handleFileChange} accept=".jpg,.jpeg,.png" />
@@ -108,9 +126,15 @@ export const FileUploadComponent = (props) => {
                 <IconButton disabled={imagesToChooseFrom.length === 1} icon={Icons.forward} override={true} onClick={() => { rotateImage(true) }} />
             </Container>
             {!props.images &&
-                <button style={{ height: 24, width: 72, marginTop: 4 }} onClick={props.preview ? onDelete : onClick}>
-                    {fileExists ? "Upload" : (props.preview === true ? "Delete" : "Select")}
-                </button>
+                <Container style={{ height: 24, marginTop: 8 }}>
+                    <button hidden={fileExists == false} onClick={onClear}>
+                        Cancel
+                    </button>
+                    <button disabled={props.preview && props.cannotDelete} onClick={props.preview ? onDelete : onUpload} >
+                        {fileExists ? "Upload" : (props.preview === true ? "Delete" : "Select")}
+                    </button>
+                </Container>
+
             }
         </Container>
     );

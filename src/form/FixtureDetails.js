@@ -23,7 +23,7 @@ export function FixtureDetails(props) {
         props.setValue(name, value);
     };
 
-    const images = JSON.parse(getValueFromStorage("images", null) ?? "{}")[props.currentItem?.id] ?? {}
+    const images = JSON.parse(getValueFromStorage("images", "{}"))[props.currentItem?.id] ?? []
     return (
         <Container key={props.key} hide={props.references.length == 0} direction={"column"}>
             <Dropdown

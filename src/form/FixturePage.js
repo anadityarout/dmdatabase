@@ -1,4 +1,4 @@
-import FormComponent, { imageIds } from './FomComponent';
+import FormComponent from './FomComponent';
 import React, { useContext } from 'react';
 import { DeleteItem } from "../network/AwsDbUpdate";
 import { GetAllFixtures, StartEditingItem, UpdateItem } from '../network/AwsDbUpdate';
@@ -11,7 +11,7 @@ import { MyDocument } from '../assets/MyDocument';
 import { designParamsLeft } from '../assets/constants/Labels';
 import { Icons } from '../assets/constants/Icons';
 import { Colors } from '../assets/constants/Colors';
-import { ListFiles } from '../network/AwsUploader';
+import { ListImageFiles } from '../network/AwsUploader';
 import { Context } from '../Context';
 
 export const metadata = {
@@ -39,7 +39,6 @@ export const FixturePage = (props) => {
 
     const setItem = (item) => {
         try {
-            console.log("XXXX " + JSON.stringify(item))
             setCurrentItem(null)
             setEditing(false)
             setKey(0)
@@ -95,7 +94,6 @@ export const FixturePage = (props) => {
             .catch(setErrorMessage)
             .finally(() => {
                 setLoading(false)
-
             });
     }
 
@@ -111,6 +109,7 @@ export const FixturePage = (props) => {
                 setCurrentItem(null)
                 setValueInStorage(StorageKeys.fixtures, JSON.stringify(items));
                 updateFilteredItems(tab, newItems)
+                setValueInStorage(StorageKeys.busy, false);
                 setKey(key + 1)
             })
             .catch(error => {
@@ -176,15 +175,9 @@ export const FixturePage = (props) => {
                 createNewProject={onCreate}
                 onEdited={(action) => {
                     if (action === 'edit') {
-                        ListFiles(currentItem.id)
+                        ListImageFiles(currentItem.id)
                             .then(files => {
-                                formData["images"] = {}
-                                files.forEach((fileName, index, _) => {
-                                    formData["images"] = {
-                                        ...formData["images"],
-                                        [imageIds[index]]: fileName
-                                    }
-                                })
+                                formData["images"] = files
                                 setFormData({ ...formData })
                             })
                             .catch(error => {
@@ -258,15 +251,9 @@ export const FixturePage = (props) => {
                 }}
                 onEdit={() => {
                     setLoading(true)
-                    ListFiles(currentItem.id)
+                    ListImageFiles(currentItem.id)
                         .then(files => {
-                            formData["images"] = {}
-                            files.forEach((fileName, index, _) => {
-                                formData["images"] = {
-                                    ...formData["images"],
-                                    [imageIds[index]]: fileName
-                                }
-                            })
+                            formData["images"] = files
                             setFormData({ ...formData })
 
                             const imagesString = getValueFromStorage(StorageKeys.images, null) ?? "{}"

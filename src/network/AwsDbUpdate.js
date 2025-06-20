@@ -38,6 +38,7 @@ export const AddItem = async (id, metadata) => {
 }
 
 export const StartEditingItem = async (id, metadata, version, action) => {
+    metadata.images = {}
     const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/fixtures`, {
         method: 'POST',
         mode: 'cors',

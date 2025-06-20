@@ -8,13 +8,14 @@ import { getValueFromStorage, setValueInStorage, StorageKeys } from '../storage/
 import { IconButton } from '../assets/IconButton';
 import { Icons } from '../assets/constants/Icons';
 import { DateField, Dropdown, FixtureDetails, InputField } from './FixtureDetails';
-import { ListFiles } from '../network/AwsUploader';
+import { ListImageFiles } from '../network/AwsUploader';
 import Accordion from '../assets/Accordian';
 import { TextView } from '../assets/TextView';
 import { Context } from '../Context';
 
 const FormComponent = (props) => {
     const context = useContext(Context)
+    const [view, setView] = React.useState("edit");
     const [visible, setVisible] = React.useState("Design Intent");
     const maxHeight = getValueFromStorage("height") + "px"
     const [selectedReference, setSelectedReference] = React.useState();
@@ -154,7 +155,7 @@ const FormComponent = (props) => {
         return (
             <Container>
                 <IconButton override={24} icon={Icons.delete} onClick={props.onDelete} />
-                <div style={{marginRight: 6}} />
+                <div style={{ marginRight: 6 }} />
                 <IconButton override={24} icon={Icons.done} onClick={props.onDone} />
             </Container>
         )
@@ -165,9 +166,16 @@ const FormComponent = (props) => {
             <Container>
                 <IconButton
                     override={24}
+                    icon={Icons.images}
+                    hide={props.item == null}
+                    onClick={() => { setView("images"); }}
+                />
+                <div style={{ marginRight: 6 }} />
+                <IconButton
+                    override={24}
                     icon={Icons.edit}
                     hide={props.item == null}
-                    disabled={props.item?.currentUser !== 'none' || getValueFromStorage(StorageKeys.busy) == "true"} 
+                    disabled={props.item?.currentUser !== 'none' || getValueFromStorage(StorageKeys.busy) == "true"}
                     onClick={props.onEdit} />
             </Container>
         )
@@ -178,7 +186,7 @@ const FormComponent = (props) => {
             <Container>
                 <IconButton
                     override={24}
-                    icon={Icons.loading} 
+                    icon={Icons.loading}
                     disabled={true} />
             </Container>
         )
@@ -199,11 +207,12 @@ const FormComponent = (props) => {
 
             <div style={{ marginBottom: 16, height: 2, width: "100%", backgroundColor: Colors.Orange }} />
 
-            {/* {props.item?.id && getValueFromStorage(StorageKeys.busy) !== 'true' &&
+            {props.item !== null && !props.isEditing && view == "images" && <Container>
                 <ImagesContainer
                     currentItem={props.item}
-                    getValue={props.getValue}
-                    setValue={props.setValue} />} */}
+                    setValue={props.setValue}
+                    getValue={props.getValue} />
+            </Container>}
 
             <Container direction={"column"} key={props.key} style={{ overflowY: 'scroll', visibility: !owned ? "hidden" : undefined }}>
                 <Accordion title="Project Details" isOpen={isOpen} setIsOpen={setIsOpen}>
@@ -229,13 +238,6 @@ const FormComponent = (props) => {
                         reset={reset}
                         data={props.getValue("dwgRef")}
                         label="dwgRef" />
-                </Accordion>
-
-                <Accordion title={"Images"} subtitle={'' + Object.keys(JSON.parse(getValueFromStorage("images", null) == null ? "{}" : getValueFromStorage("images"))[props.item?.id] ?? []).length} isOpen={isOpen} setIsOpen={setIsOpen}>
-                    <ImagesContainer
-                        currentItem={props.item}
-                        setValue={props.setValue}
-                        getValue={props.getValue} />
                 </Accordion>
 
                 <Accordion title={"Area Details"} subtitle={props.getValue("areas")?.keys.length} isOpen={isOpen} setIsOpen={setIsOpen}>
@@ -299,85 +301,154 @@ const FormComponent = (props) => {
     );
 };
 
-export const imageIds = ["image1", "image2", "image3", "image4", "image5", "image6", "image7", "image8", "image9"]
-
 const ImagesContainer = (props) => {
-    const createKey = (key) => {
-        return props.currentItem.id + "/" + key;
-    }
+    const images = getValueFromStorage(StorageKeys.images, "{}")
+    const [currentImages, setCurrentImages] = React.useState(JSON.parse(images)[props.currentItem?.id] ?? [])
 
-    const images = getValueFromStorage(StorageKeys.images, null) ?? "{}"
-    const [currentImages, setCurrentImages] = React.useState(JSON.parse(images)[props.currentItem?.id] ?? {})
-    const [availableIndex, setAvailableIndex] = React.useState(
-        imageIds.filter(item => !Object.keys(currentImages).includes(item))[0]
-    )
+    const addItem = (url) => {
+        const newImages = [...currentImages, url]
+        setCurrentImages(newImages)
 
-    const updateItem = (index, item) => {
-        const newImages = {
-            ...currentImages,
-            [index]: item
-        }
-        setCurrentImages({ ...newImages })
-        setAvailableIndex(imageIds.find(item => !newImages[item]) ?? 0)
+        const existingImages = JSON.parse(getValueFromStorage(StorageKeys.images))
+        existingImages[props.currentItem.id] = [...newImages]
 
-        const images = JSON.parse(getValueFromStorage(StorageKeys.images))
-        images[props.currentItem.id][index] = item
-
-        setValueInStorage(StorageKeys.images, JSON.stringify({ ...images }))
+        setValueInStorage(StorageKeys.images, JSON.stringify(existingImages))
         props.setValue("images", newImages)
     }
 
     const removeItem = (url) => {
-        console.log("???", url)
-        let newImages = {}
-        Object
-            .keys(currentImages)
-            .filter(key => currentImages[key] !== url)
-            .forEach(element => {
-                newImages = {
-                    ...newImages,
-                    [element]: currentImages[element]
-                }
-            });
-        setCurrentImages({ ...newImages })
-
-        setAvailableIndex(imageIds.find(item => !newImages[item]) ?? 0)
+        const newImages = currentImages.filter(image => image !== url)
+        setCurrentImages([...newImages])
 
         const existingImages = JSON.parse(getValueFromStorage(StorageKeys.images))
-        existingImages[props.currentItem.id] = { ...newImages }
+        existingImages[props.currentItem.id] = [...newImages]
 
-        setValueInStorage(StorageKeys.images, JSON.stringify({ ...existingImages }))
+        setValueInStorage(StorageKeys.images, JSON.stringify(existingImages))
         props.setValue("images", newImages)
     }
+
+    React.useState(() => {
+        ListImageFiles(props.currentItem.id)
+            .then(result => {
+                setCurrentImages(() => [...result]);
+            })
+            .catch(error => { console.log("Error fetching images: " + error); })
+    }, [props.currentItem.id]);
+
+    const cannotDelete = () => {
+        const areas = props.getValue("areas");
+        let cannotDelete = false;
+        if (!areas) {
+            return cannotDelete
+        }
+
+        areas.keys.forEach(areaName => { 
+            const area = areas.values[areaName];
+            area.keys.forEach(fixtureName => {
+                const fixture = area.values[fixtureName];
+                const imageIds = ["image1", "image2", "image3", "image4", "image5", "image6", "image7", "image8"]
+                imageIds.forEach(imageId => {
+                    if (fixture[imageId] != null) {
+                        cannotDelete = true;
+                        return;
+                    }
+                })
+            })
+        });
+
+        return cannotDelete
+    };
 
     return (
         <Container hide={props.hide} direction="column" style={{ width: "100%", justifyContent: "center" }}>
             {<FileUploadComponent
-                hide={(availableIndex ?? '').length == 0}
                 id={props.currentItem?.id}
-                keyValue={availableIndex}
+                keyValue={"image"}
                 setValue={props.setValue}
                 getValue={props.getValue}
-                onComplete={updateItem} />
+                value={props.currentItem.image}
+                onComplete={addItem}
+            />
             }
 
             <Container hide={props.hide} direction="row" gap={16} style={{ width: "100%", justifyContent: "center", marginTop: 8 }}>
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[0]] == null} preview={true} keyValue={currentImages[imageIds[0]]} setValue={props.setValue} getValue={props.getValue} />
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[1]] == null} preview={true} keyValue={currentImages[imageIds[1]]} setValue={props.setValue} getValue={props.getValue} />
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[2]] == null} preview={true} keyValue={currentImages[imageIds[2]]} setValue={props.setValue} getValue={props.getValue} />
+                <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length == 0}
+                    onDeleted={removeItem}
+                    preview={true}
+                    cannotDelete={cannotDelete()}
+                    value={currentImages[0]}
+                    keyValue={currentImages[0]} />
+
+                <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length <= 1}
+                    onDeleted={removeItem}
+                    preview={true}
+                    value={currentImages[1]}
+                    keyValue={currentImages[1]} />
+
+                <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length <= 2}
+                    onDeleted={removeItem}
+                    preview={true}
+                    value={currentImages[2]}
+                    keyValue={currentImages[2]} />
             </Container>
-            <Container hide={props.hide} direction="row" gap={16} style={{ width: "100%", justifyContent: "center" }}>
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[3]] == null} preview={true} keyValue={currentImages[imageIds[3]]} setValue={props.setValue} getValue={props.getValue} />
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[4]] == null} preview={true} keyValue={currentImages[imageIds[4]]} setValue={props.setValue} getValue={props.getValue} />
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[5]] == null} preview={true} keyValue={currentImages[imageIds[5]]} setValue={props.setValue} getValue={props.getValue} />
+            <Container hide={props.hide} direction="row" gap={16} style={{ width: "100%", justifyContent: "center", marginTop: 4 }}>
+            <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length <= 3}
+                    onDeleted={removeItem}
+                    preview={true}
+                    value={currentImages[3]}
+                    keyValue={currentImages[3]} />
+
+                <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length <= 4}
+                    onDeleted={removeItem}
+                    preview={true}
+                    value={currentImages[4]}
+                    keyValue={currentImages[4]} />
+
+                <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length <= 5}
+                    onDeleted={removeItem}
+                    preview={true}
+                    value={currentImages[5]}
+                    keyValue={currentImages[5]} />
             </Container>
-            <Container hide={props.hide} direction="row" gap={16} style={{ width: "100%", justifyContent: "center" }}>
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[6]] == null} preview={true} keyValue={currentImages[imageIds[6]]} setValue={props.setValue} getValue={props.getValue} />
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[7]] == null} preview={true} keyValue={currentImages[imageIds[7]]} setValue={props.setValue} getValue={props.getValue} />
-                <FileUploadComponent id={props.currentItem?.id} onDeleted={removeItem} hide={currentImages[imageIds[8]] == null} preview={true} keyValue={currentImages[imageIds[8]]} setValue={props.setValue} getValue={props.getValue} />
+            <Container hide={props.hide} direction="row" gap={16} style={{ width: "100%", justifyContent: "center", marginTop: 4 }}>
+            <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length <= 6}
+                    onDeleted={removeItem}
+                    preview={true}
+                    value={currentImages[6]}
+                    keyValue={currentImages[6]} />
+
+                <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length <= 7}
+                    onDeleted={removeItem}
+                    preview={true}
+                    value={currentImages[7]}
+                    keyValue={currentImages[7]} />
+
+                <FileUploadComponent
+                    id={props.currentItem?.id}
+                    hide={currentImages.length <= 8}
+                    onDeleted={removeItem}
+                    preview={true}
+                    value={currentImages[8]}
+                    keyValue={currentImages[8]} />
             </Container>
         </Container>
     )
-}
+};
 
 export default FormComponent;

@@ -30,13 +30,15 @@ export function ListItem(props) {
     );
 }
 
-function convertMillis(millis) {
+export function convertMillis(millis, finalTime = Date.now()) {
     if (millis == null || millis == undefined || millis == 0) {
         return ''
     }
 
-    const seconds = ((Date.now() - millis) / 1000);
-
+    const seconds = ((finalTime - millis) / 1000);
+    if (seconds < 60) {
+        return `${parseInt(seconds)} s`
+    }
     const minutes = seconds / 60;
     if (minutes < 60) {
         return `${parseInt(minutes)} m`;

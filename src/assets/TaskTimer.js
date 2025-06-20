@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 const employeeList = [
   { name: "Anaditya Rout", position: "Software Devloper" },
   { name: "Bharti Chhabra", position: "Executive Director" },
+  { name: "Shalabh Agarwal", position: "Associate Director" },
   { name: "Vivek Pandey", position: "IT,Admin" },
   { name: "Hema Singh", position: "Admin" },
   { name: "Dinesh Gupta", position: "Technical Head" },

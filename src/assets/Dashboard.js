@@ -1,7 +1,17 @@
 import React, { useState,  } from "react";
 import TaskTimer from "../assets/TaskTimer";
+import { convertMillis } from "../form/ListItem";
+import { GetAllTasks } from "../network/Task";
 
 const Dashboard = () => {
+  React.useEffect(() => {
+    GetAllTasks()
+      .then(setRecords)
+      .catch(error => {
+        console.log("Error: " + error)
+      });
+  }, []);
+
   const [records, setRecords] = useState(() => {
     const saved = localStorage.getItem("employeeRecords");
     return saved ? JSON.parse(saved) : [];
@@ -14,6 +24,7 @@ const Dashboard = () => {
   };
 
   const deleteRecord = (id) => {
+    
     const updated = records.filter((r) => r.id !== id);
     setRecords(updated);
     localStorage.setItem("employeeRecords", JSON.stringify(updated));
@@ -42,12 +53,12 @@ const Dashboard = () => {
             <h4 style={{ borderBottom: "1px solid #ccc" }}>📅 {date}</h4>
             {recs.map((rec) => (
               <div key={rec.id} style={{ background: "#fff", marginBottom: "10px", padding: "10px", borderRadius: "6px" }}>
-                <p><strong>Task:</strong> {rec.taskTitle}</p>
-                <p><strong>Name:</strong> {rec.name}</p>
+                <p><strong>Task:</strong> {rec.id}</p>
+                <p><strong>Name:</strong> {rec.ownerId}</p>
                 <p><strong>Position:</strong> {rec.position}</p>
-                <p><strong>Start:</strong> {new Date(rec.startTime).toLocaleTimeString()}</p>
-                <p><strong>End:</strong> {new Date(rec.endTime).toLocaleTimeString()}</p>
-                <p><strong>Duration:</strong> {rec.duration}</p>
+                <p><strong>Start:</strong> {new Date(new Number(rec.startTime)).toLocaleTimeString()}</p>
+                <p><strong>End:</strong> {new Date(new Number(rec.endTime)).toLocaleTimeString()}</p>
+                <p><strong>Duration:</strong> {convertMillis(rec.startTime, rec.endTime)}</p>
                 <button onClick={() => deleteRecord(rec.id)} style={{ color: "white", background: "red", border: "none", padding: "4px 10px", borderRadius: "4px", cursor: "pointer" }}>
                   Delete
                 </button>

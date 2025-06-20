@@ -39,6 +39,7 @@ export const DeleteTask = async (id) => {
 }
 
 export const CreateTask = async (id, metadata) => {
+    const startTime = Date.now()
     const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/tasks?id=${id}`, {
         method: 'POST',
         mode: 'cors',
@@ -47,17 +48,19 @@ export const CreateTask = async (id, metadata) => {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-            id: id,
+            id: id + "-" + startTime,
             ownerId: getValueFromStorage(StorageKeys.userId),
             loginToken: getValueFromStorage(StorageKeys.token),
-            metadata: JSON.stringify(metadata),
-            startTime: Date.now(),
+            metadata: JSON.stringify(metadata ?? {}),
+            startTime: startTime,
             action: "start",
             version: 1
         })
     });
 
-    return response.ok;
+    const responseJson = await response.json();
+
+    return responseJson;
 }
 
 export const EndTask = async (id, metadata) => {
@@ -72,7 +75,7 @@ export const EndTask = async (id, metadata) => {
             id: id,
             ownerId: getValueFromStorage(StorageKeys.userId),
             loginToken: getValueFromStorage(StorageKeys.token),
-            metadata: JSON.stringify(metadata),
+            metadata: JSON.stringify(metadata ?? {}),
             version: 1,
             endTime: Date.now(),
             action: "end",

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { CreateTask, EndTask }  from "../network/Task";
 
 const employeeList = [
   { name: "Anaditya Rout", position: "Software Devloper" },
@@ -29,6 +30,7 @@ const TaskTimer = ({ onTaskEnd }) => {
   const [name, setName] = useState("");
   const [position, setPosition] = useState("");
   const [task, setTask] = useState("");
+  const [currentTask, setCurrentTask] = useState();
   const [startTime, setStartTime] = useState(null);
   const [endTime, setEndTime] = useState(null);
   const [liveDuration, setLiveDuration] = useState("0h 0m 0s");
@@ -54,11 +56,27 @@ const TaskTimer = ({ onTaskEnd }) => {
   }, [startTime, endTime]);
 
   const handleStart = () => {
+    CreateTask(task)
+      .then(task => {
+        console.log("XXXX task: " + JSON.stringify(task))
+        setCurrentTask(task);
+      })
+      .catch(error => {
+        console.log("Error: " + error)
+      })
+    
     setStartTime(new Date());
     setEndTime(null);
   };
 
   const handleEnd = () => {
+    EndTask(currentTask.id)
+      .then(task => {
+        console.log("XXXX task: " + JSON.stringify(task))
+      })
+      .catch(error => {
+        console.log("Error: " + error)
+      })
     const end = new Date();
     setEndTime(end);
     const durationMs = end - startTime;

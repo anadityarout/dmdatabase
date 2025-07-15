@@ -1,0 +1,134 @@
+.notice-board {
+  padding: 20px;
+  background: #fdfdfd;
+  border-radius: 8px;
+}
+
+.notice-form {
+  margin-bottom: 20px;
+}
+
+.notice-form label {
+  display: block;
+  margin: 8px 0 4px;
+  font-weight: 600;
+}
+
+.notice-form select,
+.notice-form input,
+.notice-form textarea {
+  width: 100%;
+  padding: 6px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+}
+
+.notice-form button {
+  background: #6366f1;
+  color: white;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.notice-layout {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.message-box {
+  flex: 1;
+  min-width: 300px;
+  max-height: 400px;
+  overflow-y: auto;
+  background: #f9f9f9;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.message-card {
+  background: #f4f4f4;
+  border: 1px solid #ddd;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+}
+
+.message-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.avatar {
+  background-color: #6366f1;
+  color: white;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  margin-right: 10px;
+  font-size: 14px;
+  object-fit: cover;
+}
+
+.avatar.small {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  margin-right: 6px;
+}
+
+.table-avatar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.message-table {
+  flex: 2;
+  min-width: 400px;
+  overflow-x: auto;
+}
+
+.message-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.message-table th,
+.message-table td {
+  border: 1px solid #ccc;
+  padding: 8px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.message-table th {
+  background-color: #f0f0f0;
+}
+
+.delete-btn {
+  background-color: #ef4444;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.search-input {
+  margin: 10px 0;
+  padding: 6px;
+  width: 100%;
+  max-width: 300px;
+  border-radius: 4px;
+  border: 1px solid #aaa;
+}

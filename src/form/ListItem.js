@@ -22,7 +22,7 @@ export function ListItem(props) {
                     onClick={props.onClick} />
             </Container>
             <Container style={{ marginBottom: 8 }}>
-                <img src={props.icon} style={{ padding: 2, alignSelf: "center", height: 32, borderRadius: '50%', display: 'inline-block' }} />
+                <img src={props.icon} alt="" style={{ padding: 2, alignSelf: "center", height: 32, borderRadius: '50%', display: 'inline-block' }} />
                 <TextView text={props.currentUser} />
                 <TextView style={{ width: '100%', justifyContent: 'right' }} text={convertMillis(props.updatedAt)} />
             </Container>

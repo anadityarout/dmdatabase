@@ -9,4 +9,3 @@ export const TasksView = (props) => {
         </Container>
     )
 }
-console.log("hello world");

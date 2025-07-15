@@ -31,8 +31,7 @@ const Achieved = ({ workspaces }) => {
         <div className="achieved-grid">
           {achievedProjects.map((proj, index) => (
             <div key={index} className="achieved-card">
-              <h3>📁 {proj.title}</h3>
-              <p><strong>Project Name:</strong> {proj.workspaceName}</p>
+              <h3>Project Name : {proj.workspaceName}</h3>
               <p><strong>Status:</strong> ✅ {proj.status}</p>
               <p><strong>Day:</strong> {proj.day}</p>
               <p><strong>Date:</strong> {proj.projectDate}</p>

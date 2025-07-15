@@ -7,6 +7,7 @@ const Dashboard = ({ workspaces }) => {
   const [uniqueDirectors, setUniqueDirectors] = useState([]);
   const [filteredProjects, setFilteredProjects] = useState([]);
 
+  // Flatten all projects with workspace name
   const projects = workspaces.flatMap(ws =>
     (ws.projects || []).map(p => ({
       ...p,
@@ -14,6 +15,7 @@ const Dashboard = ({ workspaces }) => {
     }))
   );
 
+  // Flatten all tasks with project name
   const tasks = projects.flatMap(p =>
     (p.tasks || []).map(task => ({
       ...task,
@@ -21,12 +23,14 @@ const Dashboard = ({ workspaces }) => {
     }))
   );
 
+  // Task-based status counts
   const totalProjects = projects.length;
-  const pending = projects.filter(p => p.status === 'Pending').length;
-  const progress = projects.filter(p => p.status === 'In Progress').length;
-  const complete = tasks.filter(t => t.status === 'Completed').length;
+  const pendingTasks = tasks.filter(t => t.status === 'Pending').length;
+  const progressTasks = tasks.filter(t => t.status === 'In Progress').length;
+  const completedTasks = tasks.filter(t => t.status === 'Completed').length;
   const totalTasks = tasks.length;
 
+  // Unique project directors
   const uniqueDirectorSet = new Set();
   projects.forEach(p => {
     if (Array.isArray(p.projectDirector)) {
@@ -35,24 +39,26 @@ const Dashboard = ({ workspaces }) => {
       uniqueDirectorSet.add(p.projectDirector);
     }
   });
-
   const totalDirectors = uniqueDirectorSet.size;
 
+  // Dashboard stats
   const stats = [
     { label: 'Total Projects', value: totalProjects },
-    { label: 'Pending', value: pending },
-    { label: 'In Progress', value: progress },
-    { label: 'Completed', value: complete },
+    { label: 'Pending', value: pendingTasks },
+    { label: 'In Progress', value: progressTasks },
+    { label: 'Completed', value: completedTasks },
     { label: 'Unique Project Directors', value: totalDirectors },
     { label: 'Total Tasks', value: totalTasks }
   ];
 
+  // Load on mount
   useEffect(() => {
     setFilteredStats(stats);
     setUniqueDirectors(Array.from(uniqueDirectorSet));
     setFilteredProjects(projects);
   }, [workspaces]);
 
+  // Handle search bar filtering
   const handleSearch = (filtered) => {
     setFilteredStats(stats); // Keep top cards
     setFilteredProjects(filtered);
@@ -62,9 +68,10 @@ const Dashboard = ({ workspaces }) => {
     <div className="dashboard">
       <h2>Dashboard Overview</h2>
 
+      {/* Search Bar */}
       <SearchBar data={projects} onSearch={handleSearch} />
 
-      {/* Stats cards */}
+      {/* Top Stats Cards */}
       <div className="dashboard-cards">
         {filteredStats.map((stat, index) => (
           <div
@@ -83,7 +90,7 @@ const Dashboard = ({ workspaces }) => {
         ))}
       </div>
 
-      {/* Project Directors */}
+      {/* Unique Project Directors */}
       {uniqueDirectors.length > 0 && (
         <div style={{ marginTop: '20px' }}>
           <h3>👤 Unique Project Directors ({uniqueDirectors.length})</h3>
@@ -95,7 +102,7 @@ const Dashboard = ({ workspaces }) => {
         </div>
       )}
 
-      {/* Project Card View */}
+      {/* Project Cards */}
       <div style={{ marginTop: '40px' }}>
         <h3>📦 All Projects</h3>
         <div className="dashboard-cards compact-cards">

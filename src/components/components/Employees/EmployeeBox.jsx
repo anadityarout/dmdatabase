@@ -92,8 +92,7 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin }) => {
       ) : (
         projectData.map((proj, pIdx) => (
           <div key={pIdx} className="project-card">
-            <h3>📁 {proj.project}</h3>
-            <p><strong>Project Name:</strong> {proj.workspace}</p>
+            <h3 className="project-name-heading">Project Name : {proj.workspace}</h3>
             <p><strong>Project Director:</strong> {proj.projectDirector}</p>
             <p><strong>Worked Hours:</strong> {proj.hoursWorked}</p>
 

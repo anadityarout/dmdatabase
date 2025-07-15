@@ -114,16 +114,31 @@ const Workspace = ({ workspaces, addWorkspace, addProject, addTask, setWorkspace
                   padding: '8px',
                   backgroundColor: '#fff',
                   fontSize: '12px',
-                  lineHeight: '1.3',
-                  maxHeight: '290px',
-                  overflowY: 'auto'
+                  lineHeight: '1.3'
                 }}>
                   <strong>{proj.title}</strong> — {proj.status}<br />
                   <div><b>Day:</b> {proj.day}</div>
                   <div><b>Date:</b> {proj.projectDate}</div>
                   <div><b>Department:</b> {proj.department}</div>
-                  <div><b>Project Director:</b> {Array.isArray(proj.projectDirector) ? proj.projectDirector.join(', ') : proj.projectDirector}</div>
-                  <div><b>Employee:</b> {proj.employees?.join(', ')}</div>
+
+                  <div style={{
+                    backgroundColor: '#e0f2fe',
+                    padding: '6px',
+                    borderRadius: '6px',
+                    marginTop: '6px',
+                    border: '1px solid #60a5fa'
+                  }}>
+                    <b>Assigned Project Directors:</b>
+                    <ul style={{ paddingLeft: '18px', marginTop: '4px' }}>
+                      {Array.isArray(proj.projectDirector) && proj.projectDirector.length > 0 ? (
+                        proj.projectDirector.map((dir, i) => <li key={i}>{dir}</li>)
+                      ) : (
+                        <li>{proj.projectDirector}</li>
+                      )}
+                    </ul>
+                  </div>
+
+                  <div><b>Employees:</b> {proj.employees?.join(', ')}</div>
                   <div><b>Hours:</b> {proj.hoursWorked}</div>
 
                   <div style={{ display: 'flex', gap: '5px', marginTop: '6px' }}>
@@ -148,19 +163,26 @@ const Workspace = ({ workspaces, addWorkspace, addProject, addTask, setWorkspace
                   </div>
 
                   {showTaskFormForProject[`${wsIndex}-${projIndex}`] && (
-                    <div style={{ marginTop: '6px' }}>
+                    <div style={{ marginTop: '8px' }}>
                       <TaskForm
                         onAddTask={(task) => {
                           addTask(wsIndex, projIndex, { ...task, createdAt: getCurrentTime() });
                           setShowTaskFormForProject(prev => ({ ...prev, [`${wsIndex}-${projIndex}`]: false }));
                         }}
-                        employees={[...(proj.employees || []), ...(proj.seniors || []), ...(Array.isArray(proj.projectDirector) ? proj.projectDirector : [proj.projectDirector])]}
+                        employees={[...(proj.employees || [])]}
+                        projectDirector={proj.projectDirector}
+                        onExit={() => setShowTaskFormForProject(prev => ({ ...prev, [`${wsIndex}-${projIndex}`]: false }))}
                       />
                     </div>
                   )}
 
                   {proj.tasks?.length > 0 && (
-                    <div style={{ marginTop: '8px' }}>
+                    <div style={{
+                      marginTop: '10px',
+                      maxHeight: '140px',
+                      overflowY: 'auto',
+                      paddingRight: '4px'
+                    }}>
                       <h5 style={{ fontSize: '12px', marginBottom: '4px' }}>Tasks:</h5>
                       {proj.tasks.map((task, tIdx) => {
                         const directorAssigned = Array.isArray(proj.projectDirector)
@@ -183,7 +205,7 @@ const Workspace = ({ workspaces, addWorkspace, addProject, addTask, setWorkspace
                             fontSize: '11.5px'
                           }}>
                             <b>{task.title}</b> — {task.status}<br />
-                            <small><strong>Employee:</strong> {employeeList.length > 0 ? employeeList.join(', ') : 'None'}</small><br />
+                            <small><strong>Employees:</strong> {employeeList.length > 0 ? employeeList.join(', ') : 'None'}</small><br />
                             {directorAssigned && (
                               <small><strong>Project Director:</strong> {
                                 Array.isArray(proj.projectDirector)

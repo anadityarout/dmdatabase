@@ -14,6 +14,8 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin }) => {
           projectIndex: prjIdx,
           workspace: workspace.name,
           project: project.title,
+          projectDate: project.projectDate || 'N/A',
+          day: project.day || 'N/A',
           projectDirector: project.projectDirector,
           hoursWorked: project.hoursWorked || 'N/A',
           persons: []
@@ -61,7 +63,7 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin }) => {
 
       task.statusPerPerson[personName] = isDone ? 'Completed' : 'Not Completed';
 
-      // ✅ If ALL assigned persons marked complete, then mark task as completed
+      // Mark task as Completed if all persons marked done
       const assigned = task.assignedTo || [];
       const allDone = assigned.every(name => task.statusPerPerson[name] === 'Completed');
 
@@ -69,7 +71,7 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin }) => {
         task.status = 'Completed';
       }
 
-      // ✅ If all tasks in project are completed, mark project completed
+      // Mark project as Completed if all tasks done
       const allTasks = updated[wsIdx].projects[prjIdx].tasks;
       const allTasksDone = allTasks.length > 0 && allTasks.every(t => t.status === 'Completed');
 
@@ -86,65 +88,85 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin }) => {
 
   return (
     <div className="employee-task-box">
-      <h2>👥 Project Assignments</h2>
+      <h2>📋 My Assigned Tasks</h2>
+
       {projectData.length === 0 ? (
-        <p>No persons assigned to tasks yet.</p>
+        <p>No tasks assigned yet.</p>
       ) : (
         projectData.map((proj, pIdx) => (
           <div key={pIdx} className="project-card">
-            <h3 className="project-name-heading">Project Name : {proj.workspace}</h3>
+            <h3 className="project-name-heading">📁 {proj.project}</h3>
+            <p><strong>Project Name:</strong> {proj.workspace}</p>
             <p><strong>Project Director:</strong> {proj.projectDirector}</p>
+            <p><strong>Day:</strong> {proj.day} | <strong>Date:</strong> {proj.projectDate}</p>
             <p><strong>Worked Hours:</strong> {proj.hoursWorked}</p>
 
             {proj.persons.map((person, eIdx) => (
               <div key={eIdx} className="employee-block">
                 <h4>👤 {person.name}</h4>
 
-                {person.tasks.map((task, tIdx) => {
-                  const personalStatus = task.statusPerPerson?.[person.name] || 'Not Completed';
-                  return (
-                    <div key={tIdx} className="task-card">
-                      <h5>📝 {task.title}</h5>
-                      <p><strong>Status:</strong> {personalStatus}</p>
-                      <p><strong>Due:</strong> {task.dueDate || 'N/A'}</p>
-                      <p><strong>Description:</strong> {task.description || 'N/A'}</p>
+                <table className="task-table">
+                  <thead>
+                    <tr>
+                      <th>Task</th>
+                      <th>Description</th>
+                      <th>Due Date</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {person.tasks.map((task, tIdx) => {
+                      const personalStatus = task.statusPerPerson?.[person.name] || 'Not Completed';
+                      const isCompleted = personalStatus === 'Completed';
 
-                      <div className="actions">
-                        <button
-                          className="btn-confirm"
-                          onClick={() =>
-                            handleConfirm(
-                              person.name,
-                              task.title,
-                              proj.workspaceIndex,
-                              proj.projectIndex,
-                              task.title,
-                              true
-                            )
-                          }
-                          disabled={personalStatus === 'Completed'}
-                        >
-                          ✔ Mark as Done
-                        </button>
-                        <button
-                          className="btn-decline"
-                          onClick={() =>
-                            handleConfirm(
-                              person.name,
-                              task.title,
-                              proj.workspaceIndex,
-                              proj.projectIndex,
-                              task.title,
-                              false
-                            )
-                          }
-                        >
-                          ✘ Not Done
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                      return (
+                        <tr key={tIdx} className={isCompleted ? 'completed-task-row' : ''}>
+                          <td>{task.title}</td>
+                          <td>{task.description || 'N/A'}</td>
+                          <td>{task.dueDate || 'N/A'}</td>
+                          <td>{personalStatus}</td>
+                          <td>
+                            <button
+                              className="btn-confirm"
+                              onClick={() =>
+                                handleConfirm(
+                                  person.name,
+                                  task.title,
+                                  proj.workspaceIndex,
+                                  proj.projectIndex,
+                                  task.title,
+                                  true
+                                )
+                              }
+                              disabled={isCompleted}
+                              style={{ opacity: isCompleted ? 0.6 : 1 }}
+                            >
+                              {isCompleted ? '✔ Completed' : '✔ Done'}
+                            </button>
+                            <button
+                              className="btn-decline"
+                              onClick={() =>
+                                handleConfirm(
+                                  person.name,
+                                  task.title,
+                                  proj.workspaceIndex,
+                                  proj.projectIndex,
+                                  task.title,
+                                  false
+                                )
+                              }
+                              disabled={isCompleted}
+                              style={{ opacity: isCompleted ? 0.4 : 1 }}
+                            >
+                              ✘ Not Done
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             ))}
           </div>

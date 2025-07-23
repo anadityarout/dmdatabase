@@ -1,0 +1,80 @@
+import React from 'react';
+import "../Acheived/Acheived.css";
+
+const Achieved = ({ workspaces }) => {
+  const achievedProjects = [];
+
+  workspaces.forEach((workspace) => {
+    workspace.projects.forEach((project) => {
+      const allTasksCompleted =
+        project.tasks &&
+        project.tasks.length > 0 &&
+        project.tasks.every(task => task.status === 'Completed');
+
+      if (project.status === 'Completed' && allTasksCompleted) {
+        // Calculate fallback end date from project start + max task duration
+        const start = new Date(`${project.projectDate} ${project.createdAt}`);
+        const maxHours = Math.max(...(project.tasks || []).map(t => parseFloat(t.hoursWorked) || 0));
+        const calculatedEnd = new Date(start.getTime() + maxHours * 60 * 60 * 1000);
+
+        achievedProjects.push({
+          ...project,
+          workspaceName: workspace.name,
+          projectDirector: Array.isArray(project.projectDirector)
+            ? project.projectDirector
+            : [project.projectDirector],
+          fallbackEndDate: calculatedEnd.toISOString().split('T')[0],
+        });
+      }
+    });
+  });
+
+  const formatDate = (dateStr) => {
+    const d = new Date(dateStr);
+    return isNaN(d.getTime()) ? null : d.toISOString().split('T')[0];
+  };
+
+  return (
+    <div className="achieved-projects">
+      <h2>Completed Projects</h2>
+
+      {achievedProjects.length === 0 ? (
+        <p>No completed projects yet.</p>
+      ) : (
+        <div className="achieved-grid">
+          {achievedProjects.map((proj, index) => {
+            const startDate = formatDate(proj.projectDate) || 'N/A';
+            const endDate =
+              formatDate(proj.dueDate) || proj.fallbackEndDate || 'N/A';
+
+            return (
+              <div key={index} className="achieved-card">
+                <p><strong>Project Name:</strong> {proj.workspaceName}</p>
+                <p><strong>Status:</strong> ✅ {proj.status}</p>
+
+                {/* ✅ Date line with fallback */}
+                <p>
+                  <strong>Date:</strong> 📆 Start: {startDate} &nbsp;&nbsp; 📆 End: {endDate}
+                </p>
+
+                <p><strong>Day:</strong> {proj.day}</p>
+                <p><strong>Time:</strong> {proj.createdAt}</p>
+                <p><strong>Department:</strong> {proj.department}</p>
+
+                <p>
+                  <strong>Project Director:</strong>{' '}
+                  {proj.projectDirector?.join(' , ') || 'N/A'}
+                </p>
+
+                <p><strong>Total Tasks:</strong> {proj.tasks?.length}</p>
+                <p><strong>Task Completion:</strong> ✅ All Tasks Completed</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Achieved;

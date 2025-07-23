@@ -1,0 +1,31 @@
+/* components/Acheived/Achieved.css */
+.achieved-projects {
+  padding: 20px;
+}
+
+.achieved-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.achieved-card {
+  background: #f0fdf4;
+  border: 1px solid #d1fae5;
+  padding: 10px 12px;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  font-size: 13px;
+  max-width: 100%;
+}
+
+.achieved-card h3 {
+  font-size: 14px;
+  color: #065f46;
+  margin-bottom: 6px;
+}
+
+.achieved-card p {
+  margin: 2px 0;
+  line-height: 1.4;
+}

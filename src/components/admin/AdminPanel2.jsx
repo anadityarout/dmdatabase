@@ -1,27 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import './AdminPanel.css';
+import {
+  getEmployees,
+  deleteEmployee,
+  updateUserRole, // ✅ role update function
+} from '../../api/api';
 
 const AdminPanel2 = () => {
   const [allUsers, setAllUsers] = useState([]);
   const [viewFilter, setViewFilter] = useState('all');
   const [editedRoles, setEditedRoles] = useState({});
 
-  // Load users from localStorage
-  useEffect(() => {
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-    setAllUsers(users);
-  }, []);
-
-  // Delete a user
-  const handleDeleteUser = (userId) => {
-    if (window.confirm('Are you sure you want to delete this user?')) {
-      const updated = allUsers.filter((u) => u.userId !== userId);
-      setAllUsers(updated);
-      localStorage.setItem('users', JSON.stringify(updated));
+  // ✅ Fetch all users on mount
+  const fetchUsers = async () => {
+    try {
+      const res = await getEmployees();
+      setAllUsers(res);
+    } catch (err) {
+      console.error('❌ Failed to fetch users:', err);
     }
   };
 
-  // Select role change
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  // ✅ Extract userId from email (e.g. user@example.com → user)
+  const extractUserId = (email) => email?.split('@')[0];
+
+  // ✅ Handle role dropdown change
   const handleRoleChange = (userId, newRole) => {
     setEditedRoles((prev) => ({
       ...prev,
@@ -29,35 +36,59 @@ const AdminPanel2 = () => {
     }));
   };
 
-  // Confirm and apply role change
-  const handleConfirmRoleChange = (userId) => {
-    const updated = allUsers.map((u) =>
-      u.userId === userId ? { ...u, role: editedRoles[userId] } : u
-    );
-    setAllUsers(updated);
-    localStorage.setItem('users', JSON.stringify(updated));
-    setEditedRoles((prev) => {
-      const next = { ...prev };
-      delete next[userId];
-      return next;
-    });
+  // ✅ Confirm role update and call backend
+  const handleConfirmRoleChange = async (userId) => {
+    const newRole = editedRoles[userId];
+    try {
+      const res = await updateUserRole(userId, newRole);
+      if (res.message === 'Role updated') {
+        await fetchUsers(); // Refresh UI
+        setEditedRoles((prev) => {
+          const next = { ...prev };
+          delete next[userId];
+          return next;
+        });
+      } else {
+        alert('Role update failed: ' + res.error);
+      }
+    } catch (err) {
+      console.error('❌ Role update error:', err);
+      alert('Error updating role.');
+    }
   };
 
+  // ✅ Handle employee deletion
+  const handleDeleteUser = async (userId) => {
+    const confirm = window.confirm('Are you sure you want to delete this user?');
+    if (!confirm) return;
+
+    try {
+      const res = await deleteEmployee(userId);
+      if (res.message === 'Employee deleted successfully') {
+        const updated = allUsers.filter((u) => u._id !== userId);
+        setAllUsers(updated);
+      } else {
+        alert('Deletion failed. Server did not confirm deletion.');
+      }
+    } catch (err) {
+      console.error('❌ Delete failed:', err);
+      alert('Failed to delete user. Please check backend.');
+    }
+  };
+
+  // ✅ Apply role filter
   const filteredUsers = allUsers.filter((u) =>
     viewFilter === 'all' ? true : u.role === viewFilter
   );
 
   return (
     <div className="admin-panel">
-
-      {/* Role Filters */}
       <div className="filter-buttons" style={{ margin: '20px 0' }}>
         <button onClick={() => setViewFilter('all')}>All Users</button>
         <button onClick={() => setViewFilter('employee')}>Employees</button>
         <button onClick={() => setViewFilter('director')}>Project Directors</button>
       </div>
 
-      {/* User Table */}
       <div className="user-list">
         <h3>👥 Manage Users ({viewFilter})</h3>
         {filteredUsers.length === 0 ? (
@@ -74,33 +105,36 @@ const AdminPanel2 = () => {
             </thead>
             <tbody>
               {filteredUsers.map((user) => (
-                <tr key={user.userId}>
+                <tr key={user._id}>
                   <td>{user.name}</td>
-                  <td>{user.userId}</td>
+                  <td>{extractUserId(user.email)}</td>
                   <td>
                     <select
-                      value={editedRoles[user.userId] || user.role}
-                      onChange={(e) => handleRoleChange(user.userId, e.target.value)}
+                      value={editedRoles[user._id] || user.role}
+                      onChange={(e) =>
+                        handleRoleChange(user._id, e.target.value)
+                      }
                     >
                       <option value="employee">Employee</option>
                       <option value="director">Project Director</option>
                     </select>
-                    {editedRoles[user.userId] &&
-                      editedRoles[user.userId] !== user.role && (
+                    {editedRoles[user._id] &&
+                      editedRoles[user._id] !== user.role && (
                         <button
                           className="confirm-btn"
-                          onClick={() => handleConfirmRoleChange(user.userId)}
+                          onClick={() => handleConfirmRoleChange(user._id)}
+                          style={{ marginLeft: '8px' }}
                         >
-                          Confirm
+                          ✅ Confirm
                         </button>
                       )}
                   </td>
                   <td>
                     <button
                       className="delete-btn"
-                      onClick={() => handleDeleteUser(user.userId)}
+                      onClick={() => handleDeleteUser(user._id)}
                     >
-                      Delete
+                      🗑 Delete
                     </button>
                   </td>
                 </tr>

@@ -17,11 +17,10 @@ const NotificationBar = ({ notifications, onRemoveNotification }) => {
           prev.filter((n) => n.id !== notif.id)
         );
 
-        // Tell App.jsx to remove
         if (onRemoveNotification) {
           onRemoveNotification(notif.id);
         }
-      }, 30000);
+      }, 30000); // 30 seconds
     });
   }, [notifications, visibleNotifications, onRemoveNotification]);
 
@@ -30,9 +29,11 @@ const NotificationBar = ({ notifications, onRemoveNotification }) => {
   return (
     <div className="notification-bar">
       {visibleNotifications.map((n) => (
-        <div key={n.id} className="notification">
-          {n.message}
-        </div>
+        <div
+          key={n.id}
+          className="notification"
+          dangerouslySetInnerHTML={{ __html: n.message }}
+        />
       ))}
     </div>
   );

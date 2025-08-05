@@ -58,6 +58,7 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
               t => Array.isArray(t.assignedTo) && t.assignedTo.includes(employeeName)
             );
             const maxHours = Math.max(
+              1,
               ...tasksForPerson.map(t => parseFloat(t.hoursWorked) || 0)
             );
             const start = new Date(`${project.projectDate} ${project.createdAt}`);
@@ -78,6 +79,8 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
             project: project.title,
             projectDate: project.projectDate || 'N/A',
             day: project.day || 'N/A',
+            startDate: project.startDate || null,
+            endDate: project.endDate || null,
             startTime: start,
             endTime: end,
             projectDirector: projectDirectors,
@@ -121,7 +124,7 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
     const secs = Math.floor((remainingMs % (1000 * 60)) / 1000);
 
     return (
-      <div>
+      <div className="countdown-section">
         <div className="progress-container">
           <div className="progress-bar" style={{ width: `${percent}%` }}></div>
         </div>
@@ -132,7 +135,7 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
 
   const formatTime = (date) => {
     if (!date) return 'N/A';
-    return date.toLocaleDateString();
+    return new Date(date).toLocaleDateString('en-US');
   };
 
   const handleConfirm = (personName, taskTitle, wsIdx, prjIdx, taskTitleExact, isDone) => {
@@ -150,7 +153,6 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
       if (!task.statusPerPerson) task.statusPerPerson = {};
       task.statusPerPerson[personName] = isDone ? 'Completed' : 'Not Completed';
 
-      // ✅ New: Dynamically update task.status based on all assignees
       const assigned = task.assignedTo || [];
 
       const allCompleted = assigned.length > 0 &&
@@ -166,7 +168,6 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
         task.status = 'Pending';
       }
 
-      // ✅ Update project status
       const allTasks = updated[wsIdx].projects[prjIdx].tasks;
       const projectComplete = allTasks.every(task => {
         const taskAssigned = task.assignedTo || [];
@@ -202,7 +203,13 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
               <p><strong>Project Name:</strong> {proj.workspace}</p>
               <p><strong>Project Director:</strong> {proj.projectDirector.join(', ')}</p>
               <p><strong>Day:</strong> {proj.day} | <strong>Date:</strong> {proj.projectDate}</p>
-              <p><strong>📆 Start:</strong> {formatTime(proj.startTime)} | <strong>📆 End:</strong> {formatTime(proj.endTime)}</p>
+
+              {proj.startDate && proj.endDate && (
+                <p style={{ marginBottom: '10px', color: '#0f172a', fontWeight: 'bold' }}>
+                  Start Date: {formatTime(proj.startDate)} &nbsp;&nbsp;&nbsp; 📆 End Date: {formatTime(proj.endDate)}
+                </p>
+              )}
+
               {proj.allAssignedEmployees.length > 0 && (
                 <p><strong>Assigned Employees:</strong> {proj.allAssignedEmployees.join(', ')}</p>
               )}
@@ -219,6 +226,7 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
                         <tr>
                           <th>Task</th>
                           <th>Description</th>
+                          <th>Department</th>
                           <th>Due Date</th>
                           <th>Status</th>
                           <th>Actions</th>
@@ -229,14 +237,11 @@ const EmployeeBox = ({ workspaces, setWorkspaces, notifyAdmin, currentUser }) =>
                           const personalStatus = task.statusPerPerson?.[person.name] || 'Not Completed';
                           const isCompleted = personalStatus === 'Completed';
 
-                          const currentAssignees = task.assignedTo || [];
-                          const taskCompletedByAll = currentAssignees.length > 0 &&
-                            currentAssignees.every(emp => task.statusPerPerson?.[emp] === 'Completed');
-
                           return (
                             <tr key={tIdx} className={isCompleted ? 'completed-task-row' : ''}>
                               <td>{task.title}</td>
                               <td>{task.description || 'N/A'}</td>
+                              <td>{task.department || 'N/A'}</td>
                               <td>{task.dueDate || 'N/A'}</td>
                               <td>{task.status}</td>
                               <td>

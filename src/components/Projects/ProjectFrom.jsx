@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { createProject } from '../../api/api'; // ✅ Connect to backend
 
 const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
   const [title, setTitle] = useState('');
   const [status, setStatus] = useState('Pending');
   const [day, setDay] = useState('');
   const [projectDate, setProjectDate] = useState('');
-  const [department, setDepartment] = useState('');
   const [seniors, setSeniors] = useState([]);
   const [projectDirectorsSelected, setProjectDirectorsSelected] = useState([]);
   const [startDate, setStartDate] = useState('');
@@ -15,11 +15,6 @@ const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
   const projectDirectors = [
     "Harmeet Singh Issar", "Bharti Chhabra", "Dinesh Gupta", "Nivedita Sehrawat", "Ajay Sharma",
     "Prachi Laud", "Sunil Gussain"
-  ];
-
-  const departments = [
-    "Specifications", "Graphics", "Accounts", "CAD", "Studio", "Dialux Simulations", "Tender Review",
-    "Admin", "BOQ", "IT", "Software Developer"
   ];
 
   useEffect(() => {
@@ -33,7 +28,7 @@ const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
     }
   }, [currentUser]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (readOnly) return;
 
@@ -42,7 +37,6 @@ const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
       status,
       projectDate,
       day,
-      department,
       projectDirector: projectDirectorsSelected,
       seniors,
       startDate,
@@ -51,16 +45,27 @@ const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
       tasks: []
     };
 
-    onAddProject(newProject);
+    try {
+      const savedProject = await createProject(newProject); // ✅ Save to MongoDB
+      onAddProject(savedProject); // ✅ Show on screen
+    } catch (err) {
+      console.error("❌ Failed to create project:", err);
+      alert("Error saving project.");
+    }
 
     // Reset form
     setTitle('');
     setStatus('Pending');
-    setDepartment('');
     setProjectDirectorsSelected(currentUser?.role === 'director' ? [currentUser.name] : []);
     setSeniors([]);
     setStartDate('');
     setEndDate('');
+  };
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US');
   };
 
   return (
@@ -84,6 +89,11 @@ const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
           required
           disabled={readOnly}
         />
+        {startDate && (
+          <div style={{ marginTop: '4px', color: '#0f172a' }}>
+            📆 <strong>Start Date:</strong> {formatDate(startDate)}
+          </div>
+        )}
       </div>
 
       <div style={{ marginTop: '10px' }}>
@@ -96,21 +106,11 @@ const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
           disabled={readOnly}
           min={startDate}
         />
-      </div>
-
-      <div style={{ marginTop: '10px' }}>
-        <label>Department:</label><br />
-        <select
-          value={department}
-          onChange={e => setDepartment(e.target.value)}
-          disabled={readOnly}
-          required
-        >
-          <option value="">Select Department</option>
-          {departments.map((dept, idx) => (
-            <option key={idx} value={dept}>{dept}</option>
-          ))}
-        </select>
+        {endDate && (
+          <div style={{ marginTop: '4px', color: '#0f172a' }}>
+            📆 <strong>End Date:</strong> {formatDate(endDate)}
+          </div>
+        )}
       </div>
 
       <div style={{ marginTop: '10px' }}>
@@ -150,7 +150,6 @@ const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
 
       <div style={{ marginTop: '12px', display: 'flex', gap: '8px' }}>
         <button type="submit" disabled={readOnly}>Add Project</button>
-
         <button
           type="button"
           onClick={() => setReadOnly(true)}
@@ -158,7 +157,6 @@ const ProjectForm = ({ onAddProject, onExit, currentUser }) => {
         >
           📘 Read
         </button>
-
         <button
           type="button"
           onClick={() => {

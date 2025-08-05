@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+  import React, { useState } from 'react';
 
 const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
   const [title, setTitle] = useState('');
@@ -6,7 +6,8 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
   const [status, setStatus] = useState('Pending');
   const [dueDate, setDueDate] = useState('');
   const [assignedEmployees, setAssignedEmployees] = useState([]);
-  const [hoursWorked, setHoursWorked] = useState(''); // ✅ NEW
+  const [hoursWorked, setHoursWorked] = useState('');
+  const [department, setDepartment] = useState('');
   const [readOnly, setReadOnly] = useState(false);
   const [hasExitedReadMode, setHasExitedReadMode] = useState(false);
 
@@ -17,32 +18,45 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
     "Sonali Panwar", "Ajay Kumar Kamboj", "Rahul Kumar", "Vivek Pandey", "Anaditya Rout", "Arkapravo De"
   ];
 
+  const departments = [
+    "Specifications", "Graphics", "Accounts", "CAD", "Studio", "Dialux Simulations", "Tender Review",
+    "Admin", "BOQ", "IT", "Software Developer"
+  ];
+
   const handleSubmit = (e) => {
-  e.preventDefault();
-  if (readOnly) return;
+    e.preventDefault();
+    if (readOnly) return;
+    const validHours = !isNaN(parseFloat(hoursWorked)) && parseFloat(hoursWorked) > 0
+    ? parseFloat(hoursWorked)
+    : 1;
 
-  const newTask = {
-    id: Date.now(), // ✅ UNIQUE ID
-    title,
-    description,
-    status,
-    dueDate,
-    hoursWorked,
-    assignedTo: assignedEmployees,
+
+    const newTask = {
+      id: Date.now(),
+      title,
+      description,
+      status,
+      dueDate,
+      hoursWorked,
+      assignedTo: assignedEmployees,
+      department, // ✅ now included in each task
+      createdAt: new Date().toISOString(), // ✅ absolutely needed
+    statusPerPerson: {} // ✅ initialize for each task
+
+    };
+
+    onAddTask(newTask);
+    resetForm();
   };
-
-  onAddTask(newTask);
-  resetForm();
-};
-
 
   const resetForm = () => {
     setTitle('');
     setDescription('');
     setStatus('Pending');
     setDueDate('');
-    setHoursWorked(''); // ✅ Reset
+    setHoursWorked('');
     setAssignedEmployees([]);
+    setDepartment('');
     setReadOnly(false);
     setHasExitedReadMode(false);
   };
@@ -94,6 +108,20 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
           style={{ ...inputStyle, height: '60px' }}
         />
 
+        {/* ✅ Department Selector */}
+        <select
+          value={department}
+          onChange={(e) => setDepartment(e.target.value)}
+          required
+          disabled={readOnly}
+          style={inputStyle}
+        >
+          <option value="">Select Department</option>
+          {departments.map((dept, idx) => (
+            <option key={idx} value={dept}>{dept}</option>
+          ))}
+        </select>
+
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
@@ -114,7 +142,6 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
           style={inputStyle}
         />
 
-        {/* ✅ NEW: Hours Worked Input */}
         <input
           type="number"
           min="0"
@@ -127,7 +154,6 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
           style={inputStyle}
         />
 
-        {/* Assign Employees */}
         <div style={{ marginTop: '10px' }}>
           <label>Assign Employees:</label><br />
           <select
@@ -167,7 +193,6 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
           </ul>
         </div>
 
-        {/* Project Director Display */}
         {projectDirector && (
           <div style={directorBoxStyle}>
             <strong>Assigned Project Director(s):</strong>

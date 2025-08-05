@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import './LoginSignup.css';
+import { loginUser, signupUser } from '../../api/api'; // ✅ Make sure path is correct
 
 const LoginSignup = ({ onLogin }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -9,53 +10,60 @@ const LoginSignup = ({ onLogin }) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [role, setRole] = useState('employee');
 
-  const handleLogin = () => {
-    // Super Admin Login (hardcoded)
+  const handleLogin = async () => {
+  try {
     if (userId === 'admin' && password === 'admin123') {
-      const adminUser = { userId: 'admin', name: 'Super Admin', role: 'admin' };
-      localStorage.setItem('rememberedUser', JSON.stringify(adminUser));
+      const adminUser = { name: 'Super Admin', role: 'admin' };
+      localStorage.setItem('user', JSON.stringify(adminUser));
       onLogin(adminUser);
       return;
     }
 
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-    const matched = users.find(
-      (u) => u.userId === userId && u.password === password
-    );
+    const response = await loginUser({ userId, password });
+    console.log('Login response:', response);
 
-    if (matched) {
-      localStorage.setItem('rememberedUser', JSON.stringify(matched));
-      onLogin(matched);
+    if (response.token && response.user) {
+      localStorage.setItem('token', response.token);
+      localStorage.setItem('user', JSON.stringify(response.user));
+      onLogin(response.user);
+    } else if (response.error) {
+      alert(`Login failed: ${response.error}`);
     } else {
-      alert('Invalid User ID or Password');
+      alert('Login failed. Please check credentials.');
     }
-  };
+  } catch (err) {
+    alert('Login error: ' + err.message);
+  }
+};
 
-  const handleSignup = () => {
+const handleSignup = async () => {
+  try {
     if (!userId || !name || !password || !confirmPassword) {
-      alert('Please fill all fields');
-      return;
+      return alert('Please fill all fields');
     }
 
     if (password !== confirmPassword) {
-      alert('Passwords do not match');
-      return;
+      return alert('Passwords do not match');
     }
 
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-    const exists = users.find((u) => u.userId === userId);
+    const email = `${userId}@example.com`; // Email derived from userId
 
-    if (exists) {
-      alert('User already exists');
-      return;
+    const response = await signupUser({ name, email, userId, password, role });
+    console.log('Signup response:', response);
+
+    if (response.message === 'User registered') {
+      alert('Signup successful! Now login.');
+      setIsLogin(true);
+    } else if (response.error) {
+      alert(`Signup failed: ${response.error}`);
+    } else {
+      alert('Signup failed. Please try again.');
     }
+  } catch (err) {
+    alert('Signup error: ' + (err.message || 'Unknown error'));
+  }
+};
 
-    const newUser = { userId, name, password, role };
-    const updatedUsers = [...users, newUser];
-    localStorage.setItem('users', JSON.stringify(updatedUsers));
-    localStorage.setItem('rememberedUser', JSON.stringify(newUser));
-    onLogin(newUser); // Auto-login after signup
-  };
 
   return (
     <div className="login-container">
@@ -87,7 +95,8 @@ const LoginSignup = ({ onLogin }) => {
           autoFocus
         />
         <small style={{ color: '#888' }}>
-          User ID must be lowercase with no spaces
+          This will be converted to your email:{' '}
+          <strong>{userId}@example.com</strong>
         </small>
       </div>
 
@@ -102,39 +111,36 @@ const LoginSignup = ({ onLogin }) => {
       </div>
 
       {!isLogin && (
-        <div className="form-group">
-          <label>Confirm Password:</label>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Re-enter password"
-            className={
-              confirmPassword && password !== confirmPassword ? 'error' : ''
-            }
-          />
-          {confirmPassword && password !== confirmPassword && (
-            <p style={{ color: 'red', marginTop: '5px', fontSize: '0.9rem' }}>
-              Passwords do not match
-            </p>
-          )}
-        </div>
+        <>
+          <div className="form-group">
+            <label>Confirm Password:</label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter password"
+              className={
+                confirmPassword && password !== confirmPassword ? 'error' : ''
+              }
+            />
+            {confirmPassword && password !== confirmPassword && (
+              <p style={{ color: 'red', marginTop: '5px', fontSize: '0.9rem' }}>
+                Passwords do not match
+              </p>
+            )}
+          </div>
+
+          <div className="form-group">
+            <label>Role:</label>
+            <select value={role} onChange={(e) => setRole(e.target.value)}>
+              <option value="employee">Employee</option>
+              {/* Admins and directors are promoted manually */}
+            </select>
+          </div>
+        </>
       )}
 
-      {!isLogin && (
-        <div className="form-group">
-          <label>Role:</label>
-          <select value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="employee">Employee</option>
-            {/* Project Directors should be promoted manually via Admin */}
-          </select>
-        </div>
-      )}
-
-      <button
-        className="login-btn"
-        onClick={isLogin ? handleLogin : handleSignup}
-      >
+      <button className="login-btn" onClick={isLogin ? handleLogin : handleSignup}>
         {isLogin ? 'Login' : 'Signup'}
       </button>
 

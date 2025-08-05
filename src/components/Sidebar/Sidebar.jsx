@@ -2,19 +2,15 @@ import React from 'react';
 import './Sidebar.css';
 
 const Sidebar = ({ setActive, role }) => {
+  const isDirector = role === 'director';
+  const isAdmin = role === 'admin';
+  const isEmployee = role === 'employee';
+
   return (
     <div className="sidebar">
       <div className="top-section">
-        {/* Super Admin sees only admin tools */}
-        {role === 'admin' && (
-          <>
-            <button onClick={() => setActive('admin')}>ADMIN</button>
-            <button onClick={() => setActive('admin2')}>ADMIN PANEL 2</button>
-          </>
-        )}
-
-        {/* Project Director sees everything */}
-        {role === 'director' && (
+        {/* Director and Admin see full project tools */}
+        {(isDirector || isAdmin) && (
           <>
             <button onClick={() => setActive('dashboard')}>Dashboard</button>
             <button onClick={() => setActive('workspace')}>Project</button>
@@ -26,8 +22,8 @@ const Sidebar = ({ setActive, role }) => {
           </>
         )}
 
-        {/* Employee sees only limited options */}
-        {role === 'employee' && (
+        {/* Employee view only */}
+        {isEmployee && (
           <>
             <button onClick={() => setActive('employeebox')}>Project List</button>
             <button onClick={() => setActive('noticeboard')}>Notice Board</button>
@@ -36,8 +32,8 @@ const Sidebar = ({ setActive, role }) => {
         )}
       </div>
 
-      {/* Optional: You can separate bottom section for directors only if needed */}
-      {role === 'director' && (
+      {/* Admin section visible to both Admin and Director */}
+      {(isAdmin || isDirector) && (
         <div className="bottom-section">
           <button onClick={() => setActive('admin')}>ADMIN</button>
           <button onClick={() => setActive('admin2')}>ADMIN PANEL 2</button>

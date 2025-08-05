@@ -54,8 +54,8 @@ const AdminPanel = ({ workspaces }) => {
           ) : (
             grouped[status].map((task, idx) => (
               <div key={idx} className="task-card">
-                <strong>{task.title}</strong> — {task.status}
                 <p><strong>Project Name:</strong> {task.workspace}</p>
+                  <strong> Task Name : {task.title}</strong> — {task.status}
                 <p><strong>Description:</strong> {task.description || 'N/A'}</p>
                 <p><strong>Due:</strong> {task.dueDate || 'N/A'}</p>
                 <p>

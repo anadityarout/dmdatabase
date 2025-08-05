@@ -132,8 +132,6 @@ const Workspace = ({ workspaces, addWorkspace, addProject, addTask, setWorkspace
                     <span><b>End:</b> {proj.endDate || "N/A"}</span>
                   </div>
 
-                  <div><b>Department:</b> {proj.department}</div>
-
                   <div style={{
                     backgroundColor: '#e0f2fe',
                     padding: '6px',

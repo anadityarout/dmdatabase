@@ -12,7 +12,6 @@ const Achieved = ({ workspaces }) => {
         project.tasks.every(task => task.status === 'Completed');
 
       if (project.status === 'Completed' && allTasksCompleted) {
-        // Calculate fallback end date from project start + max task duration
         const start = new Date(`${project.projectDate} ${project.createdAt}`);
         const maxHours = Math.max(...(project.tasks || []).map(t => parseFloat(t.hoursWorked) || 0));
         const calculatedEnd = new Date(start.getTime() + maxHours * 60 * 60 * 1000);
@@ -44,22 +43,33 @@ const Achieved = ({ workspaces }) => {
         <div className="achieved-grid">
           {achievedProjects.map((proj, index) => {
             const startDate = formatDate(proj.projectDate) || 'N/A';
-            const endDate =
-              formatDate(proj.dueDate) || proj.fallbackEndDate || 'N/A';
+            const endDate = formatDate(proj.dueDate) || proj.fallbackEndDate || 'N/A';
+
+            const uniqueDepartments = [
+              ...new Set((proj.tasks || []).map(t => t.department || 'N/A'))
+            ];
+
+            const uniqueEmployees = [
+              ...new Set(
+                (proj.tasks || []).flatMap(t => Array.isArray(t.assignedTo) ? t.assignedTo : [])
+              )
+            ];
 
             return (
               <div key={index} className="achieved-card">
                 <p><strong>Project Name:</strong> {proj.workspaceName}</p>
                 <p><strong>Status:</strong> ✅ {proj.status}</p>
 
-                {/* ✅ Date line with fallback */}
                 <p>
                   <strong>Date:</strong> 📆 Start: {startDate} &nbsp;&nbsp; 📆 End: {endDate}
                 </p>
 
                 <p><strong>Day:</strong> {proj.day}</p>
                 <p><strong>Time:</strong> {proj.createdAt}</p>
-                <p><strong>Department:</strong> {proj.department}</p>
+
+                <p><strong>Departments:</strong> {uniqueDepartments.join(', ')}</p>
+
+                <p><strong>Assigned Employees:</strong> {uniqueEmployees.join(', ') || 'N/A'}</p>
 
                 <p>
                   <strong>Project Director:</strong>{' '}

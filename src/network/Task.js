@@ -21,6 +21,7 @@ export const GetAllTasks = async (cacheOverride) => {
 
     return responseJson;
 }
+
 export const DeleteTask = async (id) => {
     const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/tasks?id=${id}`, {
         method: 'POST',

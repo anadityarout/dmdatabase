@@ -23,8 +23,7 @@ export function Container(props) {
 
     return (
         <div
-            onDragEnter={props.handleDragStart}
-            onDragExit={props.handleDragStop}
+            onMouseMove={props.onMouseMove}
             ref={ref}
             style={finalStyle}
             className={props.className}>

@@ -11,6 +11,7 @@ import { Container } from './assets/Container';
 import { Colors } from './assets/constants/Colors';
 
 function App() {
+  const [position, setPosition] = React.useState({ x: 0, y: 0 })
   const context = React.useContext(Context)
   const [isLoggedIn, setIsLoggedIn] = React.useState(
     getValueFromStorage(StorageKeys.token, null) != null &&
@@ -27,8 +28,12 @@ function App() {
     setIsLoggedIn(true);
   };
 
+  const onMouseMove = (event) => {
+    //setPosition({ x: event.clientX, y: event.clientY })
+  }
+
   return (
-    <Container direction="column" className="App" ref={containerRef} style={{ backgroundColor: Colors.Home, height: "100%", display: "flex", flexDirection: "column" }}>
+    <Container onMouseMove={onMouseMove} direction="column" className="App" ref={containerRef} style={{ backgroundColor: Colors.Home, height: "100%", display: "flex", flexDirection: "column" }}>
       <div style={{ marginTop: 16, marginBottom: 8, marginLeft: 16, marginRight: 16 }}><TopBarView setIsLoggedIn={setIsLoggedIn} setHeight={setHeight} /></div>
       <div style={{ height: "100%", display: "flex", flexDirection: "row", margin: 16 }}>
         {/* <div style={{ width: "10%" }}><LeftBarView setIsLoggedIn={setIsLoggedIn} setView={setView} view={view} /></div> */}
@@ -40,6 +45,16 @@ function App() {
           }
         </div>
       </div>
+      {context.dragging && <div
+        style={{
+          left: position.x,
+          top: position.y,
+          position: 'absolute',
+        }}
+      >
+        {context.dragging.component}
+      </div>}
+
       <Modal
         title={context.modal?.title}
         message={context.modal?.message}

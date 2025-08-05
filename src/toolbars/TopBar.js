@@ -53,6 +53,9 @@ export const TopBarView = (props) => {
             }}>
                 {context.page === "Fixtures" ? "Tasks" : "Fixtures"}
             </button>
+            <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
+                context.setPage("Test page")
+            }}>Test page</button>
             <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => { logout(); }}>
                 {"Logout" + " v3"}
             </button>

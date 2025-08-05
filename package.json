@@ -9,6 +9,8 @@
     "webpack-obfuscator": "^3.5.1"
   },
   "dependencies": {
+    "react-draggable": "4.4.6",
+    "pdfjs-dist": "5.3.31",
     "@aws-sdk/client-s3": "^3.574.0",
     "@aws-sdk/credential-providers": "3.574.0",
     "@react-hook/window-size": "^3.1.1",

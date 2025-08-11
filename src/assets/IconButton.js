@@ -12,14 +12,14 @@ export function IconButton(props) {
 
     return (
         <button
-            disabled={props.disabled}
-            style={finalStyles}
-            title={props.hint}
-            onClick={props.onClick}>
-            <Container style={{alignItems: "center"}} gap={8}>
-                <img style={{ width: props.override ? undefined: 32, height: props.override ? undefined: 32, verticalAlign: "middle" }} src={props.icon} />
+                disabled={props.disabled}
+                style={finalStyles}
+                title={props.hint}
+                tooltip={props.hint}
+                onClick={props.onClick}>
+                <img style={{ width: props.override ? undefined : 32, height: props.override ? undefined : 32, verticalAlign: "middle" }} src={props.icon} />
                 {props.label && <text>{props.label}</text>}
-            </Container>
-        </button>
+            </button>
+
     );
 }

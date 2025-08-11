@@ -10,7 +10,9 @@ export const StorageKeys = {
     busy: 'busy',
     height: "height",
     images: "images",
-    admin: "admin"
+    admin: "admin",
+    project: "project",
+    modified: "modified"
 }
 
 export function getValueFromStorage(key, defaultValue) {
@@ -27,5 +29,10 @@ export function getValueFromStorage(key, defaultValue) {
 }
 
 export function setValueInStorage(key, value) {
-    localStorage.setItem(key, value)
+    try {
+        localStorage.setItem(key, value)
+    } catch (error) {
+        console.log("Error: " + error);
+    }
+    
 }

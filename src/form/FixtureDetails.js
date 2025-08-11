@@ -230,9 +230,17 @@ export function InputField(props) {
 
 export function Dropdown(props) {
     const [adding, setAdding] = React.useState(props.values?.length === 0);
+    const [searching, setSearching] = React.useState(false);
     const [deleting, setDeleting] = React.useState(false);
     const [value, setValue] = React.useState('');
     const ref = React.useRef()
+
+    React.useState(() => {
+        setAdding(false);
+        setSearching(false);
+        setDeleting(false);
+
+    }, [props.key]);
 
     if (props.hide === true) {
         return null
@@ -242,6 +250,28 @@ export function Dropdown(props) {
         const { _, value } = e.target;
         setValue(value);
     };
+
+    const searchComponent = (
+        <Container style={{ justifyContent: "center", width: "100%" }} gap={2}>
+            <AutoCompleteInput
+                style={{ justifyContent: "center", width: "100%" }}
+                suggestions={props.values ?? []}
+                onSelect={(val) => {
+                    props.onSelect(val);
+                    setSearching(false);
+                }}
+            />
+            <IconButton
+                disabled={props.values?.length == 0}
+                override={true}
+                icon={Icons.cancel}
+                hint="Cancel"
+                onClick={() => {
+                    setSearching(null);
+                    setValue('')
+                }} />
+        </Container>
+    );
 
     const deleteComponent = (
         <Container style={{ justifyContent: "center", width: "100%" }} gap={2}>
@@ -255,18 +285,23 @@ export function Dropdown(props) {
     );
 
     const addComponent = (
-        <Container style={{ justifyContent: "center" }} gap={2}>
+        <Container key={props.key} style={{ justifyContent: "center" }}>
             <input
                 disabled={props.isDisabled === true}
-                placeholder={"Enter name..."}
+                placeholder={props.hint ?? "Enter name..."}
                 autofocus={true}
-                style={{ fontWeight: "normal", fontSize: 20, width: "100%" }}
+                style={{ fontWeight: "normal", fontSize: 16, width: "100%" }}
                 type="text" name={"ID"} value={props.capital == true ? value.toUpperCase() : value}
                 onChange={handleAreas} />
-            <IconButton disabled={props.values?.length == 0} override={true} icon={Icons.cancel} hint="Cancel" onClick={() => {
-                setAdding(null);
-                setValue('')
-            }} />
+            <IconButton
+                disabled={props.values?.length == 0}
+                override={true}
+                icon={Icons.cancel}
+                hint="Cancel"
+                onClick={() => {
+                    setAdding(null);
+                    setValue('')
+                }} />
             <IconButton disabled={(value ?? '').length == 0 || props.values?.includes(value) || props.matcher?.(value)} override={true} icon={Icons.done} hint="Confirm" onClick={() => {
                 props.setValue(value)
                 setAdding(null)
@@ -275,21 +310,38 @@ export function Dropdown(props) {
         </Container>
     );
 
+    const editComponent = (
+        <IconButton
+            override={true}
+            icon={Icons.edit}
+            hint="Edit Project"
+            onClick={props.onEdit} />
+    );
+
+    const saveComponent = (
+        <IconButton
+            override={true}
+            icon={Icons.done}
+            hint="Save to cloud"
+            onClick={props.onSave} />
+    );
 
     return (
-        <Container direction={"column"} style={{ alignItems: "center", width: "100%" }}>
+        <Container direction={"column"} style={{ alignItems: props.alignItems || "center", width: "100%" }}>
             <Container direction={"column"} style={{ alignItems: "center", width: (width + 3) + "%" }}>
                 <text style={{ fontWeight: "bold", fontSize: "24px" }}>{props.label}</text>
                 {(props.values?.length === 0 || adding) && addComponent}
                 {deleting && deleteComponent}
-                <Container hide={(props.values?.length === 0 || adding || deleting) == true} style={{ width: "100%" }}>
+                {searching && searchComponent}
+                <Container hide={(props.values?.length === 0 || adding || deleting || searching) == true} style={{ width: "100%" }}>
                     <select
+                    hint="Select project"
                         ref={ref}
                         onChange={props.handleChange}
                         name={props.label}
                         id={props.label}
                         value={props.data}
-                        style={{ fontWeight: "normal", fontSize: 20, textAlign: "center", width: "100%" }} >
+                        style={{ fontWeight: "normal", fontSize: 16, textAlign: "center", width: "100%" }} >
                         {props.defaultLabel && <option disabled selected value>{props.defaultLabel}</option>}
                         {props.values?.map(item => {
                             return (
@@ -297,10 +349,84 @@ export function Dropdown(props) {
                             );
                         })}
                     </select>
-                    {props.showAdd && <IconButton override={true} icon={Icons.add} onClick={() => { setAdding(true); }} />}
-                    {props.showAdd && <IconButton override={true} icon={Icons.delete} onClick={() => { setDeleting(true); }} />}
+                    {<IconButton
+                        override={true}
+                        icon={Icons.search}
+                        hint="Search projects"
+                        onClick={() => { setSearching(true); }} />}
+                    {props.showAdd && props.setValue && <IconButton hint="Add new project" override={true} icon={Icons.add} onClick={() => { setAdding(true); }} />}
+                    {props.delete && <IconButton override={true} icon={Icons.delete} onClick={() => { setDeleting(true); }} />}
+                    {props.onSave != null && saveComponent}
+                    {props.showAdd && props.onEdit != null && editComponent}
                 </Container>
             </Container>
+        </Container>
+    );
+};
+
+const AutoCompleteInput = ({ suggestions = [], onSelect }) => {
+    const [inputValue, setInputValue] = React.useState('');
+    const [filtered, setFiltered] = React.useState([]);
+    const [show, setShow] = React.useState(false);
+
+    const handleChange = (e) => {
+        const value = e.target.value;
+        setInputValue(value);
+        setFiltered(
+            suggestions.filter((item) =>
+                item.toLowerCase().includes(value.toLowerCase())
+            )
+        );
+        setShow(true);
+    };
+
+    const handleSelect = (value) => {
+        setInputValue(value);
+        setShow(false);
+        onSelect?.(value);
+    };
+
+    return (
+        <Container style={{ position: 'relative', width: "100%" }}>
+            <input
+                value={inputValue}
+                onChange={handleChange}
+                onFocus={() => setShow(true)}
+                onBlur={() => setTimeout(() => setShow(false), 500)} // Delay so click can register
+                placeholder="Search..."
+                style={{ fontWeight: "normal", fontSize: 16, width: "100%" }}
+            />
+            {show && filtered.length > 0 && (
+                <div
+                    role="listbox"
+                    style={{
+                        position: 'absolute',
+                        backgroundColor: 'white',
+                        width: '101%',
+                        zIndex: 999,
+                        overflowY: 'auto',
+                        display: "flex",
+                        flexDirection: "column",
+                        top: "100%",
+                        left: "0",
+                        boxShadow: '0 2px 5px rgba(0,0,0,0.2)', // optional
+                        border: '1px solid #ccc',
+                    }}
+                >
+                    {filtered.map((item, idx) => (
+                        <div
+                            role="option"
+                            tabIndex={idx}
+                            key={idx}
+                            onMouseDown={() => handleSelect(item)}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f0f0'}
+                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'white'}
+                            style={{ cursor: 'pointer', padding: "0.5rem", fontStyle: "normal", fontSize: "20" }}>
+                            {item}
+                        </div>
+                    ))}
+                </div>
+            )}
         </Container>
     );
 };

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import SearchBar from './SearchBar';
 import './Dashboard.css';
 
-const Dashboard = ({ workspaces }) => {
+export const Dashboard = ({ workspaces }) => {
   const [filteredStats, setFilteredStats] = useState([]);
   const [uniqueDirectors, setUniqueDirectors] = useState([]);
   const [filteredProjects, setFilteredProjects] = useState([]);

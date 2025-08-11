@@ -1,10 +1,13 @@
 import React, { useContext } from "react";
 import { TextView } from "../assets/TextView";
 import { Context } from "../Context";
+import LightFixtureForm from "../form/v2/FIxtureDetails";
 import { FixturePage } from "../form/FixturePage";
 import { TasksView } from "../taskpage/TasksView";
 import { TestView } from "../test/TestVIew";
 import { UserPage } from "../userpage/UserPage";
+import SpecSheet from "../form/v2/ProjectPage";
+import { PreviewPage } from "../form/v2/PreviewPage";
 
 export const MainContainerView = (props) => {
     const context = useContext(Context)
@@ -20,7 +23,10 @@ export const MainContainerView = (props) => {
             </div>;
 
         case "Test page":
-            return <TestView />
+            return <LightFixtureForm />
+
+        case "Preview":
+            return <PreviewPage />
 
         default:
             return <TasksView />

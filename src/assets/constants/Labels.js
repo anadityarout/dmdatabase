@@ -13,7 +13,7 @@ export const pdfDesignParamsLeft = {
         "System Wattage",
         "Driver Type | Driver Tech",
         "Dimming Type",
-        "I/O Volage Range",
+        "I/O Voltage Range",
         "Electrical Class",
         "T Ambient | T Maximum",
         "Max THD | System Power Factor"
@@ -117,7 +117,7 @@ export const designParamsRight = {
     "Project Typified On": [
         "Manufacturer",
         "Catalogue No.",
-        "Acceessories",
+        "Accessories",
         "Equivalent Makes",
         "Customization"
     ]

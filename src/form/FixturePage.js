@@ -1,7 +1,7 @@
 import FormComponent from './FomComponent';
 import React, { useContext } from 'react';
 import { DeleteItem } from "../network/AwsDbUpdate";
-import { GetAllFixtures, StartEditingItem, UpdateItem } from '../network/AwsDbUpdate';
+import { GetAllProjects, StartEditingItem, UpdateItem } from '../network/AwsDbUpdate';
 import { List } from './List';
 import { useWindowHeight } from '@react-hook/window-size';
 import { Container } from '../assets/Container';
@@ -34,6 +34,7 @@ export const FixturePage = (props) => {
 
     React.useEffect(() => {
         setValueInStorage(StorageKeys.busy, false)
+        setValueInStorage(StorageKeys.images, null)
         refresh(true)
     }, []);
 
@@ -141,13 +142,12 @@ export const FixturePage = (props) => {
     }, [])
 
     const onTabChange = (tab) => {
-        console.log(tab)
         updateFilteredItems(tab, items)
         setTab(tab)
     };
 
     const refresh = React.useCallback((fetchLive) => {
-        GetAllFixtures(!fetchLive)
+        GetAllProjects(!fetchLive)
             .then(items => {
                 setItems(items)
                 updateFilteredItems(tab, items)
@@ -199,7 +199,7 @@ export const FixturePage = (props) => {
                 }}
                 onCreate={() => { onCreate(formData["ID"]); }}
                 lastRefreshStorageKey={StorageKeys.lastRefreshFixtures}
-                apiPromise={GetAllFixtures}
+                apiPromise={GetAllProjects}
                 setItems={items => {
                     setItems(items)
                     onTabChange(tab)

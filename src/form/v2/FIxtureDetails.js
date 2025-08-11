@@ -1,0 +1,734 @@
+import React, { useState, useRef, useEffect, useContext } from "react";
+import { Icons } from "../../assets/constants/Icons";
+import { Nomenclature } from "../../assets/constants/Nomenclature";
+import { IconButton } from "../../assets/IconButton";
+import { MyDocument } from "../../assets/MyDocument";
+import { Context } from "../../Context";
+import { DeleteItem, GetAllProjects, StartEditingItem } from "../../network/AwsDbUpdate";
+import { getValueFromStorage, setValueInStorage, StorageKeys } from "../../storage/StorageUtils";
+import { Dropdown } from "../FixtureDetails";
+import { metadata } from "../FixturePage";
+
+const FormRow = ({ label, children, alignLeft, gridTemplateColumns, alignItems }) => (
+    <div style={{ display: 'grid', gridTemplateColumns: gridTemplateColumns ? gridTemplateColumns : '40% 60%', alignItems: alignItems | 'center' }}>
+        <label style={{ textAlign: alignLeft ? 'left' : 'right', paddingRight: alignLeft ? '0' : '1rem', fontWeight: '500' }}>{label}</label>
+        <div style={{ display: "flex", flexDirection: "row" }}>{children}</div>
+    </div>
+);
+
+export const getImageFileAsBinary = (file, callback) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+        const binaryData = reader.result;
+        const base64Data = btoa(binaryData);
+        const dataURL = `data:${file.type};base64,${base64Data}`;
+        callback({ file: file, name: file.name, data: dataURL, state: 0 });
+    };
+    reader.readAsBinaryString(file);
+}
+
+const ImageUploader = ({ label, handleImage, width, height, onBinary, binaryData, disabled }) => {
+    const [image, setImage] = useState(null);
+    const inputRef = useRef(null);
+    const dropRef = useRef(null);
+
+    const handleFile = (file) => {
+        if (disabled === true) {
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            setImage(e.target.result);
+            const binaryData = reader.result;
+            const base64Data = btoa(binaryData);
+            onBinary(label, e.target.result);
+        }
+
+        reader.readAsDataURL(file);
+        handleImage(label, file)
+    };
+
+    const handleDrop = (e) => {
+        e.preventDefault();
+        if (e.dataTransfer.files.length > 0) {
+            handleFile(e.dataTransfer.files[0]);
+        }
+    };
+
+    const handlePaste = (e) => {
+        const items = e.clipboardData.items;
+        for (const item of items) {
+            if (item.type.startsWith("image/")) {
+                const file = item.getAsFile();
+                handleFile(file);
+            }
+        }
+    };
+
+    useEffect(() => {
+        const node = dropRef.current;
+        node.addEventListener('paste', handlePaste);
+        return () => node.removeEventListener('paste', handlePaste);
+    }, []);
+
+    return (
+        <div
+            ref={dropRef}
+            onDrop={handleDrop}
+            onDragOver={(e) => e.preventDefault()}
+            onClick={() => inputRef.current.click()}
+            style={{
+                border: '1px solid #ccc',
+                borderRadius: '0.5rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#f3f3f3',
+                cursor: 'pointer',
+                width: width,
+                height: height ?? '100%'
+            }}
+        >
+            {(binaryData ?? image) ? <img src={binaryData ?? image} alt="uploaded" style={{ maxWidth: '100%', maxHeight: '100%' }} /> : <div style={{ fontSize: '0.9rem' }}>{label} (Click / Paste / Drop)</div>}
+            <input
+                ref={inputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => handleFile(e.target.files[0])}
+            />
+        </div>
+    );
+};
+
+const createProject = (metadata) => {
+    if (metadata != null) {
+        return JSON.parse(metadata);
+    } else {
+        return {
+            projectName: "",
+            projectDate: "",
+            location: "",
+            dwgRef: "",
+            areas: {
+                keys: [],
+                values: {}
+            }
+        }
+    }
+};
+
+const SmallDropdown = ({ selectedValue, values, onChange }) => {
+    const [actualValues, setActualValues] = React.useState([]);
+
+    useEffect(() => {
+        if (selectedValue == null || selectedValue.length <= 0) {
+            return;
+        }
+
+        setActualValues(values);
+        onChange({ target: { value: selectedValue } })
+    }, [selectedValue]);
+
+    return (
+        <select
+            value={selectedValue}
+            onChange={onChange}
+            style={{ width: '100%' }} >
+            <option value="" disabled hidden>
+                -- Select an option --
+            </option>
+            {values.map(item => <option style={{ textAlignLast: "center" }} value={item}>{item}</option>)}
+        </select>
+    )
+}
+
+export default function LightFixtureForm() {
+    const context = useContext(Context)
+    const [key, setKey] = useState(0);
+    const projects = React.useRef({});
+    const [projectNames, setProjectNames] = React.useState([]);
+    const [selectedProject, setSelectedProject] = useState("");
+    const [selectedArea, setSelectedArea] = useState("");
+    const [selectedFixture, setSelectedFixture] = useState("");
+    const [formData, setFormData] = React.useState(createProject())
+    const [saving, setSaving] = useState(false);
+    const [fetching, setFetching] = useState(true);
+    const [size, setSize] = useState(0);
+
+    const images = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
+
+    const fixtures = formData.areas.values[selectedArea]?.fixtures?.keys ?? [];
+
+    React.useState(() => {
+        GetAllProjects().then(fetchedProjects => {
+            if (fetchedProjects.length == 0) {
+                return;
+            }
+
+            const projectsObject = {};
+
+            setValueInStorage(StorageKeys.busy, false);
+            setValueInStorage(StorageKeys.modified, false)
+            fetchedProjects.forEach(fetchedProject => {
+                projectsObject[fetchedProject.id] = { ...fetchedProject, currentUser: fetchedProject.currentUser };
+                if (fetchedProject.currentUser === getValueFromStorage(StorageKeys.userId)) {
+                    setValueInStorage(StorageKeys.busy, true);
+                    context.setEditing(true)
+                }
+            });
+
+            const cachedMetadata = JSON.parse(getValueFromStorage(StorageKeys.project) ?? "{}");
+            const selectedProject = fetchedProjects.find(item => item.currentUser === getValueFromStorage(StorageKeys.userId)) ?? fetchedProjects[0];
+            const metadata = cachedMetadata.projectName === selectedProject.id ? JSON.stringify(cachedMetadata) : selectedProject.metadata;
+
+            projects.current = { ...projectsObject, [fetchedProjects.id]: { ...projectsObject[selectedProject.id], metadata: metadata } };
+
+            setProjectNames(fetchedProjects.map(projectDetail => { return projectDetail.id; }));
+            onProjectSelected(selectedProject.id, JSON.parse(metadata));
+            setFetching(false)
+        });
+
+        context.setSaveToCloud()
+    }, []);
+
+    const onProjectSelected = (id, metadata) => {
+        const selectedAreaName = metadata.areas?.keys?.[0] ?? "";
+
+        const cachedMetadata = JSON.parse(getValueFromStorage(StorageKeys.project) ?? "{}");
+        metadata = cachedMetadata.projectName === id ? cachedMetadata : metadata;
+
+        setFormData(metadata);
+        setSelectedProject(id);
+        setSelectedArea(selectedAreaName);
+        setSelectedFixture(metadata.areas?.values[selectedAreaName]?.fixtures.keys[0] ?? "");
+
+        setKey(key + 1)
+    }
+
+    const handleFieldChange = (field, value) => {
+        formData.areas.values[selectedArea].fixtures.values[selectedFixture][field] = value;
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData(prev => ({ ...prev, ...formData }));
+        context.setCurrentState(projects.current[selectedProject]);
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        setKey(key + 1);
+    };
+
+    const handleProjectChange = (field, value) => {
+        formData[field] = value;
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+
+        setFormData(prev => ({ ...prev, ...formData }));
+        setKey(key + 1);
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        context.setCurrentState(projects.current[selectedProject]);
+    };
+
+    const addArea = (areaName) => {
+        formData.areas.keys.push(areaName);
+        formData.areas.values[areaName] = {
+            fixtures: {
+                keys: [],
+                values: {}
+            }
+        };
+
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData(prev => ({ ...prev, ...formData }));
+
+        setSelectedArea(areaName);
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        context.setCurrentState(projects.current[selectedProject]);
+    };
+
+    const deleteArea = (area) => {
+        formData.areas.keys = formData.areas.keys.filter(item => item !== area);
+        delete formData.areas.values[area];
+
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData(prev => ({ ...prev, ...formData }));
+
+        setSelectedArea(formData.areas.keys[0] ?? "");
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        context.setCurrentState(projects.current[selectedProject]);
+    };
+
+    const addFixture = (fixture) => {
+        formData.areas.values[selectedArea].fixtures.keys.push(fixture);
+        formData.areas.values[selectedArea].fixtures.values[fixture] = {
+            "Application": Nomenclature.MountingLabels[fixture[0]],
+            "Mounting": Nomenclature.MountingLabels[fixture[1]],
+            "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
+            "Area": selectedArea,
+            "Reference": fixture
+        };
+
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData(prev => ({ ...prev, ...formData }));
+
+        setSelectedFixture(fixture);
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        context.setCurrentState(projects.current[selectedProject]);
+    };
+
+    const deleteFixture = (fixture) => {
+        formData.areas.values[selectedArea].fixtures.keys = formData.areas.values[selectedArea].fixtures.keys.filter(item => item !== fixture);
+        delete formData.areas.values[selectedArea][fixture];
+
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData(prev => ({ ...prev, ...formData }));
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        context.setCurrentState(projects.current[selectedProject]);
+    };
+
+    const handleImage = (key, imageFile) => {
+        //formData.areas.values[selectedArea].fixtures.values[selectedFixture][key] = image;
+    };
+
+    const onBinary = (key, image) => {
+        const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
+        const areaImages = images[selectedArea] ?? {};
+        const fixtureImages = areaImages[selectedFixture] ?? {};
+
+        fixtureImages[key] = image;
+        areaImages[selectedFixture] = fixtureImages;
+        images[selectedArea] = areaImages;
+
+        console.log("current: " + size);
+
+        setValueInStorage(StorageKeys.images, JSON.stringify(images));
+
+        setSize(JSON.stringify(images).length);
+        console.log("new: " + (JSON.stringify(images).length / (1024 * 1024)));
+    };
+
+    const addProject = (project) => {
+        const projectDetails = {
+            projectName: project,
+            projectDate: "",
+            location: "",
+            dwgRef: "",
+            areas: {
+                keys: [],
+                values: {}
+            }
+        }
+
+        StartEditingItem(project, projectDetails, 0, "create")
+            .then(item => {
+                item["currentUser"] = getValueFromStorage(StorageKeys.userId);
+                projects.current[item.id] = item;
+
+                setProjectNames(prev => [...prev, item.id]);
+                onProjectSelected(item.id, JSON.parse(item.metadata));
+                setValueInStorage(StorageKeys.project, item.metadata);
+                context.setEditing(true);
+                setValueInStorage(StorageKeys.busy, true);
+                setKey(key + 1);
+                context.setCurrentState(projects.current[project]);
+            });
+    }
+
+    const deleteProject = (projectName) => {
+        DeleteItem(projectName).then(item => {
+
+            projects.current[projectName] = null;
+            delete projects.current[projectName];
+
+            const currentProject = projects.current[Object.keys(projects.current)[0]]
+
+            setValueInStorage(StorageKeys.project, null);
+            setValueInStorage(StorageKeys.busy, false);
+            context.setEditing(false)
+            if (currentProject == null) {
+                setProjectNames([]);
+                setSelectedArea("");
+                setSelectedFixture("");
+                setSelectedProject("");
+            } else {
+                setProjectNames(prev => prev.filter(item => item !== projectName));
+                onProjectSelected(currentProject.id, JSON.parse(currentProject.metadata));
+            }
+        })
+    }
+
+    const onEditProject = () => {
+        setSaving(true)
+        StartEditingItem(selectedProject, JSON.parse(projects.current[selectedProject].metadata), projects.current[selectedProject].version, "edit")
+            .then(item => {
+                item.currentUser = getValueFromStorage(StorageKeys.userId);
+                projects.current[item.id] = item;
+
+                onProjectSelected(item.id, JSON.parse(item.metadata));
+                context.setEditing(true);
+                setValueInStorage(StorageKeys.busy, true);
+                setValueInStorage(StorageKeys.modified, true)
+                context.setCurrentState(projects.current[selectedProject])
+                setValueInStorage(StorageKeys.project, item.metadata);
+                setKey(key + 1);
+                setSaving(false)
+            });
+    };
+
+    const onSaveToCloud = () => {
+        setSaving(true);
+        StartEditingItem(selectedProject, formData, projects.current[selectedProject].version, "done")
+            .then(item => {
+                projects.current[item.id] = item;
+
+                onProjectSelected(item.id, JSON.parse(item.metadata));
+                setValueInStorage(StorageKeys.project, null);
+                context.setEditing(false);
+                setValueInStorage(StorageKeys.busy, false);
+                context.setCurrentState(null)
+                setKey(key + 1);
+                setSaving(false)
+            });
+    }
+
+    const isEditing = getValueFromStorage(StorageKeys.busy) === "true";
+    const canSave = projects.current[selectedProject]?.currentUser === getValueFromStorage(StorageKeys.userId);
+    const canEdit = isEditing && canSave;
+    const canAddFixture = formData.areas.keys.length > 0 && canSave;
+
+    return (
+        <fieldset disabled={saving} style={{ border: "none", padding: 0 }}>
+            <div style={{ backgroundColor: '#FFE0B2' }}>
+                {/* Top Generic Inputs */}
+                <div style={{ display: "grid", gridTemplateColumns: "30% 10% 20% 20% 20%", border: '1px solid #333', borderRadius: '0.5rem', padding: "0.4rem" }}>
+                    <FormRow gridTemplateColumns={"auto 1fr"} alignLeft label="Project">
+                        <Dropdown
+                            alignItems="end"
+                            delete={canSave && deleteProject}
+                            setValue={addProject}
+                            onSelect={setSelectedProject}
+                            data={selectedProject}
+                            showAdd={getValueFromStorage(StorageKeys.busy) !== "true"}
+                            values={projectNames}
+                            onEdit={onEditProject}
+                            onSave={canSave === true ? onSaveToCloud : null}
+                            handleChange={(e) => {
+                                const project = projects.current[e.target.value];
+                                onProjectSelected(project.id, JSON.parse(project.metadata));
+                            }} />
+                    </FormRow>
+                    {/* <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow> */}
+                    <FormRow label="Date"><input disabled={canEdit === false} type="date" value={formData.projectDate} onChange={(e) => handleProjectChange('projectDate', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                    <FormRow label="Location"><input disabled={canEdit === false} type="text" value={formData.location} onChange={(e) => handleProjectChange('location', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                    <FormRow label="DWG Ref"><input disabled={canEdit === false} type="text" value={formData.dwgRef} onChange={(e) => handleProjectChange('dwgRef', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                    <FormRow label="Area">
+                        <Dropdown
+                            isDisabled={canEdit === false}
+                            delete={canEdit && deleteArea}
+                            setValue={canEdit && addArea}
+                            onSelect={setSelectedArea}
+                            data={selectedArea}
+                            showAdd={true}
+                            values={formData.areas.keys}
+                            handleChange={(e) => {
+                                setSelectedArea(e.target.value)
+                                setSelectedFixture(formData.areas.values[e.target.value]?.fixtures.keys[0])
+                            }} />
+                    </FormRow>
+                </div>
+
+                <div style={{ backgroundColor: '#FFE0B2', display: 'grid', gridTemplateColumns: '45% 55%' }}>
+
+                    {/* Left Panel */}
+                    <fieldset disabled={canEdit === false || selectedFixture.length === 0} style={{ border: 'none', padding: 0, margin: 0 }}>
+                        <div style={{ border: '1px solid #333', borderRadius: '0.5rem', padding: "1rem" }}>
+
+                            <FormRow label="Design Intent"><input value={formData.areas.values[selectedArea]?.fixtures.values?.[selectedFixture]?.["Design Intent"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Design Intent', e.target.value)} /></FormRow>
+                            <FormRow label="For"><input value={formData.areas.values[selectedArea]?.fixtures.values?.[selectedFixture]?.["For"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('For', e.target.value)} /></FormRow>
+
+                            <div style={{ fontSize: '0.85rem', marginBottom: '1rem', marginTop: '1rem' }}>
+                                LIGHT FIXTURE DESIGN PARAMETERS
+                            </div>
+
+                            <FormRow label={<strong>Mechanical</strong>}><div /></FormRow>
+                            <FormRow label="Shape">
+                                <SmallDropdown
+                                    onChange={(e) => handleFieldChange('Shape', e.target.value)}
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Shape"] ?? ""}
+                                    values={Object.keys(Nomenclature.Shape)}
+                                />
+
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true} onChange={(e) => handleFieldChange('Shape-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Dimensions | Recessing Depth" >
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions"] ?? ""} onChange={(e) => handleFieldChange('Dimensions', e.target.value)} style={{ width: '100%' }} />
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Recessing Depth"] ?? ""} onChange={(e) => handleFieldChange('Recessing Depth', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions | Recessing Depth-check"] === true} onChange={(e) => handleFieldChange('Dimensions | Recessing Depth-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Mounting | Aiming">
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting"] ?? ""} onChange={(e) => handleFieldChange('Mounting', e.target.value)} style={{ width: '100%' }} />
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Aiming"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Aiming', e.target.value)}
+                                    values={Nomenclature.AimingLabels} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting | Aiming-check"] === true} onChange={(e) => handleFieldChange('Mounting | Aiming-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Weight (kg)">
+                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)"] ?? ""} type="text" onChange={(e) => handleFieldChange('Weight (kg)', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)-check"] === true} onChange={(e) => handleFieldChange('Weight (kg)-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Trim Color | Reflector Color">
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color"] ?? ""} onChange={(e) => handleFieldChange('Trim Color', e.target.value)} style={{ width: '100%' }} />
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Reflector Color"] ?? ""} onChange={(e) => handleFieldChange('Reflector Color', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color | Reflector Color-check"] === true} onChange={(e) => handleFieldChange('Trim Color | Reflector Color-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="IP Rating | IK Rating">
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["IP Rating"] ?? ""}
+                                    onChange={(e) => handleFieldChange('IP Rating', e.target.value)}
+                                    values={Object.keys(Nomenclature.IpRating)} />
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["IK Rating"] ?? ""}
+                                    onChange={(e) => handleFieldChange('IK Rating', e.target.value)}
+                                    values={Object.keys(Nomenclature.IkRating)} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["IP Rating | IK Rating-check"] === true} onChange={(e) => handleFieldChange('IP Rating | IK Rating-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+
+                            <FormRow label={<strong>Electrical</strong>}><div /></FormRow>
+                            <FormRow label="System Wattage">
+                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage"] ?? ""} type="text" onChange={(e) => handleFieldChange('System Wattage', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage-check"] === true} onChange={(e) => handleFieldChange('System Wattage-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Driver Type | Driver Tech">
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Type"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Driver Type', e.target.value)}
+                                    values={Object.keys(Nomenclature.DriverType)} />
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Tech"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Driver Tech', e.target.value)}
+                                    values={Object.keys(Nomenclature.DriverTech)} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Type | Driver Tech-check"] === true} onChange={(e) => handleFieldChange('Driver Type | Driver Tech-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Dimming Type" >
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Dimming Type', e.target.value)}
+                                    values={Object.keys(Nomenclature.DimmingType)} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type-check"] === true} onChange={(e) => handleFieldChange('Dimming Type-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="I/O Voltage Range">
+                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["I/O Voltage Range"] ?? ""} type="text" onChange={(e) => handleFieldChange('I/O Voltage Range', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["I/O Voltage Range-check"] === true} onChange={(e) => handleFieldChange('I/O Voltage Range-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Electrical Class">
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Electrical Class"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Electrical Class', e.target.value)}
+                                    values={Object.keys(Nomenclature.ElectricalClass)} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Electrical Class-check"] === true} onChange={(e) => handleFieldChange('Electrical Class-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="T Ambient | T Maximum" >
+                                <input type="number" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["T Ambient"] ?? ""} onChange={(e) => handleFieldChange('T Ambient', e.target.value)} style={{ width: '100%' }} />
+                                <input type="number" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["T Maximum"] ?? ""} onChange={(e) => handleFieldChange('T Maximum', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["T Ambient | T Maximum-check"] === true} onChange={(e) => handleFieldChange('T Ambient | T Maximum-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Max THD | System Power Factor" >
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Max THD"] ?? ""} onChange={(e) => handleFieldChange('Max THD', e.target.value)} style={{ width: '100%' }} />
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Power Factor"] ?? ""} onChange={(e) => handleFieldChange('System Power Factor', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Max THD | System Power Factor-check"] === true} onChange={(e) => handleFieldChange('Max THD | System Power Factor-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+
+                            <FormRow label={<strong>Optical</strong>}><div /></FormRow>
+                            <FormRow label="CCT | R9">
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["CCT"] ?? ""}
+                                    onChange={(e) => handleFieldChange('CCT', e.target.value)}
+                                    values={Object.keys(Nomenclature.CCT)} />
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["R9"] ?? ""} onChange={(e) => handleFieldChange('R9', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["CCT | R9-check"] === true} onChange={(e) => handleFieldChange('CCT | R9-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Optics | UGR" >
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Optics"] ?? ""} onChange={(e) => handleFieldChange('Optics', e.target.value)} style={{ width: '100%' }} />
+                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""} onChange={(e) => handleFieldChange('UGR', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Optics | UGR-check"] === true} onChange={(e) => handleFieldChange('Optics | UGR-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Min CRI" >
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Min CRI', e.target.value)}
+                                    values={Object.keys(Nomenclature.MinCri)} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI-check"] === true} onChange={(e) => handleFieldChange('Min CRI-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="Life Expectancy" >
+                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Life Expectancy"] ?? ""} type="text" onChange={(e) => handleFieldChange('Life Expectancy', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Life Expectancy-check"] === true} onChange={(e) => handleFieldChange('Life Expectancy-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="System Lumen" >
+                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('System Lumen', e.target.value)} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen-check"] === true} onChange={(e) => handleFieldChange('System Lumen-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="System Lumen/Watt" >
+                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen/Watt"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('System Lumen/Watt', e.target.value)} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen/Watt-check"] === true} onChange={(e) => handleFieldChange('System Lumen/Watt-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+                            <FormRow label="MacAdam Eclipse" >
+                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('MacAdam Eclipse', e.target.value)} />
+                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse-check"] === true} onChange={(e) => handleFieldChange('MacAdam Eclipse-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                            </FormRow>
+
+                            <FormRow label={<strong>Special Considerations</strong>}><div /></FormRow>
+                            <FormRow label="" >
+                                <textarea
+                                    onChange={(e) => handleFieldChange('Special Considerations', e.target.value)}
+                                    value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Special Considerations"] ?? ""}
+                                    placeholder="Enter any special notes..."
+                                    style={{ width: '100%', height: '60px' }} />
+                            </FormRow>
+
+                            <div style={{ fontSize: '0.75rem', color: '#666', fontStyle: 'italic', paddingTop: '1rem' }}>
+                                parameters highlighted thus must be fulfilled while quoting equivalents
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    {/* Right Panel */}
+                    <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid #000', borderRadius: '0.5rem', padding: "1rem" }}>
+                        {/* Header Info */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', }}>
+                            <fieldset disabled={selectedFixture == null} style={{ width: '65%', border: '1px solid #ccc', borderRadius: '0.5rem' }}>
+                                <FormRow label="Project" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={formData.projectName} input type="text" onChange={(e) => handleFieldChange('Project', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                                <FormRow label="Location" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={formData.location} type="text" onChange={(e) => handleFieldChange('Location', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                                <FormRow label="Area" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={selectedArea} type="text" onChange={(e) => handleFieldChange('Area', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                            </fieldset>
+                            <fieldset disabled={canAddFixture === false} style={{ padding: 0, border: "0", backgroundColor: "#9E9E9E", height: "100%", width: "35%", alignContent: "center" }}>
+                                <Dropdown
+                                    key={selectedArea}
+                                    delete={canEdit && deleteFixture}
+                                    capital={true}
+                                    setValue={canEdit && addFixture}
+                                    data={selectedFixture}
+                                    showAdd={true}
+                                    onSelect={setSelectedFixture}
+                                    values={fixtures}
+                                    handleChange={(e) => {
+                                        setSelectedFixture(e.target.value);
+                                    }} />
+                            </fieldset>
+
+                        </div>
+
+                        <div style={{ fontSize: '0.85rem', marginBottom: '1rem', marginTop: '1rem' }}>
+                            {formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Fixture Name"]}
+                        </div>
+
+                        {/* Project Typified + Image */}
+                        <fieldset disabled={canEdit === false || selectedFixture.length === 0} style={{ border: '0px', height: "100%" }}>
+                            <div style={{ display: 'flex', width: "100%", flexDirection: "column", height: "100%" }}>
+                                <div style={{ width: "100%", display: "grid", gridTemplateColumns: "50% 50%", alignItems: "center", justifyContent: "center" }}>
+                                    <div style={{ flex: 1, border: '1px solid #ccc', borderRadius: '0.5rem', alignContent: "center", padding: "1rem" }}>
+                                        <FormRow label={<strong>Project Typified On</strong>}><div /></FormRow>
+                                        <FormRow label="Manufacturer"  >
+                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Manufacturer"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Manufacturer', e.target.value)} />
+                                        </FormRow>
+                                        <FormRow label="Catalogue No."  >
+                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Catalogue No."] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Catalogue No.', e.target.value)} />
+                                        </FormRow>
+                                        <FormRow label="Accessories">
+                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Accessories"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Accessories', e.target.value)} />
+                                        </FormRow>
+                                        <FormRow label="Equivalent Makes" >
+                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Equivalent Makes"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Equivalent Makes', e.target.value)} />
+                                        </FormRow>
+                                        <FormRow label="Customization" >
+                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Customization"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Customization', e.target.value)} />
+                                        </FormRow>
+                                    </div>
+                                    <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
+                                        <ImageUploader
+                                            width="8rem"
+                                            disabled={canEdit === false || selectedFixture.length === 0}
+                                            handleImage={handleImage} label="image1"
+                                            onBinary={onBinary}
+                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]} />
+                                    </div>
+                                </div>
+                                <div style={{ display: "flex", width :"100%", alignItems: "center", margin: "1rem",  }}>
+                                    <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center" }}>
+                                        <ImageUploader
+                                            width="8rem"
+                                            disabled={canEdit === false || selectedFixture.length === 0}
+                                            handleImage={handleImage} label="image2"
+                                            onBinary={onBinary}
+                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]} />
+                                    </div>
+                                    <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center"}}>
+                                        <ImageUploader
+                                            width="8rem"
+                                            disabled={canEdit === false || selectedFixture.length === 0}
+                                            handleImage={handleImage} label="image3"
+                                            onBinary={onBinary}
+                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]} />
+                                    </div>
+                                </div>
+                                <div style={{ height: "2px", backgroundColor: "black", width: "100%" }} />
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", margin: "1rem", height: "100%", flex: 1 }}>
+                                    <div style={{ height: "100%", alignItems: "center", justifySelf: "center", width: "100%", display: 'flex', flexDirection: "column" }}>
+                                        <text><strong>APPLICATION IMAGE</strong></text>
+                                        <div style={{ flex: 1, height: "100%", alignContent: "center" }}>
+                                            <ImageUploader
+                                                width="8rem"
+                                                height="6rem"
+                                                disabled={canEdit === false || selectedFixture.length === 0}
+                                                handleImage={handleImage} label="image4"
+                                                onBinary={onBinary}
+                                                binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]} />
+                                        </div>
+                                    </div>
+                                    <div style={{ height: "100", width: "2px" }} />
+                                    <div style={{ display: "flex", flexDirection: "column" }}>
+                                        <text><strong>MANUFACTURER MOUNTING INSTRUCTIONS</strong></text>
+                                        <div style={{ display: "grid", gridTemplateColumns: "50% 50%", gridTemplateRows: "50% 50%", alignItems: "center", margin: "1rem", height: "100%", gap: "1rem" }}>
+                                            <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={canEdit === false || selectedFixture.length === 0}
+                                                    handleImage={handleImage} label="image5"
+                                                    onBinary={onBinary}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image5"]} />
+                                            </div>
+                                            <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={canEdit === false || selectedFixture.length === 0}
+                                                    handleImage={handleImage} label="image6"
+                                                    onBinary={onBinary}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image6"]} />
+                                            </div>
+                                            <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={canEdit === false || selectedFixture.length === 0}
+                                                    handleImage={handleImage} label="image7"
+                                                    onBinary={onBinary}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image7"]} />
+                                            </div>
+                                            <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={canEdit === false || selectedFixture.length === 0}
+                                                    handleImage={handleImage} label="image8"
+                                                    onBinary={onBinary}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image8"]} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
+                    </div>
+                </div>
+            </div>
+        </fieldset>
+    );
+}
+
+

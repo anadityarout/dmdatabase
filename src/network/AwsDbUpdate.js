@@ -1,6 +1,6 @@
 import { getValueFromStorage, setValueInStorage, StorageKeys } from "../storage/StorageUtils";
 
-export const GetAllFixtures = async (cacheOverride) => {
+export const GetAllProjects = async (cacheOverride) => {
     if (cacheOverride) {
         return [...JSON.parse(getValueFromStorage(StorageKeys.fixtures, []))]
     }

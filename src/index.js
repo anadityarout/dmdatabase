@@ -8,9 +8,19 @@ export const ContextProvider = ({ children }) => {
   const [modal, setModal] = React.useState()
   const [page, setPage] = React.useState("fixtures")
   const [dragging, setDragging] = React.useState()
+  const [currentState, setCurrentState] = React.useState()
+  const [editing, setEditing] = React.useState(false);
+  const [saveToCloud, setSaveToCloud] = React.useState();
 
   return (
-    <Context.Provider value={{ modal, setModal, page, setPage, dragging, setDragging }}>
+    <Context.Provider value={{
+      modal, setModal,
+      page, setPage,
+      dragging, setDragging,
+      currentState, setCurrentState,
+      editing, setEditing,
+      saveToCloud, setSaveToCloud
+    }}>
       {children}
     </Context.Provider>
   );

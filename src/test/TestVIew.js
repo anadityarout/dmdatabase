@@ -85,7 +85,6 @@ export const ProjectView = (props) => {
         event.preventDefault();
     }
 
-    console.log("XXXX mem" + JSON.stringify(members) + " " + props.projectName)
     return (
         <Container onMouseMove={onMouseMove} style={{ backgroundColor: "grey", margin: 2, padding: 8 }} direction={"column"} gap={8}>
             <text style={{ marginBottom: 8 }}>{props.projectName}</text>
@@ -124,8 +123,6 @@ export const EditTaskView = (props) => {
     const assignee = props.assignee ?? props.availableUsers[0]
     const [memberName, setMemberName] = React.useState(assignee.userId)
     const [hours, setHours] = React.useState(WorkHours[assignee.hoursAssigned - 1])
-
-    console.log("XXXX " + props.projectName + " " + assignee?.hoursAssigned + " "  + assignee.hoursAssigned)
 
     return (
         <Container gap={8}>

@@ -15,6 +15,7 @@ import Back from "../icons/back.svg"
 import Forward from "../icons/forward.svg"
 import users from "../icons/users.svg"
 import loading from "../icons/loading.svg"
+import Search from "../icons/search.svg"
 
 export const Icons = {
     refresh: Refresh,
@@ -33,5 +34,6 @@ export const Icons = {
     back: Back,
     forward: Forward,
     users: users,
-    loading: loading
+    loading: loading,
+    search: Search,
 }

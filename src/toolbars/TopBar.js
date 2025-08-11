@@ -56,6 +56,16 @@ export const TopBarView = (props) => {
             <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
                 context.setPage("Test page")
             }}>Test page</button>
+            <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
+                context.setPage("Preview")
+            }}>Preview PDF</button>
+            <button
+                hidden
+                style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true", width: "4rem" }}
+                onClick={() => { context.setEditing(true); }}
+            >
+                {context.editing === false ? "Edit" : "Save"}
+            </button>
             <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => { logout(); }}>
                 {"Logout" + " v3"}
             </button>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import ProjectForm from "../Projects/ProjectFrom.js";
-import TaskForm from "../Tasks/TaskForm.js";
+import ProjectForm from "../Projects/ProjectFrom.jsx";
+import TaskForm from "../Tasks/TaskForm.jsx";
 import '../Workspace/Workspace.css';
 
 const thStyle = {
@@ -77,7 +77,7 @@ const Workspace = ({ workspaces, addWorkspace, addProject, addTask, setWorkspace
         + Create Project
       </button>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ display: 'flex', flexDirection: 'row', gap: '20px' }}>
         {workspaces.map((ws, wsIndex) => (
           <div key={wsIndex} style={{
             width: '100%',
@@ -162,8 +162,8 @@ const Workspace = ({ workspaces, addWorkspace, addProject, addTask, setWorkspace
                         fontSize: '12px',
                         minWidth: '200px'
                       }}>
-                        <b>Start:</b> {proj.startDate || 'N/A'} <br />
-                        <b>End:</b> {proj.endDate || 'N/A'}
+                          <b>Start:</b> {proj.startDate || 'N/A'} &nbsp; | &nbsp; <b>End:</b> {proj.endDate || 'N/A'}
+
                       </div>
 
                       {/* 👤 Director */}
@@ -228,7 +228,8 @@ const Workspace = ({ workspaces, addWorkspace, addProject, addTask, setWorkspace
                 <h4 style={{ fontSize: '14px', marginBottom: '8px' }}>📋 All Tasks in {ws.name}</h4>
                 {ws.projects?.flatMap(proj => proj.tasks || []).length > 0 ? (
                   <table style={{
-                    width: '100%',
+                    width: '600px', // or '70%' for percentage
+                    maxWidth: '100%',
                     fontSize: '12.5px',
                     borderCollapse: 'collapse',
                     backgroundColor: '#fff',

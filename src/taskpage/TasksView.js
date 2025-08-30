@@ -1,5 +1,5 @@
 import { Container } from "../assets/Container"
-import Dashboard from "../components/Dashboard/Dashboard";
+import Dashboard from "../../src/software/Dashboard";
 
 export const TasksView = (props) => {
     return (

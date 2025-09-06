@@ -1,6 +1,7 @@
-  import React, { useState } from 'react';
+import React, { useState } from 'react';
+import { createTask } from '../../api/api';  // ✅ API call to backend
 
-const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
+const TaskForm = ({ onAddTask, projectDirector = "", selectedProjectId, onExit }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState('Pending');
@@ -15,7 +16,7 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
     "Bharti", "Shalabh Agarwal", "Ajay Sharma", "Dinesh Kumar Gupta", "Sunil Singh Gusain", "Rajneet Kaur",
     "Suresh Chandra", "Hema Singh", "Astha Rai", "Shubham Badola", "Sapna Rodiyal",
     "Harshita Upadhaya", "Zanul Zafer", "Ravi Kapoor", "Gaurav Kumar", "Karan Rathor",
-    "Sonali Panwar", "Ajay Kumar Kamboj", "Rahul Kumar", "Vivek Pandey", "Anaditya Rout", "Arkapravo De"
+    "Sonali Panwar", "Ajay Kumar Kamboj", "Rahul Kumar", "Vivek Pandey", "Anaditya Rout", "Arkapravo De","Shbhankar Mondal"
   ];
 
   const departments = [
@@ -23,31 +24,36 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
     "Admin", "BOQ", "IT", "Software Developer"
   ];
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (readOnly) return;
-    const validHours = !isNaN(parseFloat(hoursWorked)) && parseFloat(hoursWorked) > 0
-    ? parseFloat(hoursWorked)
-    : 1;
+  // ✅ SUBMIT to MongoDB
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+  if (readOnly) return;
 
+  const validHours = isNaN(parseFloat(hoursWorked)) ? 0 : parseFloat(hoursWorked);
 
-    const newTask = {
-      id: Date.now(),
-      title,
-      description,
-      status,
-      dueDate,
-      hoursWorked,
-      assignedTo: assignedEmployees,
-      department, // ✅ now included in each task
-      createdAt: new Date().toISOString(), // ✅ absolutely needed
-    statusPerPerson: {} // ✅ initialize for each task
-
-    };
-
-    onAddTask(newTask);
-    resetForm();
+  const newTask = {
+    title,
+    description,
+    status,
+    dueDate,
+    hoursWorked: validHours,
+    assignedTo: assignedEmployees,   // ✅ array of names (strings)
+    department,
+    projectId: selectedProjectId,    // ✅ match backend schema
+    createdAt: new Date().toISOString(),
+    statusPerPerson: {},
   };
+
+  try {
+    const savedTask = await createTask(newTask); // API call
+    if (onAddTask) onAddTask(savedTask);
+    resetForm();
+  } catch (err) {
+    console.error("❌ Error creating task:", err);
+    alert("Failed to create task. Check backend.");
+  }
+};
+
 
   const resetForm = () => {
     setTitle('');
@@ -218,7 +224,8 @@ const TaskForm = ({ onAddTask, projectDirector = "", onExit }) => {
 const formContainer = {
   display: 'flex',
   flexDirection: 'column',
-  maxHeight: '400px',
+ maxHeight: '300px',
+ width:'500px',
   border: '1px solid #ccc',
   borderRadius: '6px',
   backgroundColor: '#f9f9f9',
@@ -227,7 +234,7 @@ const formContainer = {
 
 const scrollArea = {
   flex: 1,
-  overflowY: 'auto',
+overflowY: 'auto',
   paddingRight: '6px',
 };
 
@@ -239,7 +246,7 @@ const buttonRow = {
   borderTop: '1px solid #ddd',
   background: '#f9f9f9',
   position: 'sticky',
-  bottom: 0,
+ bottom: 0,
 };
 
 const inputStyle = {

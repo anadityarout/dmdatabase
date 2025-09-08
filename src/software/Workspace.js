@@ -105,7 +105,7 @@ const Workspace = ({ workspaces, addWorkspace, addProject, addTask, setWorkspace
                   fontSize: "11px",
                 }}
               >
-                Delete Workspace
+                Delete Project
               </button>
             </div>
 

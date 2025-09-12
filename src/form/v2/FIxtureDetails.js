@@ -391,7 +391,8 @@ export default function LightFixtureForm() {
 
     const isEditing = getValueFromStorage(StorageKeys.busy) === "true";
     const canSave = projects.current[selectedProject]?.currentUser === getValueFromStorage(StorageKeys.userId);
-    const canEdit = isEditing && canSave;
+    const isUnassigned = projects.current[selectedProject]?.currentUser === "none"
+    const canEdit = isUnassigned || isEditing && canSave;
     const canAddFixture = formData.areas.keys.length > 0 && canSave;
 
     return (
@@ -408,7 +409,7 @@ export default function LightFixtureForm() {
                             data={selectedProject}
                             showAdd={getValueFromStorage(StorageKeys.busy) !== "true"}
                             values={projectNames}
-                            onEdit={onEditProject}
+                            onEdit={canEdit ? onEditProject : null}
                             onSave={canSave === true ? onSaveToCloud : null}
                             handleChange={(e) => {
                                 const project = projects.current[e.target.value];

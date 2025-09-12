@@ -49,11 +49,6 @@ export const TopBarView = (props) => {
     return (
         <Container ref={toolbarRef} style={style.parent}>
             <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
-                context.setPage(context.page === "Fixtures" ? "Tasks" : "Fixtures")
-            }}>
-                {context.page === "Fixtures" ? "Tasks" : "Fixtures"}
-            </button>
-            <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
                 context.setPage("Test page")
             }}>Test page</button>
 

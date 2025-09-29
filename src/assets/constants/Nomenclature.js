@@ -83,7 +83,21 @@ export const Nomenclature = {
         "DIMMABLE - 1 to 10V": "DIMMABLE - 1 to 10V",
         "DIMMABLE - DALI": "DIMMABLE - DALI",
         "DIMMABLE - DMX": "DIMMABLE - DMX",
-        "DIMMABLE - SPECIAL": "DIMMABLE - SPECIAL"
+        "DIMMABLE - SPECIAL": "DIMMABLE - SPECIAL",
+        "LOCAL SWITCH": "LOCAL SWITCH",
+        "LOCAL DIMMING": "LOCAL DIMMING",
+        "SWITCHED AT NORMAL DB": "SWITCHED AT NORMAL DB",
+        "WIRELESS CONTROL(BLUETOOTH/WIFI/RF/others)": "WIRELESS CONTROL(BLUETOOTH/WIFI/RF/others)",
+        "SWITCHED": "SWITCHED",
+        "PHASE CUT DIMMING/MAINS DIMMIMG (MD)": "PHASE CUT DIMMING/MAINS DIMMIMG (MD)",
+        "ANALOGUE DIMMING": "ANALOGUE DIMMING",
+        "SPECIAL": "SPECIAL",
+        "DMX CONTROL/SPECIAL": "DMX CONTROL/SPECIAL",
+        "DIGITAL ADDRESSABLE LIGHTING INTERFACE": "DIGITAL ADDRESSABLE LIGHTING INTERFACE",
+        "ETHERNET/WIRE SPECIFIED BY MANUFACTURER": "ETHERNET/WIRE SPECIFIED BY MANUFACTURER",
+        "EMERGENCY CIRCUIT": "EMERGENCY CIRCUIT",
+        "TIME BASED CIRCUIT": "TIME BASED CIRCUIT",
+
     },
     ElectricalClass: {
         "I": "I",
@@ -91,37 +105,41 @@ export const Nomenclature = {
         "III": "III",
     },
     CCT: {
+        "1800k": "1800k",
+        "2200K": "2200K",
         "2700K": "2700K",
         "3000K": "3000K",
         "4000K": "4000K",
         "5000K": "5000K",
         "6000K": "6000K",
+        "6500K": "6500K",
+        "RGB" : "RGB",
+        "RGBW" : "RGBW",
+        "RGBAW" : "RGBAW",
+        
     },
     Optics: {
-        Narrow: {
+            "DIFFUSED": "DIFFUSED",
             "NARROW BEAM (8°)": "NARROW BEAM (8°)",
             "NARROW BEAM (10°)": "NARROW BEAM (10°)",
             "NARROW BEAM (12°)": "NARROW BEAM (12°)",
             "NARROW BEAM (15°)": "NARROW BEAM (15°)",
             "NARROW BEAM (18°)": "NARROW BEAM (18°)",
-        },
-        Medium: {
-            "MEDIUM BEAM (20°)": "MEDIUM BEAM (20°)",
-            "MEDIUM BEAM (24°)": "MEDIUM BEAM (24°)",
-        },
-        Wide: {
-            "WIDE BEAM (36°)": "WIDE BEAM (36°)",
+        
+    
+            "MEDIUM BEAM (28°)": "MEDIUM BEAM (28°)",
+            "MEDIUM BEAM (33°)": "MEDIUM BEAM (33°)",
+    
+        
             "WIDE BEAM (40°)": "WIDE BEAM (40°)",
-            "WIDE BEAM (69°)": "WIDE BEAM (69°)",
+            "WIDE BEAM (55°)": "WIDE BEAM (55°)",
             "WIDE BEAM (90°)": "WIDE BEAM (90°)",
-            "WIDE BEAM (90°)": "WIDE BEAM (90°)",
-        },
-        Diffused: {
-            "DIFFUSED": "DIFFUSED",
-        },
-        Wallwashed: {
-            "WALLWASH": "WALLWASH",
-        }
+        
+            "WALLWASH OPTICS": "WALLWASH OPTICS",
+            "GRAZING OPTICS ": "GRAZING OPTICS ",
+            "ASYMMETRIC FORWARD THROW": "ASYMMETRIC FORWARD THROW",
+            "ASYMMETRIC SIDE THROW":"ASYMMETRIC SIDE THROW",
+
     },
     MinCri: {
         "<80": "<80",
@@ -130,11 +148,15 @@ export const Nomenclature = {
         "90": "90",
     },
     Color: {
+        "GOLDEN": "GOLDEN",
         "WHITE": "WHITE",
         "BLACK": "BLACK",
         "GREY": "GREY",
+        "RAL": "RAL",
         "TBD": "TBD",
-    },
+        "DARK SPECULAR": "DARK SPECULAR",
+        "MATT": "MATT",
+      },
     IpRating: {
         "20": "20",
         "44": "44",
@@ -145,7 +167,12 @@ export const Nomenclature = {
         "68": "68",
     },
     IkRating: {
-        "10": "10",
-        "n.a.": "n.a."
+        "IK 05" : "IK 05",
+        "IK 07" : "IK 07",
+        "IK 08" : "IK 08",
+        "IK 09" : "IK 09",
+        "IK 10": "IK 10",
+        "N.A": "N.A",
+        
     }
 }

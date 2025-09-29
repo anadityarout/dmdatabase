@@ -477,8 +477,14 @@ export default function LightFixtureForm() {
                                 <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)-check"] === true} onChange={(e) => handleFieldChange('Weight (kg)-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="Trim Color | Reflector Color">
-                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color"] ?? ""} onChange={(e) => handleFieldChange('Trim Color', e.target.value)} style={{ width: '100%' }} />
-                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Reflector Color"] ?? ""} onChange={(e) => handleFieldChange('Reflector Color', e.target.value)} style={{ width: '100%' }} />
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Trim Color', e.target.value)}
+                                    values={Object.keys(Nomenclature.Color)} />
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Reflector Color"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Reflector Color', e.target.value)}
+                                    values={Object.keys(Nomenclature.Color)} />
                                 <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color | Reflector Color-check"] === true} onChange={(e) => handleFieldChange('Trim Color | Reflector Color-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="IP Rating | IK Rating">
@@ -548,7 +554,10 @@ export default function LightFixtureForm() {
                                 <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["CCT | R9-check"] === true} onChange={(e) => handleFieldChange('CCT | R9-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="Optics | UGR" >
-                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Optics"] ?? ""} onChange={(e) => handleFieldChange('Optics', e.target.value)} style={{ width: '100%' }} />
+                                <SmallDropdown
+                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Optics"] ?? ""}
+                                    onChange={(e) => handleFieldChange('Optics', e.target.value)}
+                                    values={Object.keys(Nomenclature.Optics)} />
                                 <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""} onChange={(e) => handleFieldChange('UGR', e.target.value)} style={{ width: '100%' }} />
                                 <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Optics | UGR-check"] === true} onChange={(e) => handleFieldChange('Optics | UGR-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>

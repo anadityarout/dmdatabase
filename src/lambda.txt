@@ -1,0 +1,206 @@
+def lambda_handler(event, context):
+    body = {}
+    statusCode = 200
+    headers = {
+        "Content-Type": "application/json"
+    }
+
+    print(event['body'])
+    print(event['path'])
+    try:
+        if event['httpMethod'] == "DELETE":
+            fixtureDetails.delete_item(
+                Key={'id': event['queryStringParameters']['id']})
+            body = 'Deleted item ' + event['queryStringParameters']['id']
+        elif event['httpMethod'] == "GET":
+            if event['path'] == "/users":
+                body = userDetails.scan()
+                body = body["Items"]
+                responseBody = []
+                for items in body:
+                    responseBody.append({'userId': items['userId'], 'newUser': items['newUser']})
+                body = responseBody
+            elif event['path'] == "/tasks":
+                body = taskDetails.scan()
+                body = body["Items"]
+                responseBody = []
+                for items in body:
+                    responseBody.append({'id': items['taskId'], 'metadata': items['metadata'], 'ownerId': items['ownerId'],  'startTime': str(items['startTime']), 'endTime': '0' if items.get('endTime') is None else str(items.get('endTime'))})
+                body = responseBody
+            else:
+                body = fixtureDetails.scan()
+                body = body["Items"]
+                responseBody = []
+                for items in body:
+                    responseBody.append({
+                        'id': items['id'], 
+                        'metadata': items['metadata'], 
+                        'currentUser': items['currentUser'], 
+                        'version': str(items['version']),
+                        'updatedAt': '0' if items.get('updatedAt') is None else str(items.get('updatedAt'))
+                    })
+                body = responseBody
+        elif event['httpMethod'] == "PUT":
+            if event['path'] == "/users":
+                requestJSON = json.loads(event['body'])
+                userDetails.put_item(
+                Item={
+                    'userId': requestJSON['userId'],
+                    'password': requestJSON['password']
+                })
+            else:
+                requestJSON = json.loads(event['body'])
+                fixtureDetails.put_item(
+                Item={
+                    'id': requestJSON['id'],
+                    'metadata': requestJSON['metadata'],
+                    'currentUser': 'none',
+                    'updatedAt': int(time.time()*1000.0)
+                })
+            body = 'Put item ' + requestJSON['id']
+        elif event['httpMethod'] == "POST":
+            if event['path'] == "/users/login":
+                requestJSON = json.loads(event['body'])
+                if requestJSON["newUser"] == True:
+                    salt = uuid.uuid4().hex
+                    hashed_password = hashlib.sha512(str(requestJSON['password'] + salt).encode('utf-8')).hexdigest()
+                    Item={'newUser': True, 'password': hashed_password, 'userId': requestJSON['userId'], 'salt': salt}
+                    response = userDetails.put_item(
+                        Item=Item,
+                        ReturnValues='ALL_OLD',
+                        ConditionExpression='attribute_not_exists(userId)'
+                    )
+                    body = { 'newUser': True, 'userId': requestJSON['userId'] }
+                else:
+                    loginToken = uuid.uuid4().hex
+                    CurrentUser = userDetails.get_item(Key = {'userId': requestJSON['userId']})['Item']
+                    salt = CurrentUser["salt"]
+                    hashed_password = hashlib.sha512(str(requestJSON['password'] + salt).encode('utf-8')).hexdigest()
+                    if (hashed_password == CurrentUser['password']):
+                        response = userDetails.update_item(
+                            Key={ 'userId': requestJSON['userId'] },
+                            ReturnValues='ALL_NEW',
+                            UpdateExpression='SET loginToken = :loginToken',
+                            ExpressionAttributeValues={":loginToken": loginToken }
+                        )
+                        print(response)
+                        body = { 'loginToken': loginToken, 'newUser': requestJSON['newUser'], 'userId': requestJSON['userId'], 'admin': response['Attributes']['admin'] if ('admin' in response['Attributes']) else False}
+                    else:
+                        body = { 'error': "Password mismatch" }
+            elif event['path'] == "/users/logout":
+                requestJSON = json.loads(event['body'])
+                response = userDetails.update_item(
+                    Key={ 'userId': requestJSON['userId'] },
+                    ReturnValues='ALL_NEW',
+                    UpdateExpression='SET loginToken = :newLoginToken',
+                    ExpressionAttributeValues={':loginToken': requestJSON['loginToken'], ':newLoginToken': None },
+                    ConditionExpression='loginToken = :loginToken'
+                )
+                body = { 'userId': requestJSON['userId'] }
+            elif event['path'] == "/fixtures":
+                requestJSON = json.loads(event['body'])
+                if (requestJSON["currentAction"] == "delete"):
+                    fixtureDetails.delete_item(
+                        Key={ "id": requestJSON["id"] }
+                    )
+                    body = { 'id': requestJSON['id'], 'result': "deleted" }
+                elif requestJSON["currentAction"] == "edit":
+                    print("editing")
+                    response = fixtureDetails.update_item(
+                        Key={ 'id': requestJSON['id'] },
+                        ReturnValues='ALL_NEW',
+                        UpdateExpression='SET currentUser = :currentUser, currentAction = :currentAction, version = :version, metadata = :metadata',
+                        ConditionExpression='version = :prevVersion and currentUser = :activeUser',
+                        ExpressionAttributeValues={':activeUser': 'none', ':currentUser': requestJSON['currentUser'], ":currentAction": requestJSON["currentAction"], ":metadata": requestJSON["metadata"], ':version': int(requestJSON['version']) + 1, ':prevVersion': int(requestJSON['version']) }
+                    )
+                    print("done: ")
+                    print(response)
+                    body = { 'id': requestJSON['id'], 'version': str(response['Attributes']['version']), 'metadata':  response['Attributes']['metadata'], 'currentUser':  response['Attributes']['currentUser']}
+                elif requestJSON["currentAction"] == "done":
+                    response = fixtureDetails.update_item(
+                        Key={ 'id': requestJSON['id'] },
+                        ReturnValues='ALL_NEW',
+                        UpdateExpression='SET currentUser = :currentUser, currentAction = :currentAction, version = :version, metadata = :metadata, updatedAt = :updatedAt',
+                        ConditionExpression='version = :prevVersion and currentUser = :activeUser',
+                        ExpressionAttributeValues={
+                            ':currentUser': 'none', 
+                            ':activeUser': requestJSON["currentUser"], 
+                            ":currentAction": requestJSON["currentAction"], 
+                            ":metadata": requestJSON["metadata"], 
+                            ':version': int(requestJSON['version']) + 1,
+                            ':prevVersion': int(requestJSON['version']),
+                            ':updatedAt': int(time.time()*1000.0)
+                        }
+                    )
+                    print(response)
+                    body = { 'id': requestJSON['id'], 'version': str(response['Attributes']['version']), 'metadata':  response['Attributes']['metadata'], 'currentUser': 'none', 'updatedAt': str(response['Attributes']['updatedAt'])}
+                elif requestJSON["currentAction"] == "create":
+                    print("create")
+                    updatedAtTime = int(time.time()*1000.0)
+                    response = fixtureDetails.put_item(
+                        Item = {
+                            'id': requestJSON['id'],
+                            'version': 1,
+                            'metadata': requestJSON['metadata'],
+                            'currentUser': requestJSON['currentUser'],
+                            'currentAction': 'edit',
+                            'updatedAt': updatedAtTime
+                        },
+                        ConditionExpression='attribute_not_exists(id)'
+                    )
+                    body = { 'id': requestJSON['id'], 'version': 1, 'metadata':  requestJSON['metadata'], 'currentUser':  requestJSON['currentUser'], 'updatedAt': str(updatedAtTime)}
+            elif event['path'] == "/tasks":
+                requestJSON = json.loads(event['body'])
+                if requestJSON["action"] == "start":
+                    print(requestJSON['startTime'])
+                    response = taskDetails.put_item(
+                        Item = {
+                            'taskId': requestJSON['id'],
+                            'version': 1,
+                            'metadata': requestJSON['metadata'],
+                            'ownerId': requestJSON['ownerId'],
+                            'startTime': requestJSON['startTime'],
+                        },
+                        ConditionExpression='attribute_not_exists(taskId)'
+                    )
+                    body = requestJSON
+                elif requestJSON["action"] == "end":
+                    response = taskDetails.update_item(
+                        Key={ 'taskId': requestJSON['id'] },
+                        ReturnValues='ALL_NEW',
+                        UpdateExpression='SET metadata = :metadata, ownerId = :ownerId, version = :version, endTime = :endTime',
+                        ExpressionAttributeValues={':metadata': requestJSON['metadata'], ':ownerId': requestJSON['ownerId'], ':version': int(requestJSON['version']) + 1, ':endTime': requestJSON['endTime'] }
+                    )
+                    body = requestJSON
+                elif requestJSON["action"] == "delete":
+                    response = taskDetails.delete_item(
+                        Key={ 'taskId': requestJSON['id'] }
+                    )
+                    body = requestJSON
+            else:
+                requestJSON = json.loads(event['body'])
+                CurrentUser = userDetails.get_item(Key = {'userId': requestJSON['requesterId']})['Item']
+                if (CurrentUser['loginToken'] == requestJSON['loginToken']):
+                    response = userDetails.update_item(
+                        Key={ 'userId': requestJSON['userId'] },
+                        ReturnValues='ALL_NEW',
+                        UpdateExpression='SET newUser = :newUser, isAdmin = :isAdmin, version = :version',
+                        ConditionExpression='version = :prevVersion',
+                        ExpressionAttributeValues={':newUser': requestJSON['newUser'], ':isAdmin': requestJSON['isAdmin'], ':version': int(requestJSON['version']) + 1, ':prevVersion': requestJSON['version'] }
+                    )
+                else:
+                    response = { "error": "Failed to authenticate" }
+                print(response)
+    except KeyError as error:
+        statusCode = 400
+        body = 'Unsupported route: ' + event['httpMethod'] + str(error)
+    body = json.dumps(body)
+    res = {
+        "statusCode": statusCode,
+        "headers": {
+            "Content-Type": "application/json",
+            'Access-Control-Allow-Origin': '*'
+        },
+        "body": body
+    }
+    return res

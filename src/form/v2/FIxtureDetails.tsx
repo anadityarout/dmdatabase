@@ -1571,6 +1571,14 @@ export default function LightFixtureForm() {
                                             onBinary={onBinary}
                                             binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]} />
                                     </div>
+                                     <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center"}}>
+                                        <ImageUploader
+                                            width="8rem"
+                                            disabled={canEdit === false || selectedFixture.length === 0}
+                                            handleImage={handleImage} label="image4"
+                                            onBinary={onBinary}
+                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]} />
+                                    </div>
                                 </div>
                                 <div style={{ height: "2px", backgroundColor: "black", width: "100%" }} />
                                 <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", margin: "1rem", height: "100%", flex: 1 }}>
@@ -1581,9 +1589,9 @@ export default function LightFixtureForm() {
                                                 width="8rem"
                                                 height="6rem"
                                                 disabled={canEdit === false || selectedFixture.length === 0}
-                                                handleImage={handleImage} label="image4"
+                                                handleImage={handleImage} label="image5"
                                                 onBinary={onBinary}
-                                                binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]} />
+                                                binaryData={images[selectedArea]?.[selectedFixture]?.["image5"]} />
                                         </div>
                                     </div>
                                     <div style={{ height: "100", width: "2px" }} />
@@ -1594,27 +1602,13 @@ export default function LightFixtureForm() {
                                                 <ImageUploader
                                                     width="8rem"
                                                     disabled={canEdit === false || selectedFixture.length === 0}
-                                                    handleImage={handleImage} label="image5"
+                                                    handleImage={handleImage} label="image6"
                                                     onBinary={onBinary}
-                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image5"]} />
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image6"]} />
                                             </div>
                                            
-                                            <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
-                                                <ImageUploader
-                                                    width="8rem"
-                                                    disabled={canEdit === false || selectedFixture.length === 0}
-                                                    handleImage={handleImage} label="image7"
-                                                    onBinary={onBinary}
-                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image7"]} />
-                                            </div>
-                                            <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
-                                                <ImageUploader
-                                                    width="8rem"
-                                                    disabled={canEdit === false || selectedFixture.length === 0}
-                                                    handleImage={handleImage} label="image8"
-                                                    onBinary={onBinary}
-                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image8"]} />
-                                            </div>
+                                            
+
                                         </div>
                                     </div>
                                 </div>

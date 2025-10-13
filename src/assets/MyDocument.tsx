@@ -188,6 +188,10 @@ const DetailPage = (props) => {
                         <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }} >
                             <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image3") == null ? getImage("image3") : S3BaseUrl + props.getValue("image3")} />
                         </View>
+                         <View style={{ width: 2, height: 200, backgroundColor: Colors.Grey }} />
+                        <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }} >
+                            <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image4") == null ? getImage("image4") : S3BaseUrl + props.getValue("image4")} />
+                        </View>
                     </View>
                 </View>
             </View>
@@ -233,7 +237,7 @@ const ImagePage = (props) => {
                     <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
 
                     <View style={{ width: "100%", justifyContent: "center", alignItems: "center", flex: 1 }} >
-                        <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image4") == null ? getImage("image4") : S3BaseUrl + props.getValue("image4")} />
+                        <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image5") == null ? getImage("image5") : S3BaseUrl + props.getValue("image5")} />
                     </View>
                 </View>
                 <View style={{ width: 2, backgroundColor: Colors.Grey, marginHorizontal: 4 }} />
@@ -266,23 +270,10 @@ const ImagePage = (props) => {
 
                     <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
                     <View style={{ width: "100%", flexDirection: "row" }}>
-                        <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }} >
-                            <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image5") == null ? getImage("image5") : S3BaseUrl + props.getValue("image5")} />
-                        </View>
-                        <View style={{ width: 2, height: 200, backgroundColor: Colors.Grey }} />
-                        <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }} >
-                            <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image6") == null ? getImage("image6") : S3BaseUrl + props.getValue("image6")} />
-                        </View>
+                                            <View style={{ width: "100%", justifyContent: "center", alignItems: "center", flex: 1 }} >
+                        <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image6") == null ? getImage("image6") : S3BaseUrl + props.getValue("image6")} />
                     </View>
-                    <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
-                    <View style={{ width: "100%", flexDirection: "row" }}>
-                        <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }} >
-                            <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image7") == null ? getImage("image7") : S3BaseUrl + props.getValue("image7")} />
-                        </View>
-                        <View style={{ width: 2, height: 200, backgroundColor: Colors.Grey }} />
-                        <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }} >
-                            <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image8") == null ? getImage("image8") : S3BaseUrl + props.getValue("image8")} />
-                        </View>
+
                     </View>
                 </View>
             </View>

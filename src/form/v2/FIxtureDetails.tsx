@@ -17,97 +17,132 @@ const FormRow = ({ label, children, alignLeft, gridTemplateColumns, alignItems }
     </div>
 );
 
+// 🔧 Optimized: compresses before saving
 export const getImageFileAsBinary = (file, callback) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-        const binaryData = reader.result;
-        const base64Data = btoa(binaryData);
-        const dataURL = `data:${file.type};base64,${base64Data}`;
-        callback({ file: file, name: file.name, data: dataURL, state: 0 });
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.src = reader.result;
+
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      // limit width/height to reduce size
+      const MAX_SIZE = 1000;
+      let { width, height } = img;
+
+      if (width > height && width > MAX_SIZE) {
+        height *= MAX_SIZE / width;
+        width = MAX_SIZE;
+      } else if (height > MAX_SIZE) {
+        width *= MAX_SIZE / height;
+        height = MAX_SIZE;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // compress to JPEG at 80% quality
+      const compressedData = canvas.toDataURL("image/jpeg", 0.8);
+
+      // return same format as before
+      callback({
+        file,
+        name: file.name,
+        data: compressedData,
+        state: 0,
+      });
     };
-    reader.readAsBinaryString(file);
+  };
+  reader.readAsDataURL(file);
 };
 
-const ImageUploader = ({ label, handleImage, width, height, onBinary, binaryData, disabled }) => {
-    const [image, setImage] = React.useState(null);
-    const dropRef = React.useRef(null);
-    const [isFocused, setIsFocused] = React.useState(false);
+// 🔧 ImageUploader stays mostly same, just cleaner
+const ImageUploader = ({
+  label,
+  handleImage,
+  width,
+  height,
+  onBinary,
+  binaryData,
+  disabled,
+}) => {
+  const [image, setImage] = React.useState(null);
+  const [isFocused, setIsFocused] = React.useState(false);
 
-    const handleFile = (file) => {
-        if (disabled === true) return;
-        if (!file?.type?.startsWith("image/")) return;
+  const handleFile = (file) => {
+    if (disabled || !file?.type?.startsWith("image/")) return;
 
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            setImage(e.target.result);
-            onBinary?.(label, e.target.result);
-        };
-        reader.readAsDataURL(file);
-        handleImage?.(label, file);
-    };
+    getImageFileAsBinary(file, ({ data }) => {
+      setImage(data);
+      onBinary?.(label, data);
+    });
 
-    const handleDrop = (e) => {
-        e.preventDefault();
-        if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
-    };
+    handleImage?.(label, file);
+  };
 
-    const handlePaste = (e) => {
-        if (!isFocused) return; // ✅ only handle paste for the active uploader
-        const items = e.clipboardData?.items;
-        if (!items) return;
-        for (const item of items) {
-            if (item.type.startsWith("image/")) {
-                const file = item.getAsFile();
-                handleFile(file);
-            }
-        }
-    };
+  const handleDrop = (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files.length > 0)
+      handleFile(e.dataTransfer.files[0]);
+  };
 
-    React.useEffect(() => {
-        // Attach paste listener once globally
-        window.addEventListener("paste", handlePaste);
-        return () => window.removeEventListener("paste", handlePaste);
-    }, [isFocused]);
+  const handlePaste = (e) => {
+    if (!isFocused) return;
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        handleFile(item.getAsFile());
+      }
+    }
+  };
 
-    return (
-        <div
-            ref={dropRef}
-            onDrop={handleDrop}
-            onDragOver={(e) => e.preventDefault()}
-            onClick={() => setIsFocused(true)}        // 👈 mark as active
-            onBlur={() => setIsFocused(false)}        // 👈 remove active state
-            tabIndex={0}                              // 👈 makes div focusable
-            style={{
-                border: isFocused ? "2px solid #007bff" : "1px solid #ccc",
-                borderRadius: "0.5rem",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "#f3f3f3",
-                width: width,
-                height: height ?? "100%",
-                cursor: disabled ? "not-allowed" : "pointer",
-                overflow: "hidden",
-                outline: "none",
-            }}
-        >
-            {(binaryData ?? image) ? (
-                <img
-                    src={binaryData ?? image}
-                    alt="uploaded"
-                    style={{ maxWidth: "100%", maxHeight: "100%" }}
-                />
-            ) : (
-                <div style={{ fontSize: "0.9rem", color: "#555" }}>
-                    {label}
-                    <br />
-                    <span style={{ fontSize: "0.8rem", color: "#888" }}>
-                        Click + Paste / Drag Image
-                    </span>
-                </div>
-            )}
+  React.useEffect(() => {
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, [isFocused]);
+
+  return (
+    <div
+      onDrop={handleDrop}
+      onDragOver={(e) => e.preventDefault()}
+      onClick={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
+      tabIndex={0}
+      style={{
+        border: isFocused ? "2px solid #007bff" : "1px solid #ccc",
+        borderRadius: "0.5rem",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#f3f3f3",
+        width,
+        height: height ?? "100%",
+        cursor: disabled ? "not-allowed" : "pointer",
+        overflow: "hidden",
+        outline: "none",
+      }}
+    >
+      {(binaryData ?? image) ? (
+        <img
+          src={binaryData ?? image}
+          alt="uploaded"
+          style={{ maxWidth: "100%", maxHeight: "100%" }}
+        />
+      ) : (
+        <div style={{ fontSize: "0.9rem", color: "#555", textAlign: "center" }}>
+          {label}
+          <br />
+          <span style={{ fontSize: "0.8rem", color: "#888" }}>
+            Click + Paste / Drag Image
+          </span>
         </div>
-    );
+      )}
+    </div>
+  );
 };
 
 

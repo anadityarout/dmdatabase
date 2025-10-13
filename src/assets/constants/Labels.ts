@@ -118,8 +118,7 @@ export const designParamsRight = {
         "Manufacturer",
         "Catalogue No.",
         "Accessories",
-        "Equivalent Makes",
-        "Customization"
+        "Equivalent Makes"
     ]
 }
 

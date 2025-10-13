@@ -102,7 +102,7 @@ const DetailPage = (props) => {
                             const values = items.map(finalItem => {
                                 const value = props.getValue(finalItem.trim());
                                 if (value) {
-                                    return value + (item === "T Ambient | T Maximum" ? "Â°" : "");
+                                    return value + (item === "T Ambient | T Maximum" ? "°C" : "");
                                 } else {
                                     return null;
                                 };
@@ -119,7 +119,10 @@ const DetailPage = (props) => {
                     <View>
                         <View style={{ width: "100%", height: 2, marginBottom: 2, backgroundColor: Colors.Grey }} />
                         <View style={{ margin: 0, padding: 0, flexDirection: "row", justifyContent: "flex-end" }}>
-                            <Text style={{ ...styles.titles, height: "100%" }}>{"Special Considerations"}</Text>
+                            <Text style={{ ...styles.titles, height: "100%" }}>
+  {"Special Considerations /\nCustomization"}
+</Text>
+
                             <Text style={{ width: "55%", fontSize: 9, marginLeft: 12, marginTop: 2, height: "100%" }}>{props.getValue("Special Considerations")}</Text>
                         </View>
                     </View>

@@ -199,7 +199,7 @@ const DetailPage = (props) => {
                 <view style={{ height: 10, width: 50, backgroundColor: Colors.Grey }} />
                 <Text style={{ fontSize: 9, marginLeft: 8 }}>{"parameters highlighted thus must be fulfilled while quoting equivalents"}</Text>
                 <View style={{ flex: 1, justifyContent: "flex-end", marginRight: "2px" }}>
-                    <Text style={{ fontSize: 9, textAlign: "right" }}>{props.dwg}</Text>
+                    <Text style={{ fontSize: 9, textAlign: "right" }}>{props.project}</Text>
                 </View>
                 <View>
                     <Text style={{ fontSize: 9, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
@@ -247,7 +247,7 @@ const ImagePage = (props) => {
                         <View style={{ justifyContent: "center", width: "70%", marginLeft: 8 }}>
                             <View style={{ flexDirection: "row", justifyContent: "flex-start" }}>
                                 <Text style={{ ...styles.titles, width: "25%" }}>Project</Text>
-                                <Text style={{ fontSize: 9, verticalAlign: "sub" }} >{props.getValue("projectName")}</Text>
+                                <Text style={{ fontSize: 9, verticalAlign: "sub" }} >{props.project}</Text>
                             </View>
                             <View style={{ flexDirection: "row", justifyContent: "flex-start" }}>
                                 <Text style={{ ...styles.titles, width: "25%" }}>Location</Text>
@@ -279,7 +279,7 @@ const ImagePage = (props) => {
             </View>
             <View style={{ marginTop: 16, padding: 0, flexDirection: "row", display: "flex", width: "100%" }}>
                 <View style={{ flex: 1, justifyContent: "flex-end", marginRight: "2px" }}>
-                    <Text style={{ fontSize: 9, textAlign: "right" }}>{props.dwg}</Text>
+                    <Text style={{ fontSize: 9, textAlign: "right" }}>{props.project}</Text>
                 </View>
                 <View>
                     <Text style={{ fontSize: 9, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
@@ -313,59 +313,99 @@ export const MyDocument = (props) => {
 
     return (
         <PDFViewer showToolbar={true} style={styles.PDFViewer}>
-            <Document>
-                <Page size="A4" orientation={"landscape"} style={styles.page}>
-                    <View style={{ display: "flex", flexDirection: "row" }}>
-                        <View style={[styles.titleContainer]}>
-                            <Text style={styles.title}>spec Sheet</Text>
-                            <Text style={styles.subTitle}>{formatDate(props.getValue('projectDate'))}</Text>
-                        </View>
-                        <View style={{ flex: 1 }} />
-                        <Image style={{ maxWidth: "100%", height: "42px" }} src={Images.dmBig} />
-                    </View>
-                    <View style={styles.orangeDivider} />
-                    <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-                        <Text style={{ fontSize: 20 }}>{`Project:`}</Text>
-                        <Text style={{ width: "40%", fontSize: 20, marginLeft: 12 }}>{props.getValue("projectName")}</Text>
-                        <Text style={{ width: "45%", fontSize: 20, textAlign: "center" }}>{"dwg"}</Text>
-                    </View>
-                    <View style={styles.blackDivider} />
-                    <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-                        <Text style={{ fontSize: 20 }}>{`Area:`}</Text>
-                        <Text style={{ width: "40%", fontSize: 20, marginLeft: 12 }}>{props.getValue("areas")?.keys.join("\n")}</Text>
-                        <Text style={{ width: "45%", fontSize: 16, textAlign: "center" }}>{props.getValue("dwgRef")}</Text>
-                    </View>
-                </Page>
-                {props.getValue("areas")?.keys.map((area, areaIndex) => {
-                    return props.getValue("areas").values[area]?.fixtures.keys != null && props.getValue("areas").values[area].fixtures.keys.map((reference, referenceIndex) => {
-                        return (
-                            <>
-                                <Page size="A4" orientation={"landscape"} style={styles.page}>
-                                    <DetailPage
-                                        project={props.getValue("projectName")}
-                                        location={props.getValue("location")}
-                                        area={area}
-                                        pageNumber={(areaIndex + referenceIndex) * 2 + 1}
-                                        totalPages={fixtureCount * 2}
-                                        dwg={props.getValue("dwgRef")}
-                                        getValue={name => { return props.getValue("areas").values[area].fixtures.values[reference][name] }} />
-                                </Page>
-                                <Page size="A4" orientation={"landscape"} style={styles.page}>
-                                    <ImagePage
-                                        project={props.getValue("Project")}
-                                        location={props.getValue("Location")}
-                                        pageNumber={(areaIndex + referenceIndex) * 2 + 2}
-                                        totalPages={fixtureCount * 2}
-                                        dwg={props.getValue("dwgRef")}
-                                        area={area} getValue={name => { return props.getValue("areas").values[area].fixtures.values[reference][name] }} />
-                                </Page>
-                            </>
-                        );
-                    })
-                })}
+  <Document>
+    <Page size="A4" orientation="landscape" style={styles.page}>
+      
+      {/* Top Section (keep project name as before) */}
+      <View style={{ display: "flex", flexDirection: "row" }}>
+        <View style={[styles.titleContainer]}>
+          <Text style={styles.title}>Spec Sheet</Text>
+          <Text style={styles.subTitle}>{formatDate(props.getValue('projectDate'))}</Text>
+        </View>
+        <View style={{ flex: 1 }} />
+        <Image style={{ maxWidth: "100%", height: "42px" }} src={Images.dmBig} />
+      </View>
 
-            </Document>
-        </PDFViewer >
+      <View style={styles.orangeDivider} />
+
+      <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
+        <Text style={{ fontSize: 20 }}>{`Project:`}</Text>
+        <Text style={{ width: "40%", fontSize: 20, marginLeft: 12 }}>{props.getValue("projectName")}</Text>
+        <Text style={{ width: "45%", fontSize: 20, textAlign: "center" }}>{"dwg"}</Text>
+      </View>
+
+      <View style={styles.blackDivider} />
+
+      <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
+        <Text style={{ fontSize: 20 }}>{`Area:`}</Text>
+        <Text style={{ width: "40%", fontSize: 20, marginLeft: 12 }}>{props.getValue("areas")?.keys.join("\n")}</Text>
+        <Text style={{ width: "45%", fontSize: 16, textAlign: "center" }}>
+  {props.getValue("dwgRef")
+    ?.split(" ")
+    .map((part, index) => (
+      <Text key={index}>
+        {part}
+        {"\n"}
+      </Text>
+    ))}
+</Text>
+
+      </View>
+
+      {/* Bottom Centered Project Name */}
+      <View style={{ position: "absolute", bottom: 20, width: "100%", justifyContent: "center", alignItems: "center" }}>
+        <Text style={{ fontSize: 10, fontWeight: "bold", textAlign: "center" }}>
+          {`Project Name: ${props.getValue("projectName")}`}
+        </Text>
+      </View>
+      <View style={{ position: "absolute", bottom: 20, right: 20, alignItems: "flex-end" }}>
+    <Text style={{ fontSize: 12, textAlign: "right" }}>3rd Floor Bhanot Apartment</Text>
+    <Text style={{ fontSize: 12, textAlign: "right" }}>4, Local Shopping Center</Text>
+    <Text style={{ fontSize: 12, textAlign: "right" }}>Pushpa Vihar, New Delhi 62</Text>
+    <Text style={{ fontSize: 12, textAlign: "right" }}>Ph: +91-11-41827115</Text>
+  </View>
+
+
+    </Page>
+
+    {/* Detail Pages */}
+    {props.getValue("areas")?.keys.map((area, areaIndex) => {
+      return props.getValue("areas").values[area]?.fixtures.keys != null && 
+        props.getValue("areas").values[area].fixtures.keys.map((reference, referenceIndex) => {
+          return (
+            <>
+              <Page size="A4" orientation="landscape" style={styles.page}>
+                <DetailPage
+                  project={props.getValue("projectName")}
+                  location={props.getValue("location")}
+                  area={area}
+                  pageNumber={(areaIndex + referenceIndex) * 2 + 1}
+                  totalPages={fixtureCount * 2}
+                  dwg={props.getValue("dwgRef")}
+                  getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
+                />
+              </Page>
+
+              <Page size="A4" orientation="landscape" style={styles.page}>
+                <ImagePage
+                  project={props.getValue("projectName")}
+                  location={props.getValue("location")}
+                  pageNumber={(areaIndex + referenceIndex) * 2 + 2}
+                  totalPages={fixtureCount * 2}
+                  dwg={props.getValue("dwgRef")}
+                  area={area}
+                  getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
+                />
+              </Page>
+            </>
+          );
+        });
+    })}
+
+  </Document>
+</PDFViewer>
+
+
     )
 };
 

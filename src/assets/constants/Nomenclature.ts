@@ -59,16 +59,9 @@ export const Nomenclature = {
     },
   },
   AimingLabels: [
-    'Fixed Diffused',
-    'Fixed Wide',
-    'Adjustable Wide',
-    'Fixed Medium',
-    'Adjustable Medium',
-    'Fixed Narrow',
-    'Adjustable Narrow',
-    'Fixed Asymmetric',
-    'Fixed Street Light',
-    'Fixed Decorative Brilliance',
+    'Fixed ',
+    'Adjustable',
+   
   ],
   Shape: {
     SQUARE: 'SQUARE',

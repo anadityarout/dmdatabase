@@ -61,6 +61,7 @@ const styles = StyleSheet.create({
 });
 
 const height = 42;
+
 const DetailPage = (props) => {
     const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
     const getImage = (imageId) => {
@@ -88,7 +89,7 @@ const DetailPage = (props) => {
 
                     {Object.keys(pdfDesignParamsLeft).map(item => {
                         const title = (
-                            <View>
+                            <View key={item}>
                                 <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
                                 <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: -1 }}>
                                     <Text style={styles.titles}>{item}</Text>
@@ -109,7 +110,7 @@ const DetailPage = (props) => {
                             });
 
                             return (
-                                <View style={{ padding: 0.5, margin: -0.5, flexDirection: "row", justifyContent: "flex-end", backgroundColor: props.getValue(item + "-check") === true ? Colors.Grey : undefined }}>
+                                <View key={item} style={{ padding: 0.5, margin: -0.5, flexDirection: "row", justifyContent: "flex-end", backgroundColor: props.getValue(item + "-check") === true ? Colors.Grey : undefined }}>
                                     <Text style={{ ...styles.subTitles, height: "100%", backgroundColor: props.getValue(item + "-check") === true ? Colors.Grey : undefined }}>{item}</Text>
                                     <Text style={{ verticalAlign: "sub", width: "55%", fontSize: 9, marginLeft: 12, height: "100%", backgroundColor: props.getValue(item + "-check") === true ? Colors.Grey : undefined }}>{values.join(" | ")}</Text>
                                 </View>
@@ -120,9 +121,8 @@ const DetailPage = (props) => {
                         <View style={{ width: "100%", height: 2, marginBottom: 2, backgroundColor: Colors.Grey }} />
                         <View style={{ margin: 0, padding: 0, flexDirection: "row", justifyContent: "flex-end" }}>
                             <Text style={{ ...styles.titles, height: "100%" }}>
-  {"Special Considerations /\nCustomization"}
-</Text>
-
+                                {"Special Considerations /\nCustomization"}
+                            </Text>
                             <Text style={{ width: "55%", fontSize: 9, marginLeft: 12, marginTop: 2, height: "100%" }}>{props.getValue("Special Considerations")}</Text>
                         </View>
                     </View>
@@ -157,18 +157,18 @@ const DetailPage = (props) => {
                     <View style={{ width: "100%", flexDirection: "row" }}>
                         <View style={{ width: "50%", paddingRight: 4 }} >
                             {Object.keys(designParamsRight).map(item => {
-                                const title = (<View>
+                                const title = (<View key={item}>
                                     <View style={{ flexDirection: "row", justifyContent: "flex-end", margin: 4 }}>
                                         <Text style={{ ...styles.titles }}>{item}</Text>
                                         <Text style={{ width: "45%", marginLeft: 12, fontWeight: "bold" }} />
                                     </View>
                                 </View>);
 
-                                return [title, designParamsRight[item].map(item => {
+                                return [title, designParamsRight[item].map((it, i) => {
                                     return (
-                                        <View style={{ margin: 2, padding: 0, flexDirection: "row", justifyContent: "flex-end" }} >
-                                            <Text style={{ ...styles.subTitles, height: "100%" }}>{item}</Text>
-                                            <Text style={{ width: "45%", fontSize: 9, marginLeft: 12, height: "100%", verticalAlign: "sub" }}>{props.getValue(item)}</Text>
+                                        <View key={i} style={{ margin: 2, padding: 0, flexDirection: "row", justifyContent: "flex-end" }} >
+                                            <Text style={{ ...styles.subTitles, height: "100%" }}>{it}</Text>
+                                            <Text style={{ width: "45%", fontSize: 9, marginLeft: 12, height: "100%", verticalAlign: "sub" }}>{props.getValue(it)}</Text>
                                         </View>
                                     );
                                 })]
@@ -188,7 +188,7 @@ const DetailPage = (props) => {
                         <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }} >
                             <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image3") == null ? getImage("image3") : S3BaseUrl + props.getValue("image3")} />
                         </View>
-                         <View style={{ width: 2, height: 200, backgroundColor: Colors.Grey }} />
+                        <View style={{ width: 2, height: 200, backgroundColor: Colors.Grey }} />
                         <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }} >
                             <Image style={{ maxHeight: "200", padding: 8 }} src={props.getValue("image4") == null ? getImage("image4") : S3BaseUrl + props.getValue("image4")} />
                         </View>
@@ -199,8 +199,40 @@ const DetailPage = (props) => {
                 <view style={{ height: 10, width: 50, backgroundColor: Colors.Grey }} />
                 <Text style={{ fontSize: 9, marginLeft: 8 }}>{"parameters highlighted thus must be fulfilled while quoting equivalents"}</Text>
                 <View style={{ flex: 1, justifyContent: "flex-end", marginRight: "2px" }}>
-                    <Text style={{ fontSize: 9, textAlign: "right" }}>{props.project}</Text>
-                </View>
+  <Text style={{ fontSize: 9, textAlign: "right" }}>
+    {(() => {
+      const dateObj = new Date(props.projectDate || new Date());
+      const dd = String(dateObj.getDate()).padStart(2, "0");
+      const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const yy = String(dateObj.getFullYear()).slice(-2);
+      const revision = props.revision || "";
+      const projectInitial = props.project
+  ? props.project
+      .split(/\s|,/)                // split by space or comma
+      .filter(Boolean)               // remove empty strings
+      .map(word => word.charAt(0))   // take first letter of each word
+      .join("")
+      .toUpperCase()
+  : "-";
+
+      const areaShort = props.area ? props.area.slice(0, 3).toUpperCase() : "---";
+      const areaCode = (() => {
+        const area = (props.area || "").toLowerCase();
+        switch (area) {
+          case "interior": return "106";
+          case "cover": return "0";
+          case "facade": return "206";
+          case "landscape": return "306";
+          case "combined": return "406";
+          case "ext": return "5";
+          default: return "-";
+        }
+      })();
+      return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_S3_${areaCode}`;
+    })()}
+  </Text>
+</View>
+
                 <View>
                     <Text style={{ fontSize: 9, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
                     <Image style={{ width: "36px", height: "36px" }} src={Images.dmSmall} source={Images.dmSmall} />
@@ -209,7 +241,6 @@ const DetailPage = (props) => {
         </View>
     )
 }
-
 const ImagePage = (props) => {
     const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
     const getImage = (imageId) => {
@@ -277,15 +308,47 @@ const ImagePage = (props) => {
                     </View>
                 </View>
             </View>
-            <View style={{ marginTop: 16, padding: 0, flexDirection: "row", display: "flex", width: "100%" }}>
-                <View style={{ flex: 1, justifyContent: "flex-end", marginRight: "2px" }}>
-                    <Text style={{ fontSize: 9, textAlign: "right" }}>{props.project}</Text>
-                </View>
-                <View>
-                    <Text style={{ fontSize: 9, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
-                    <Image style={{ width: "36px", height: "36px" }} src={Images.dmSmall} source={Images.dmSmall} />
-                </View>
-            </View>
+          <View style={{ marginTop: 16, padding: 0, flexDirection: "row", display: "flex", width: "100%" }}>
+  <View style={{ flex: 1, justifyContent: "flex-end", marginRight: "2px" }}>
+    <Text style={{ fontSize: 9, textAlign: "right" }}>
+      {(() => {
+        const dateObj = new Date(props.projectDate || new Date());
+        const dd = String(dateObj.getDate()).padStart(2, "0");
+        const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+        const yy = String(dateObj.getFullYear()).slice(-2);
+        const revision = props.revision || "";
+        const projectInitial = props.project
+  ? props.project
+      .split(/\s|,/)                // split by space or comma
+      .filter(Boolean)               // remove empty strings
+      .map(word => word.charAt(0))   // take first letter of each word
+      .join("")
+      .toUpperCase()
+  : "-";
+
+        const areaShort = props.area ? props.area.slice(0, 3).toUpperCase() : "---";
+        const areaCode = (() => {
+          const area = (props.area || "").toLowerCase();
+          switch (area) {
+            case "interior": return "106";
+            case "cover": return "0";
+            case "facade": return "206";
+            case "landscape": return "306";
+            case "combined": return "406";
+            case "ext": return "5";
+            default: return "-";
+          }
+        })();
+        return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_S3_${areaCode}`;
+      })()}
+    </Text>
+  </View>
+  <View>
+    <Text style={{ fontSize: 9, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
+    <Image style={{ width: "36px", height: "36px" }} src={Images.dmSmall} source={Images.dmSmall} />
+  </View>
+</View>
+
         </View>
     );
 }
@@ -352,12 +415,59 @@ export const MyDocument = (props) => {
 
       </View>
 
-      {/* Bottom Centered Project Name */}
-      <View style={{ position: "absolute", bottom: 20, width: "100%", justifyContent: "center", alignItems: "center" }}>
-        <Text style={{ fontSize: 10, fontWeight: "bold", textAlign: "center" }}>
-          {`Project Name: ${props.getValue("projectName")}`}
-        </Text>
-      </View>
+     {/* ✅ Bottom Centered Project Code (Formatted Automatically) */}
+<View
+  style={{
+    position: "absolute",
+    bottom: 20,
+    width: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+  }}
+>
+  <Text style={{ fontSize: 10, fontWeight: "bold", textAlign: "center" }}>
+    {(() => {
+      const dateObj = new Date(props.getValue("projectDate") || new Date());
+      const dd = String(dateObj.getDate()).padStart(2, "0");
+      const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const yy = String(dateObj.getFullYear()).slice(-2);
+      const revision = props.getValue("revision") || "";
+      const projectInitial = props.getValue("projectName")
+  ? props.getValue("projectName")
+      .split(/\s|,/)              // split by spaces or commas
+      .filter(Boolean)            // remove empty strings
+      .map(word => word.charAt(0))// first letter of each word
+      .join("")
+      .toUpperCase()
+  : "-";
+
+      const areaShort = props.getValue("areas")?.keys?.[0]
+        ? props.getValue("areas").keys[0].slice(0, 3).toUpperCase()
+        : "---";
+      const areaCode = (() => {
+        const area = (props.getValue("areas")?.keys?.[0] || "").toLowerCase();
+        switch (area) {
+          case "interior":
+            return "106";
+          case "cover":
+            return "0";
+          case "facade":
+            return "206";
+          case "landscape":
+            return "306";
+          case "combined":
+            return "406";
+          case "ext":
+            return "5";
+          default:
+            return "-";
+        }
+      })();
+      return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_S3_${areaCode}`;
+    })()}
+  </Text>
+</View>
+
       <View style={{ position: "absolute", bottom: 20, right: 20, alignItems: "flex-end" }}>
     <Text style={{ fontSize: 12, textAlign: "right" }}>3rd Floor Bhanot Apartment</Text>
     <Text style={{ fontSize: 12, textAlign: "right" }}>4, Local Shopping Center</Text>
@@ -382,6 +492,7 @@ export const MyDocument = (props) => {
                   pageNumber={(areaIndex + referenceIndex) * 2 + 1}
                   totalPages={fixtureCount * 2}
                   dwg={props.getValue("dwgRef")}
+                 revision={props.getValue("revision")}   // ✅ pass it here
                   getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
                 />
               </Page>
@@ -394,6 +505,7 @@ export const MyDocument = (props) => {
                   totalPages={fixtureCount * 2}
                   dwg={props.getValue("dwgRef")}
                   area={area}
+                  revision={props.getValue("revision")}   // ✅ pass it here
                   getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
                 />
               </Page>

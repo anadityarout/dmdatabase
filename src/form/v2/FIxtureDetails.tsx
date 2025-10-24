@@ -461,6 +461,22 @@ export default function LightFixtureForm() {
                     </FormRow>
                     {/* <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow> */}
                     <FormRow label="Date"><input disabled={canEdit === false} type="date" value={formData.projectDate} onChange={(e) => handleProjectChange('projectDate', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                    <FormRow label="Revision">
+  <select
+    disabled={canEdit === false}
+    value={formData.revision}
+    onChange={(e) => handleProjectChange('revision', e.target.value)}
+    style={{ width: '100%' }}
+  >
+    <option value="">Select Revision</option>
+    <option value="0">0</option>
+    <option value="A">A</option>
+    <option value="B">B</option>
+    <option value="C">C</option>
+    <option value="D">D</option>
+  </select>
+</FormRow>
+
                     <FormRow label="Location"><input disabled={canEdit === false} type="text" value={formData.location} onChange={(e) => handleProjectChange('location', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="DWG Ref"><input disabled={canEdit === false} type="text" value={formData.dwgRef} onChange={(e) => handleProjectChange('dwgRef', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="Area">

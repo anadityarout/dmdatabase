@@ -5,7 +5,7 @@ export const pdfDesignParamsLeft = {
         "Shape",
         "Dimensions | Recessing Depth",
         "Mounting | Aiming",
-        "Weight",
+        "Weight (kg)",
         "Trim Color | Reflector Color",
         "IP Rating | IK Rating"
     ],

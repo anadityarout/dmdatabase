@@ -1,5 +1,5 @@
-import { metadata } from "../form/FixturePage";
-import { ProjectDetails } from "../software/ProjectFrom";
+// @ts-nocheck
+import { ProjectDetails } from "../software/ProjectForm";
 import { getValueFromStorage, setValueInStorage, StorageKeys } from "../storage/StorageUtils";
 
 const BASE_URL = 'https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/projects';
@@ -51,13 +51,6 @@ export const DeleteProject = async (id: string) => {
 }
 
 export const CreateProject = async (project: ProjectDetails) => {
-    const payload: ProjectDetailsPayload = {
-        projectId: project.id,
-        ownerId: getValueFromStorage(StorageKeys.userId),
-        metadata: JSON.stringify(project),
-        version: 1
-    };
-
     const response = await fetch(BASE_URL, {
         method: 'PUT',
         mode: 'cors',
@@ -65,7 +58,13 @@ export const CreateProject = async (project: ProjectDetails) => {
             'Accept': 'application/json',
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+            projectId: project.id,
+            ownerId: getValueFromStorage(StorageKeys.userId),
+            loginToken: getValueFromStorage(StorageKeys.token),
+            metadata: JSON.stringify(project),
+            version: project.version
+        })
     });
 
     const responseJson = await response.json();

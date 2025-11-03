@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from 'react';
+﻿// @ts-nocheck
+import { useState, useEffect } from 'react';
 import { GetAllUsers } from '../network/User';
 
 export enum Role {

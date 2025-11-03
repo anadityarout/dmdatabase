@@ -1,4 +1,6 @@
 ﻿// @ts-nocheck
+import { Status } from "../software/App";
+import { TaskDetails } from "../software/TaskForm";
 import { getValueFromStorage, setValueInStorage, StorageKeys } from "../storage/StorageUtils";
 
 export const GetAllTasks = async (cacheOverride) => {
@@ -23,7 +25,7 @@ export const GetAllTasks = async (cacheOverride) => {
     return responseJson;
 }
 
-export const DeleteTask = async (id) => {
+export const DeleteTask = async (id, version) => {
     const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/tasks?id=${id}`, {
         method: 'POST',
         mode: 'cors',
@@ -33,16 +35,18 @@ export const DeleteTask = async (id) => {
         },
         body: JSON.stringify({
             id: id,
-            action: "delete"
+            loginToken: getValueFromStorage(StorageKeys.token),
+            version: version,
+            status: "delete"
         })
     });
 
     return response.ok;
 }
 
-export const CreateTask = async (task) => {
-    const startTime = Date.now()
-    const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/tasks?id=${id}`, {
+export const CreateTask = async (task: TaskDetails) => {
+    console.log(Status.Created + " 23133");
+    const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/tasks?id=${task.id}`, {
         method: 'POST',
         mode: 'cors',
         headers: {
@@ -50,13 +54,11 @@ export const CreateTask = async (task) => {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-            id: id + "-" + startTime,
+            id: task.id,
             ownerId: getValueFromStorage(StorageKeys.userId),
             loginToken: getValueFromStorage(StorageKeys.token),
-            metadata: JSON.stringify(metadata ?? {}),
-            startTime: startTime,
-            action: "start",
-            version: 1
+            metadata: JSON.stringify(task),
+            status: Status.Created
         })
     });
 
@@ -65,7 +67,29 @@ export const CreateTask = async (task) => {
     return responseJson;
 }
 
-export const EndTask = async (id, metadata) => {
+export const PlanTask = async (task: TaskDetails) => {
+    const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/tasks?id=${task.id}`, {
+        method: 'POST',
+        mode: 'cors',
+        headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            id: task.id,
+            ownerId: getValueFromStorage(StorageKeys.userId),
+            loginToken: getValueFromStorage(StorageKeys.token),
+            metadata: JSON.stringify(task),
+            status: Status.Planned
+        })
+    });
+
+    const responseJson = await response.json();
+
+    return responseJson;
+}
+
+export const CompleteTask = async (id, version) => {
     const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/tasks?id=${id}`, {
         method: 'POST',
         mode: 'cors',
@@ -77,10 +101,8 @@ export const EndTask = async (id, metadata) => {
             id: id,
             ownerId: getValueFromStorage(StorageKeys.userId),
             loginToken: getValueFromStorage(StorageKeys.token),
-            metadata: JSON.stringify(metadata ?? {}),
-            version: 1,
-            endTime: Date.now(),
-            action: "end",
+            version: version,
+            status: Status.Completed
         })
     });
 

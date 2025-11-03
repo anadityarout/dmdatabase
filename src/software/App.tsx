@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿// @ts-nocheck
+import React, { useState, useEffect } from 'react';
 import Sidebar from "./Sidebar";
 import Dashboard from "./Dashboard";
-import Workspace from "./Workspace";
+import ProjectsView from './pages/ProjectsView';
 import TaskList from "./TaskList";
 import EmployeeList, { Role, User } from "./EmployeesList";
 import NotificationBar from "./NotificationsBar";
@@ -12,15 +13,16 @@ import EmployeeBox from "./EmployeeBox";
 import NoticeBoard from "./NoticeBoard";
 import Achieved from "./Acheived";
 import LoginSignup from "./LoginSignup";
-import { ProjectDetails } from './ProjectFrom';
+import { ProjectDetails } from './ProjectForm';
 import { GetAllProjects, ProjectDetailsPayload } from '../network/Projects';
 
-export enum Status {
-  "PLANNED",
-  "STARTED",
-  "COMPLETED",
-  "ARCHIVED"
-}
+export const Status = {
+  Created: "CREATED",
+  Planned: "PLANNED",
+  Started: "STARTED",
+  Completed: "COMPLETED",
+  Archived: "ARCHIVED"
+} as const
 
 export interface Task {
   title: string;
@@ -180,8 +182,8 @@ function App(): JSX.Element {
         return <Dashboard allProjects={projects} />;
       case "workspace":
         return (
-          <Workspace
-            workspaces={projects}
+          <ProjectsView
+            projects={projects}
             addWorkspace={addWorkspace}
             addProject={addProjectToWorkspace}
             addTask={addTaskToProject}

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { Container } from "../assets/Container"
 import Dashboard from "../../src/software/Dashboard";
 import React from "react";

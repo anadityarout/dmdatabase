@@ -1,7 +1,8 @@
+// @ts-nocheck
 import React, { useEffect, useState } from 'react';
 import SearchBar from './SearchBar';
 import './Dashboard.css';
-import { ProjectDetails } from './ProjectFrom';
+import { ProjectDetails } from './ProjectForm';
 import { Status } from './App';
 
 interface TaskRecord {

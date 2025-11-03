@@ -14,14 +14,13 @@ export interface ProjectDetails {
   id: string;
   title: string;
   status: Status;
-  projectDate: string;
-  day: string;
-  projectDirector: string[];
-  seniors: string[];
-  startDate: string;
-  endDate: string;
-  createdAt: string;
+  directors: string[];
+  members: string[];
+  createTimeMs: number;
+  startTimeMs: number;
+  endTimeMs: number;
   tasks: Task[];
+  version: number;
 }
 
 export interface ProjectFormProps {
@@ -91,14 +90,13 @@ const ProjectForm: React.FC<ProjectFormProps> = ({ onAddProject, onExit, current
       id: getUuid(),
       title: title.trim(),
       status,
-      projectDate,
-      day,
-      projectDirector: [...projectDirectorsSelected],
-      seniors,
-      startDate,
-      endDate,
-      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      directors: [...projectDirectorsSelected],
+      members: [],
+      startTimeMs: Date.now(),
+      endTimeMs: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      createTimeMs: Date.now(),
       tasks: [],
+      version: 0
     };
 
     CreateProject(newProject)
@@ -117,7 +115,7 @@ const ProjectForm: React.FC<ProjectFormProps> = ({ onAddProject, onExit, current
   };
 
   const handleStatusChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    setStatus(Status[event.target.value]);
+    //setStatus(Status[event.target.value]);
   };
 
   const handleDirectorSelect = (event: React.ChangeEvent<HTMLSelectElement>) => {

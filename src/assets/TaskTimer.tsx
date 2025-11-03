@@ -1,6 +1,6 @@
 ﻿// @ts-nocheck
 import React, { useState, useEffect } from "react";
-import { CreateTask, EndTask } from "../network/Task";
+import { CreateTask, CompleteTask } from "../network/Task";
 
 // Employee list
 const employeeList = [
@@ -81,7 +81,7 @@ const SingleTimer = ({
   const handleEnd = () => {
     if (!currentTask) return;
 
-    EndTask(currentTask.id).catch(console.log);
+    CompleteTask(currentTask.id).catch(console.log);
     const end = new Date();
     setEndTime(end);
 

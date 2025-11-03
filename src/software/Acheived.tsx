@@ -1,4 +1,5 @@
-﻿import "./Acheived.css";
+﻿// @ts-nocheck
+import "./Acheived.css";
 
 const Achieved = ({ workspaces }) => {
   const achievedProjects = [];

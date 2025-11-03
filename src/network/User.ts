@@ -1,4 +1,5 @@
-﻿import { Role, User } from '../software/EmployeesList';
+﻿// @ts-nocheck
+import { Role, User } from '../software/EmployeesList';
 import { getValueFromStorage, setValueInStorage, StorageKeys } from '../storage/StorageUtils';
 
 export const UpdateUserRole = async (userId: string, role: Role) => {

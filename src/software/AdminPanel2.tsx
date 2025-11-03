@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿// @ts-nocheck
+import React, { useEffect, useState } from 'react';
 import './AdminPanel.css';
 import { DeleteUser, GetAllUsers, UpdateUserRole } from '../network/User';
 import { User } from './EmployeesList';

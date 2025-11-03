@@ -5,7 +5,8 @@ import { CreateTask } from '../network/Task';
 /** ===== Domain types ===== */
 export type TaskStatus = 'Pending' | 'In Progress' | 'Completed';
 
-export interface NewTaskPayload {
+export interface TaskDetails {
+  id: string;
   title: string;
   description: string;
   status: TaskStatus;
@@ -16,13 +17,12 @@ export interface NewTaskPayload {
   projectId: string;               // selectedProjectId
   createdAt: string;               // ISO string
   statusPerPerson: Record<string, TaskStatus>;
+  version: number;
 }
 
-export type ProjectDirectorProp = string | string[]; // your UI supports both
-
 export interface TaskFormProps {
-  onAddTask?: (savedTask: unknown) => void;
-  projectDirector?: ProjectDirectorProp;
+  onAddTask?: (savedTask: TaskDetails) => void;
+  directors?: string[];
   selectedProjectId: string;
   onExit?: () => void;
 }
@@ -33,7 +33,7 @@ export interface TaskFormProps {
 
 const TaskForm: React.FC<TaskFormProps> = ({
   onAddTask,
-  projectDirector = '',
+  directors: projectDirector = '',
   selectedProjectId,
   onExit,
 }) => {
@@ -67,7 +67,8 @@ const TaskForm: React.FC<TaskFormProps> = ({
     const parsedHours = Number.parseFloat(hoursWorked);
     const validHours = Number.isNaN(parsedHours) ? 0 : parsedHours;
 
-    const newTask: NewTaskPayload = {
+    const newTask: TaskDetails = {
+      id: title + "-" + Date.now(),
       title,
       description,
       status,
@@ -78,9 +79,12 @@ const TaskForm: React.FC<TaskFormProps> = ({
       projectId: selectedProjectId,
       createdAt: new Date().toISOString(),
       statusPerPerson: {},
+      version: 0
     };
 
     try {
+      console.log(JSON.stringify(newTask));
+      console.log(newTask.id + " 123");
       const savedTask = await CreateTask(newTask);
       onAddTask?.(savedTask);
       resetForm();

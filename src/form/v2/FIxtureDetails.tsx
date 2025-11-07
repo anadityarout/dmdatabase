@@ -261,14 +261,33 @@ export default function LightFixtureForm() {
     };
 
     const handleProjectChange = (field, value) => {
-        formData[field] = value;
-        projects.current[selectedProject].metadata = JSON.stringify(formData);
-
+    if (field === 'projectName') {
+        // Only update the display name in formData
+        formData.projectName = value;
+        
+        if (projects.current[selectedProject]) {
+            projects.current[selectedProject].metadata = JSON.stringify(formData);
+            setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+            context.setCurrentState(projects.current[selectedProject]);
+        }
+        
         setFormData(prev => ({ ...prev, ...formData }));
         setKey(key + 1);
+        return;
+    }
+    
+    // For other fields
+    formData[field] = value;
+    
+    if (projects.current[selectedProject]) {
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
         setValueInStorage(StorageKeys.project, JSON.stringify(formData));
         context.setCurrentState(projects.current[selectedProject]);
-    };
+    }
+    
+    setFormData(prev => ({ ...prev, ...formData }));
+    setKey(key + 1);
+};
 
     const addArea = (areaName) => {
         formData.areas.keys.push(areaName);
@@ -445,21 +464,31 @@ export default function LightFixtureForm() {
                 <div style={{ display: "grid", gridTemplateColumns: "30% 10% 20% 20% 20%", border: '1px solid #333', borderRadius: '0.5rem', padding: "0.4rem" }}>
                     <FormRow gridTemplateColumns={"auto 1fr"} alignLeft label="Project">
                         <Dropdown
-                            alignItems="end"
-                            delete={canSave && deleteProject}
-                            setValue={addProject}
-                            onSelect={setSelectedProject}
-                            data={selectedProject}
-                            showAdd={getValueFromStorage(StorageKeys.busy) !== "true"}
-                            values={projectNames}
-                            onEdit={canEdit ? onEditProject : null}
-                            onSave={canSave === true ? onSaveToCloud : null}
-                            handleChange={(e) => {
-                                const project = projects.current[e.target.value];
-                                onProjectSelected(project.id, JSON.parse(project.metadata));
-                            }} />
+    alignItems="end"
+    delete={canSave && deleteProject}
+    setValue={addProject}
+    onSelect={setSelectedProject}
+    data={formData.projectName} // Show display name instead of ID
+    showAdd={getValueFromStorage(StorageKeys.busy) !== "true"}
+    values={projectNames.map(id => projects.current[id]?.metadata ? JSON.parse(projects.current[id].metadata).projectName : id)}
+    onEdit={canEdit ? onEditProject : null}
+    onSave={canSave === true ? onSaveToCloud : null}
+    handleChange={(e) => {
+        // Find the project ID that matches the selected display name
+        const selectedDisplayName = e.target.value;
+        const projectEntry = Object.entries(projects.current).find(
+            ([id, project]) => {
+                const metadata = JSON.parse(project.metadata);
+                return metadata.projectName === selectedDisplayName;
+            }
+        );
+        
+        if (projectEntry) {
+            const [projectId, project] = projectEntry;
+            onProjectSelected(projectId, JSON.parse(project.metadata));
+        }
+    }} />
                     </FormRow>
-                    {/* <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow> */}
                     <FormRow label="Date"><input disabled={canEdit === false} type="date" value={formData.projectDate} onChange={(e) => handleProjectChange('projectDate', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="Revision">
   <select
@@ -493,6 +522,7 @@ export default function LightFixtureForm() {
                                 setSelectedFixture(formData.areas.values[e.target.value]?.fixtures.keys[0])
                             }} />
                     </FormRow>
+                     <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow>
                 </div>
 
                 <div style={{ backgroundColor: '#FFE0B2', display: 'grid', gridTemplateColumns: '50% 50%' }}>

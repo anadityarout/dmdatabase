@@ -71,16 +71,16 @@ const DetailPage = (props) => {
     return (
         <View>
             <View style={{ flexDirection: "row" }}>
-                <View style={{ width: "45%", flexDirection: "column", height: "100%" }}>
+                <View style={{ width: "50%", flexDirection: "column", height: "100%" }}>
                     <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
                     <View style={{ height: height, justifyContent: "center", gap: 2 }}>
                         <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
                             <Text style={styles.titles}>{"Design Intent"}</Text>
-                            <Text style={{ width: "45%", marginLeft: 12, fontSize: 9, verticalAlign: "sub" }} >{props.getValue(designParamsLeftTitle[0])}</Text>
+                            <Text style={{ width: "55%", marginLeft: 12, fontSize: 9, verticalAlign: "sub" }} >{props.getValue(designParamsLeftTitle[0])}</Text>
                         </View>
                         <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
                             <Text style={styles.titles}>For</Text>
-                            <Text style={{ width: "45%", marginLeft: 12, fontSize: 9, verticalAlign: "sub" }} >{props.getValue(designParamsLeftTitle[1])}</Text>
+                            <Text style={{ width: "55%", marginLeft: 12, fontSize: 9, verticalAlign: "sub" }} >{props.getValue(designParamsLeftTitle[1])}</Text>
                         </View>
                     </View>
                     <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
@@ -250,7 +250,7 @@ const ImagePage = (props) => {
     return (
         <View>
             <View style={{ flexDirection: "row" }}>
-                <View style={{ width: "45%", flexDirection: "column", height: "100%" }}>
+                <View style={{ width: "50%", flexDirection: "column", height: "100%" }}>
                     <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
                     <View style={{ height: height + 6, justifyContent: "center", gap: 2 }}>
                         <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
@@ -382,7 +382,7 @@ export const MyDocument = (props) => {
       {/* Top Section (keep project name as before) */}
       <View style={{ display: "flex", flexDirection: "row" }}>
         <View style={[styles.titleContainer]}>
-          <Text style={styles.title}>Spec Sheet</Text>
+          <Text style={styles.title}>SPEC</Text>
           <Text style={styles.subTitle}>{formatDate(props.getValue('projectDate'))}</Text>
         </View>
         <View style={{ flex: 1 }} />

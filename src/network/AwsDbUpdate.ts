@@ -21,23 +21,6 @@ export const GetAllProjects = async (cacheOverride) => {
     return responseJson;
 }
 
-export const AddItem = async (id, metadata) => {
-    const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/fixtures?id=${id}`, {
-        method: 'PUT',
-        mode: 'cors',
-        headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            id: id,
-            metadata: JSON.stringify(metadata)
-        })
-    });
-
-    return response.ok;
-}
-
 export const StartEditingItem = async (id, metadata, version, action) => {
     metadata.images = {}
     const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/fixtures`, {

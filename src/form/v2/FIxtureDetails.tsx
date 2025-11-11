@@ -203,7 +203,7 @@ export default function LightFixtureForm() {
 
     const images = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
 
-    const fixtures = formData.areas.values[selectedArea]?.fixtures?.keys ?? [];
+    const fixtures = formData.areas?.values?.[selectedArea]?.fixtures?.keys ?? [];
 
     React.useState(() => {
         GetAllProjects().then(fetchedProjects => {
@@ -455,7 +455,7 @@ export default function LightFixtureForm() {
     const canSave = projects.current[selectedProject]?.currentUser === getValueFromStorage(StorageKeys.userId);
     const isUnassigned = projects.current[selectedProject]?.currentUser === "none"
     const canEdit = isUnassigned || isEditing && canSave;
-    const canAddFixture = formData.areas.keys.length > 0 && canSave;
+    const canAddFixture = (formData.areas?.keys?.length ?? 0) > 0 && canSave;
 
     return (
         <fieldset disabled={saving} style={{ border: "none", padding: 0 }}>
@@ -516,7 +516,7 @@ export default function LightFixtureForm() {
                             onSelect={setSelectedArea}
                             data={selectedArea}
                             showAdd={true}
-                            values={formData.areas.keys}
+                            values={formData.areas?.keys ?? []}
                             handleChange={(e) => {
                                 setSelectedArea(e.target.value)
                                 setSelectedFixture(formData.areas.values[e.target.value]?.fixtures.keys[0])
@@ -531,8 +531,8 @@ export default function LightFixtureForm() {
                     <fieldset disabled={canEdit === false || selectedFixture.length === 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                         <div style={{ border: '1px solid #333', borderRadius: '0.5rem', padding: "1rem" }}>
 
-                            <FormRow label="Design Intent"><input value={formData.areas.values[selectedArea]?.fixtures.values?.[selectedFixture]?.["Design Intent"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Design Intent', e.target.value)} /></FormRow>
-                            <FormRow label="For"><input value={formData.areas.values[selectedArea]?.fixtures.values?.[selectedFixture]?.["For"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('For', e.target.value)} /></FormRow>
+                            <FormRow label="Design Intent"><input value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["Design Intent"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Design Intent', e.target.value)} /></FormRow>
+                            <FormRow label="For"><input value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["For"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('For', e.target.value)} /></FormRow>
 
                             <div style={{ fontSize: '0.85rem', marginBottom: '1rem', marginTop: '1rem' }}>
                                 LIGHT FIXTURE DESIGN PARAMETERS
@@ -542,7 +542,7 @@ export default function LightFixtureForm() {
                             <FormRow label="Shape">
   {(() => {
     const shape =
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Shape"] ?? "";
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape"] ?? "";
 
     // Load saved custom Shapes from localStorage
     const savedShapes = JSON.parse(localStorage.getItem("customShapes") || "[]");
@@ -597,7 +597,7 @@ export default function LightFixtureForm() {
           <input
             type="checkbox"
             checked={
-              formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
+              formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
             }
             onChange={(e) => handleFieldChange("Shape-check", e.target.checked)}
             title="parameters highlighted thus must be fulfilled while quoting equivalents"
@@ -619,7 +619,7 @@ export default function LightFixtureForm() {
         <input
           type="checkbox"
           checked={
-            formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
+            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
           }
           onChange={(e) => handleFieldChange("Shape-check", e.target.checked)}
           title="parameters highlighted thus must be fulfilled while quoting equivalents"
@@ -631,16 +631,16 @@ export default function LightFixtureForm() {
 </FormRow>
 
                            <FormRow label="Dimensions | Recessing Depth" >
-                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions"] ?? ""} onChange={(e) => handleFieldChange('Dimensions', e.target.value)} style={{ width: '100%' }} />
-                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Recessing Depth"] ?? ""} onChange={(e) => handleFieldChange('Recessing Depth', e.target.value)} style={{ width: '100%' }} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions | Recessing Depth-check"] === true} onChange={(e) => handleFieldChange('Dimensions | Recessing Depth-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input type="text" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions"] ?? ""} onChange={(e) => handleFieldChange('Dimensions', e.target.value)} style={{ width: '100%' }} />
+                                <input type="text" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Recessing Depth"] ?? ""} onChange={(e) => handleFieldChange('Recessing Depth', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions | Recessing Depth-check"] === true} onChange={(e) => handleFieldChange('Dimensions | Recessing Depth-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
 
 <FormRow label="Mounting | Aiming">
   {/* Mounting (simple input) */}
   <input
     type="text"
-    value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting"] ?? ""}
+    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting"] ?? ""}
     onChange={(e) => handleFieldChange("Mounting", e.target.value)}
     style={{ width: "100%", marginBottom: "4px" }}
   />
@@ -649,7 +649,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const aiming =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Aiming"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Aiming"] ?? "";
 
       // Load saved custom Aiming values
       const savedAiming = JSON.parse(localStorage.getItem("customAiming") || "[]");
@@ -711,7 +711,7 @@ export default function LightFixtureForm() {
   <input
     type="checkbox"
     checked={
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.[
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
         "Mounting | Aiming-check"
       ] === true
     }
@@ -721,15 +721,15 @@ export default function LightFixtureForm() {
 </FormRow>
 
                             <FormRow label="Weight (kg)">
-                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)"] ?? ""} type="text" onChange={(e) => handleFieldChange('Weight (kg)', e.target.value)} style={{ width: '100%' }} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)-check"] === true} onChange={(e) => handleFieldChange('Weight (kg)-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)"] ?? ""} type="text" onChange={(e) => handleFieldChange('Weight (kg)', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)-check"] === true} onChange={(e) => handleFieldChange('Weight (kg)-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="Trim Color | Reflector Color">
   {/* Trim Color */}
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const trimColor =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color"] ?? "";
 
       const colorOptions = [
         ...Object.keys(Nomenclature.Color),
@@ -796,7 +796,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const reflectorColor =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Reflector Color"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Reflector Color"] ?? "";
 
       const colorOptions = [
         ...Object.keys(Nomenclature.Color),
@@ -861,7 +861,7 @@ export default function LightFixtureForm() {
   <input
     type="checkbox"
     checked={
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.[
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
         "Trim Color | Reflector Color-check"
       ] === true
     }
@@ -877,7 +877,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const ipRating =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["IP Rating"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IP Rating"] ?? "";
 
       // Get saved custom values
       const savedIp = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
@@ -939,7 +939,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const ikRating =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["IK Rating"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IK Rating"] ?? "";
 
       const savedIk = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
 
@@ -999,7 +999,7 @@ export default function LightFixtureForm() {
   <input
     type="checkbox"
     checked={
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.[
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
         "IP Rating | IK Rating-check"
       ] === true
     }
@@ -1013,15 +1013,15 @@ export default function LightFixtureForm() {
 
                             <FormRow label={<strong>Electrical</strong>}><div /></FormRow>
                             <FormRow label="System Wattage">
-                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage"] ?? ""} type="text" onChange={(e) => handleFieldChange('System Wattage', e.target.value)} style={{ width: '100%' }} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage-check"] === true} onChange={(e) => handleFieldChange('System Wattage-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage"] ?? ""} type="text" onChange={(e) => handleFieldChange('System Wattage', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage-check"] === true} onChange={(e) => handleFieldChange('System Wattage-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                            <FormRow label="Driver Type | Driver Tech">
   {/* Driver Type */}
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const driverType =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Type"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Type"] ?? "";
 
       // Load saved custom Driver Types
       const savedDriverTypes = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
@@ -1088,7 +1088,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const driverTech =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Tech"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Tech"] ?? "";
 
       const savedDriverTechs = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
 
@@ -1153,7 +1153,7 @@ export default function LightFixtureForm() {
   <input
     type="checkbox"
     checked={
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.[
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
         "Driver Type | Driver Tech-check"
       ] === true
     }
@@ -1169,7 +1169,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const dimmingType =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type"] ?? "";
 
       // Load saved custom Dimming Types from localStorage
       const savedDimmingTypes = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
@@ -1238,7 +1238,7 @@ export default function LightFixtureForm() {
   <input
     type="checkbox"
     checked={
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type-check"] ===
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type-check"] ===
       true
     }
     onChange={(e) => handleFieldChange("Dimming Type-check", e.target.checked)}
@@ -1247,25 +1247,25 @@ export default function LightFixtureForm() {
 </FormRow>
 
                             <FormRow label="I/O Voltage Range">
-                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["I/O Voltage Range"] ?? ""} type="text" onChange={(e) => handleFieldChange('I/O Voltage Range', e.target.value)} style={{ width: '100%' }} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["I/O Voltage Range-check"] === true} onChange={(e) => handleFieldChange('I/O Voltage Range-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["I/O Voltage Range"] ?? ""} type="text" onChange={(e) => handleFieldChange('I/O Voltage Range', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["I/O Voltage Range-check"] === true} onChange={(e) => handleFieldChange('I/O Voltage Range-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="Electrical Class">
                                 <SmallDropdown
-                                    selectedValue={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Electrical Class"] ?? ""}
+                                    selectedValue={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Electrical Class"] ?? ""}
                                     onChange={(e) => handleFieldChange('Electrical Class', e.target.value)}
                                     values={Object.keys(Nomenclature.ElectricalClass)} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Electrical Class-check"] === true} onChange={(e) => handleFieldChange('Electrical Class-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Electrical Class-check"] === true} onChange={(e) => handleFieldChange('Electrical Class-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="T Ambient | T Maximum" >
-                                <input type="number" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["T Ambient"] ?? ""} onChange={(e) => handleFieldChange('T Ambient', e.target.value)} style={{ width: '100%' }} />
-                                <input type="number" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["T Maximum"] ?? ""} onChange={(e) => handleFieldChange('T Maximum', e.target.value)} style={{ width: '100%' }} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["T Ambient | T Maximum-check"] === true} onChange={(e) => handleFieldChange('T Ambient | T Maximum-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input type="number" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["T Ambient"] ?? ""} onChange={(e) => handleFieldChange('T Ambient', e.target.value)} style={{ width: '100%' }} />
+                                <input type="number" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["T Maximum"] ?? ""} onChange={(e) => handleFieldChange('T Maximum', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["T Ambient | T Maximum-check"] === true} onChange={(e) => handleFieldChange('T Ambient | T Maximum-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="Max THD | System Power Factor" >
-                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Max THD"] ?? ""} onChange={(e) => handleFieldChange('Max THD', e.target.value)} style={{ width: '100%' }} />
-                                <input type="text" value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Power Factor"] ?? ""} onChange={(e) => handleFieldChange('System Power Factor', e.target.value)} style={{ width: '100%' }} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Max THD | System Power Factor-check"] === true} onChange={(e) => handleFieldChange('Max THD | System Power Factor-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input type="text" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Max THD"] ?? ""} onChange={(e) => handleFieldChange('Max THD', e.target.value)} style={{ width: '100%' }} />
+                                <input type="text" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Power Factor"] ?? ""} onChange={(e) => handleFieldChange('System Power Factor', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Max THD | System Power Factor-check"] === true} onChange={(e) => handleFieldChange('Max THD | System Power Factor-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
 
                             <FormRow label={<strong>Optical</strong>}><div /></FormRow>
@@ -1274,7 +1274,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const cct =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["CCT"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["CCT"] ?? "";
 
       // Get saved custom CCT values from localStorage
       const savedCCTs = JSON.parse(localStorage.getItem("customCCTs") || "[]");
@@ -1335,7 +1335,7 @@ export default function LightFixtureForm() {
   {/* R9 Field */}
   <input
     type="text"
-    value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["R9"] ?? ""}
+    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["R9"] ?? ""}
     onChange={(e) => handleFieldChange("R9", e.target.value)}
     style={{ width: "100%" }}
   />
@@ -1344,7 +1344,7 @@ export default function LightFixtureForm() {
   <input
     type="checkbox"
     checked={
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["CCT | R9-check"] ===
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["CCT | R9-check"] ===
       true
     }
     onChange={(e) => handleFieldChange("CCT | R9-check", e.target.checked)}
@@ -1357,7 +1357,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const optics =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Optics"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Optics"] ?? "";
 
       // Get saved custom optics values from localStorage
       const savedOptics = JSON.parse(localStorage.getItem("customOptics") || "[]");
@@ -1418,7 +1418,7 @@ export default function LightFixtureForm() {
   {/* UGR Field */}
   <input
     type="text"
-    value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""}
+    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""}
     onChange={(e) => handleFieldChange("UGR", e.target.value)}
     style={{ width: "100%" }}
   />
@@ -1427,7 +1427,7 @@ export default function LightFixtureForm() {
   <input
     type="checkbox"
     checked={
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Optics | UGR-check"] ===
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Optics | UGR-check"] ===
       true
     }
     onChange={(e) => handleFieldChange("Optics | UGR-check", e.target.checked)}
@@ -1438,7 +1438,7 @@ export default function LightFixtureForm() {
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const minCri =
-        formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI"] ?? "";
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI"] ?? "";
 
       // Load saved custom CRI values
       const savedCri = JSON.parse(localStorage.getItem("customMinCri") || "[]");
@@ -1500,7 +1500,7 @@ export default function LightFixtureForm() {
   <input
     type="checkbox"
     checked={
-      formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI-check"] ===
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI-check"] ===
       true
     }
     onChange={(e) => handleFieldChange("Min CRI-check", e.target.checked)}
@@ -1510,27 +1510,27 @@ export default function LightFixtureForm() {
 
 
                             <FormRow label="Life Expectancy" >
-                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Life Expectancy"] ?? ""} type="text" onChange={(e) => handleFieldChange('Life Expectancy', e.target.value)} style={{ width: '100%' }} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Life Expectancy-check"] === true} onChange={(e) => handleFieldChange('Life Expectancy-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Life Expectancy"] ?? ""} type="text" onChange={(e) => handleFieldChange('Life Expectancy', e.target.value)} style={{ width: '100%' }} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Life Expectancy-check"] === true} onChange={(e) => handleFieldChange('Life Expectancy-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="System Lumen" >
-                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('System Lumen', e.target.value)} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen-check"] === true} onChange={(e) => handleFieldChange('System Lumen-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('System Lumen', e.target.value)} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen-check"] === true} onChange={(e) => handleFieldChange('System Lumen-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="System Lumen/Watt" >
-                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen/Watt"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('System Lumen/Watt', e.target.value)} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen/Watt-check"] === true} onChange={(e) => handleFieldChange('System Lumen/Watt-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen/Watt"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('System Lumen/Watt', e.target.value)} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Lumen/Watt-check"] === true} onChange={(e) => handleFieldChange('System Lumen/Watt-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="MacAdam Eclipse" >
-                                <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('MacAdam Eclipse', e.target.value)} />
-                                <input type="checkbox" checked={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse-check"] === true} onChange={(e) => handleFieldChange('MacAdam Eclipse-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
+                                <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('MacAdam Eclipse', e.target.value)} />
+                                <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse-check"] === true} onChange={(e) => handleFieldChange('MacAdam Eclipse-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
 
                             <FormRow label={<strong>Special Considerations /Customization</strong>}><div /></FormRow>
                             <FormRow label="" >
                                 <textarea
                                     onChange={(e) => handleFieldChange('Special Considerations', e.target.value)}
-                                    value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Special Considerations"] ?? ""}
+                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Special Considerations"] ?? ""}
                                     placeholder="Enter any special notes..."
                                     style={{ width: '100%', height: '60px' }} />
                             </FormRow>
@@ -1568,7 +1568,7 @@ export default function LightFixtureForm() {
                         </div>
 
                         <div style={{ fontSize: '0.85rem', marginBottom: '1rem', marginTop: '1rem' }}>
-                            {formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Fixture Name"]}
+                            {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Fixture Name"]}
                         </div>
 
                         {/* Project Typified + Image */}
@@ -1578,16 +1578,16 @@ export default function LightFixtureForm() {
                                     <div style={{ flex: 1, border: '1px solid #ccc', borderRadius: '0.5rem', alignContent: "center", padding: "1rem" }}>
                                         <FormRow label={<strong>Project Typified On</strong>}><div /></FormRow>
                                         <FormRow label="Manufacturer"  >
-                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Manufacturer"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Manufacturer', e.target.value)} />
+                                            <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Manufacturer"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Manufacturer', e.target.value)} />
                                         </FormRow>
                                         <FormRow label="Catalogue No."  >
-                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Catalogue No."] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Catalogue No.', e.target.value)} />
+                                            <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Catalogue No."] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Catalogue No.', e.target.value)} />
                                         </FormRow>
                                         <FormRow label="Accessories">
-                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Accessories"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Accessories', e.target.value)} />
+                                            <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Accessories"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Accessories', e.target.value)} />
                                         </FormRow>
                                         <FormRow label="Equivalent Makes" >
-                                            <input value={formData.areas.values[selectedArea]?.fixtures.values[selectedFixture]?.["Equivalent Makes"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Equivalent Makes', e.target.value)} />
+                                            <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Equivalent Makes"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Equivalent Makes', e.target.value)} />
                                         </FormRow>
 
                                     </div>

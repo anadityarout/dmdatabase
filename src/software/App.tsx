@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Sidebar from "./Sidebar";
 import Dashboard from "./Dashboard";
 import ProjectsView from './pages/ProjectsView';
+import DebugView from './pages/DebugView';
 import TaskList from "./TaskList";
 import EmployeeList, { Role, User } from "./EmployeesList";
 import NotificationBar from "./NotificationsBar";
@@ -50,7 +51,8 @@ export type ActiveSection =
   | "admin2"
   | "mytasks"
   | "employeebox"
-  | "noticeboard";
+  | "noticeboard"
+  | "debug";
 
 /** ========= Small LS Helpers ========= */
 function getLS<T>(key: string, fallback: T): T {
@@ -250,6 +252,8 @@ function App(): JSX.Element {
             currentUserName={currentUser.name}
           />
         );
+      case "debug":
+        return <DebugView />;
       default:
         return (
           <div>
@@ -269,6 +273,19 @@ function App(): JSX.Element {
       <Sidebar setActive={setActiveSection} role={currentUser.role} />
       <div className="main-content" style={{ flex: 1, padding: "20px", background: "#f9fafb" }}>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+          <button
+            onClick={() => setActiveSection("debug")}
+            style={{
+              backgroundColor: "#2563eb",
+              color: "#fff",
+              padding: "8px 12px",
+              border: "none",
+              borderRadius: "6px",
+              cursor: "pointer",
+            }}
+          >
+            Debug View
+          </button>
           <button
             onClick={() => {
               localStorage.removeItem("rememberedUser");

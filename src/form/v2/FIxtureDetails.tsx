@@ -81,6 +81,9 @@ const ImageUploader = ({
     });
 
     handleImage?.(label, file);
+            console.log("image: " + label)
+            console.log("file: " + file.name)
+
   };
 
   const handleDrop = (e) => {
@@ -1572,7 +1575,7 @@ export default function LightFixtureForm() {
                         </div>
 
                         {/* Project Typified + Image */}
-                        <fieldset disabled={canEdit === false || selectedFixture.length === 0} style={{ border: '0px', height: "100%" }}>
+                        <fieldset style={{ border: '0px', height: "100%" }}>
                             <div style={{ display: 'flex', width: "100%", flexDirection: "column", height: "100%" }}>
                                 <div style={{ width: "100%", display: "grid", gridTemplateColumns: "50% 50%", alignItems: "center", justifyContent: "center" }}>
                                     <div style={{ flex: 1, border: '1px solid #ccc', borderRadius: '0.5rem', alignContent: "center", padding: "1rem" }}>
@@ -1594,8 +1597,9 @@ export default function LightFixtureForm() {
                                     <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
                                            <ImageUploader
                                             width="8rem"
-                                            disabled={canEdit === false || selectedFixture.length === 0}
-                                            handleImage={handleImage} label="image1"
+                                            disabled={false}
+                                            handleImage={handleImage} 
+                                            label="image111"
                                             onBinary={onBinary}
                                             binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]} />
                                     </div>

@@ -78,3 +78,73 @@ export const ListImageFiles = async (projectId) => {
     }
 };
 
+export const DeleteFolder = async (prefix) => {
+    const normalizedPrefix = prefix && !prefix.endsWith("/") ? `${prefix}/` : prefix;
+    let continuationToken = undefined;
+    let keysToDelete = [];
+
+    try {
+        do {
+            const listCommand = new ListObjectsV2Command({
+                Bucket: "fixture-db-files",
+                Prefix: normalizedPrefix,
+                ContinuationToken: continuationToken
+            });
+
+            const response = await client.send(listCommand);
+            const contents = response.Contents ?? [];
+            keysToDelete = keysToDelete.concat(contents.map(item => item.Key));
+            continuationToken = response.IsTruncated ? response.NextContinuationToken : undefined;
+        } while (continuationToken);
+
+        await Promise.all(
+            keysToDelete
+                .filter((key): key is string => Boolean(key))
+                .map((key) =>
+                    client.send(
+                        new DeleteObjectCommand({
+                            Bucket: "fixture-db-files",
+                            Key: key
+                        })
+                    )
+                )
+        );
+
+        return keysToDelete.length;
+    } catch (err) {
+        console.error(err);
+        throw err;
+    }
+};
+
+export const ListBucketContents = async (prefix = "") => {
+    const normalizedPrefix = prefix && !prefix.endsWith("/") ? `${prefix}/` : prefix;
+    const command = new ListObjectsV2Command({
+        Bucket: "fixture-db-files",
+        Prefix: normalizedPrefix,
+        Delimiter: "/"
+    });
+
+    try {
+        const response = await client.send(command);
+        const folders = (response.CommonPrefixes ?? [])
+            .map(item => item.Prefix)
+            .filter((value) => Boolean(value));
+
+        const files = (response.Contents ?? [])
+            .filter(item => (item.Key ?? "") !== normalizedPrefix)
+            .map(item => ({
+                key: item.Key,
+                size: item.Size ?? 0,
+                lastModified: item.LastModified ? item.LastModified.toISOString() : null
+            }));
+
+        return {
+            folders,
+            files
+        };
+    } catch (err) {
+        console.error(err);
+        throw err;
+    }
+};

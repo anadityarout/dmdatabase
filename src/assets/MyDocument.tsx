@@ -71,7 +71,7 @@ const DetailPage = (props) => {
     return (
         <View>
             <View style={{ flexDirection: "row" }}>
-                <View style={{ width: "50%", flexDirection: "column", height: "100%" }}>
+                <View style={{ width: "60%", flexDirection: "column", height: "100%" }}>
                     <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
                     <View style={{ height: height, justifyContent: "center", gap: 2 }}>
                         <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
@@ -228,14 +228,16 @@ const DetailPage = (props) => {
           default: return "-";
         }
       })();
-      return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_S3_${areaCode}`;
+      const stage = props.stage || props.getValue("stage") || "S1";
+
+return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
     })()}
   </Text>
 </View>
 
                 <View>
-                    <Text style={{ fontSize: 9, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
-                    <Image style={{ width: "36px", height: "36px" }} src={Images.dmSmall} source={Images.dmSmall} />
+                    <Text style={{ fontSize: 7, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
+                    <Image style={{ width: "26px", height: "26px" }} src={Images.dmSmall} source={Images.dmSmall} />
                 </View>
             </View>
         </View>
@@ -250,16 +252,16 @@ const ImagePage = (props) => {
     return (
         <View>
             <View style={{ flexDirection: "row" }}>
-                <View style={{ width: "50%", flexDirection: "column", height: "100%" }}>
+                <View style={{ width: "60%", flexDirection: "column", height: "100%" }}>
                     <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
                     <View style={{ height: height + 6, justifyContent: "center", gap: 2 }}>
                         <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
                             <Text style={{ ...styles.titles }}>Design Intent</Text>
-                            <Text style={{ width: "45%", marginLeft: 12, fontSize: 9, verticalAlign: "sub" }} >{props.getValue(designParamsLeftTitle[0])}</Text>
+                            <Text style={{ width: "55%", marginLeft: 12, fontSize: 9, verticalAlign: "sub" }} >{props.getValue(designParamsLeftTitle[0])}</Text>
                         </View>
                         <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
                             <Text style={{ ...styles.titles }}>For</Text>
-                            <Text style={{ width: "45%", marginLeft: 12, fontSize: 9, verticalAlign: "sub" }} >{props.getValue(designParamsLeftTitle[1])}</Text>
+                            <Text style={{ width: "55%", marginLeft: 12, fontSize: 9, verticalAlign: "sub" }} >{props.getValue(designParamsLeftTitle[1])}</Text>
                         </View>
                     </View>
                     <View style={{ width: "100%", height: 2, backgroundColor: Colors.Grey }} />
@@ -339,13 +341,16 @@ const ImagePage = (props) => {
             default: return "-";
           }
         })();
-        return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_S3_${areaCode}`;
+        const stage = props.stage || props.getValue("stage") || "S1";
+
+
+return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
       })()}
     </Text>
   </View>
   <View>
-    <Text style={{ fontSize: 9, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
-    <Image style={{ width: "36px", height: "36px" }} src={Images.dmSmall} source={Images.dmSmall} />
+    <Text style={{ fontSize: 7, textAlign: "right", marginBottom: "4px" }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
+    <Image style={{ width: "26px", height: "26px" }} src={Images.dmSmall} source={Images.dmSmall} />
   </View>
 </View>
 
@@ -377,7 +382,13 @@ export const MyDocument = (props) => {
     return (
         <PDFViewer showToolbar={true} style={styles.PDFViewer}>
   <Document>
-    <Page size="A4" orientation="landscape" style={styles.page}>
+    <Page
+  size="A4"
+  orientation="landscape"
+  style={styles.page}
+  stage={props.getValue("stage")}   // <-- ADD THIS
+>
+
       
       {/* Top Section (keep project name as before) */}
       <View style={{ display: "flex", flexDirection: "row" }}>
@@ -400,20 +411,31 @@ export const MyDocument = (props) => {
       <View style={styles.blackDivider} />
 
       <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-        <Text style={{ fontSize: 20 }}>{`Area:`}</Text>
-        <Text style={{ width: "40%", fontSize: 20, marginLeft: 12 }}>{props.getValue("areas")?.keys.join("\n")}</Text>
-        <Text style={{ width: "45%", fontSize: 16, textAlign: "center" }}>
-  {props.getValue("dwgRef")
-    ?.split(" ")
-    .map((part, index) => (
-      <Text key={index}>
-        {part}
-        {"\n"}
-      </Text>
-    ))}
-</Text>
+  <Text style={{ fontSize: 20 }}>{`Area:`}</Text>
+  <Text style={{ width: "40%", fontSize: 20, marginLeft: 12 }}>
+    {props.getValue("areas")?.keys.join("\n")}
+  </Text>
+  <Text style={{ width: "45%", fontSize: 16, textAlign: "center" }}>
+    {props.getValue("dwgRef")
+      ?.split(" ")
+      .map((part, index) => (
+        <Text key={index}>
+          {part}
+          {"\n"}
+        </Text>
+      ))}
+  </Text>
+</View>
 
-      </View>
+{/* 👉 Revision EXACTLY BELOW Area */}
+<View style={{ marginTop: 4, marginLeft: 120 }}>
+  <Text style={{ fontSize: 16 }}>
+    {props.getValue("revision")
+      ? `(Revision ${props.getValue("revision")})`
+      : "(Revision -)"}
+  </Text>
+</View>
+
 
      {/* ✅ Bottom Centered Project Code (Formatted Automatically) */}
 <View
@@ -463,7 +485,9 @@ export const MyDocument = (props) => {
             return "-";
         }
       })();
-      return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_S3_${areaCode}`;
+      const stage = props.stage || props.getValue("stage") || "S1";
+
+return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
     })()}
   </Text>
 </View>
@@ -484,30 +508,44 @@ export const MyDocument = (props) => {
         props.getValue("areas").values[area].fixtures.keys.map((reference, referenceIndex) => {
           return (
             <>
-              <Page size="A4" orientation="landscape" style={styles.page}>
+              <Page
+  size="A4"
+  orientation="landscape"
+  style={styles.page}
+  stage={props.getValue("stage")}   // <-- ADD THIS
+>
+
                 <DetailPage
                   project={props.getValue("projectName")}
-                  location={props.getValue("location")}
-                  area={area}
-                  pageNumber={(areaIndex + referenceIndex) * 2 + 1}
-                  totalPages={fixtureCount * 2}
-                  dwg={props.getValue("dwgRef")}
-                 revision={props.getValue("revision")}   // ✅ pass it here
-                  getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
-                />
+  location={props.getValue("location")}
+  area={area}
+  pageNumber={(areaIndex + referenceIndex) * 2 + 1}
+  totalPages={fixtureCount * 2}
+  dwg={props.getValue("dwgRef")}
+  revision={props.getValue("revision")}
+  stage={props.getValue("stage")}   // <-- ADD THIS
+  getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
+/>
               </Page>
 
-              <Page size="A4" orientation="landscape" style={styles.page}>
+              <Page
+  size="A4"
+  orientation="landscape"
+  style={styles.page}
+  stage={props.getValue("stage")}   // <-- ADD THIS
+>
+
                 <ImagePage
-                  project={props.getValue("projectName")}
-                  location={props.getValue("location")}
-                  pageNumber={(areaIndex + referenceIndex) * 2 + 2}
-                  totalPages={fixtureCount * 2}
-                  dwg={props.getValue("dwgRef")}
-                  area={area}
-                  revision={props.getValue("revision")}   // ✅ pass it here
-                  getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
-                />
+                   project={props.getValue("projectName")}
+  location={props.getValue("location")}
+  pageNumber={(areaIndex + referenceIndex) * 2 + 2}
+  totalPages={fixtureCount * 2}
+  dwg={props.getValue("dwgRef")}
+  area={area}
+  revision={props.getValue("revision")}
+  stage={props.getValue("stage")}   // <-- ADD THIS
+  getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
+/>
               </Page>
             </>
           );

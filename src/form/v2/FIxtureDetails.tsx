@@ -10,6 +10,42 @@ import { getValueFromStorage, setValueInStorage, StorageKeys } from "../../stora
 import { Dropdown } from "../FixtureDetails";
 import { metadata } from "../FixturePage";
 
+const DEFAULT_FIXTURE_VALUES = {
+  // Mechanical
+  "Shape": "CIRCULAR",
+  "Dimensions": "",
+  "Recessing Depth": "",
+  "Mounting": "RECESSED IN CEILING",
+  "Aiming": "Adjustable",
+  "Weight (kg)": "",
+  "Trim Color": "RAL",
+  "Reflector Color": "TBD",
+  "IP Rating": "54",
+  "IK Rating": "IK 09",
+  // Electrical
+  "System Wattage": "80W",
+  "Driver Type": "CONSTANT CURRENT",
+  "Driver Tech": "INTEGRAL DRIVER",
+  "Dimming Type": "DIMMABLE - DALI",
+  "I/O Voltage Range": "PC1 220-240V / OUTPUT VOLTAGE AS REQUIRED",
+  "Electrical Class": "III",
+  "T Ambient": "35",
+  "T Maximum": "45",
+  "Max THD": "<10%",
+  "System Power Factor": "0.9",
+  // Optical
+  "CCT": "4000K",
+  "R9": "",
+  "Optics": "NARROW BEAM (12°)",
+  "UGR": "",
+  "Min CRI": "<90",
+  "Life Expectancy": "L70B10 |50,000H",
+  "System Lumen": "7585 lm",
+  "System Lumen/Watt": "1100 lm/w",
+  "MacAdam Eclipse": "3",
+  "Special Considerations": ""
+};
+
 const FormRow = ({ label, children, alignLeft, gridTemplateColumns, alignItems }) => (
     <div style={{ display: 'grid', gridTemplateColumns: gridTemplateColumns ? gridTemplateColumns : '40% 60%', alignItems: alignItems | 'center' }}>
         <label style={{ textAlign: alignLeft ? 'left' : 'right', paddingRight: alignLeft ? '0' : '1rem', fontWeight: '500' }}>{label}</label>
@@ -322,22 +358,28 @@ export default function LightFixtureForm() {
     };
 
     const addFixture = (fixture) => {
-        formData.areas.values[selectedArea].fixtures.keys.push(fixture);
-        formData.areas.values[selectedArea].fixtures.values[fixture] = {
-            "Application": Nomenclature.MountingLabels[fixture[0]],
-            "Mounting": Nomenclature.MountingLabels[fixture[1]],
-            "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
-            "Area": selectedArea,
-            "Reference": fixture
-        };
+    formData.areas.values[selectedArea].fixtures.keys.push(fixture);
 
-        projects.current[selectedProject].metadata = JSON.stringify(formData);
-        setFormData(prev => ({ ...prev, ...formData }));
+    const baseFixture = {
+        "Application": Nomenclature.MountingLabels[fixture[0]],
+        "Mounting": Nomenclature.MountingLabels[fixture[1]],
+        "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
+        "Area": selectedArea,
+        "Reference": fixture,
 
-        setSelectedFixture(fixture);
-        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-        context.setCurrentState(projects.current[selectedProject]);
+        // ⭐ Inject your screenshot default values
+        ...DEFAULT_FIXTURE_VALUES
     };
+
+    formData.areas.values[selectedArea].fixtures.values[fixture] = baseFixture;
+
+    // Update storage + UI
+    projects.current[selectedProject].metadata = JSON.stringify(formData);
+    setFormData(prev => ({ ...prev, ...formData }));
+    setSelectedFixture(fixture);
+    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+    context.setCurrentState(projects.current[selectedProject]);
+};
 
     const deleteFixture = (fixture) => {
         formData.areas.values[selectedArea].fixtures.keys = formData.areas.values[selectedArea].fixtures.keys.filter(item => item !== fixture);
@@ -470,7 +512,20 @@ export default function LightFixtureForm() {
     alignItems="end"
     delete={canSave && deleteProject}
     setValue={addProject}
-    onSelect={setSelectedProject}
+    onSelect={(name) => {
+    const match = Object.entries(projects.current).find(([id, project]) => {
+        const meta = JSON.parse(project.metadata);
+        return meta.projectName === name;
+    });
+
+    if (!match) return;
+
+    const [projectId, project] = match;
+
+    setSelectedProject(projectId);
+    onProjectSelected(projectId, JSON.parse(project.metadata));
+}}
+
     data={formData.projectName} // Show display name instead of ID
     showAdd={getValueFromStorage(StorageKeys.busy) !== "true"}
     values={projectNames.map(id => projects.current[id]?.metadata ? JSON.parse(projects.current[id].metadata).projectName : id)}
@@ -493,21 +548,58 @@ export default function LightFixtureForm() {
     }} />
                     </FormRow>
                     <FormRow label="Date"><input disabled={canEdit === false} type="date" value={formData.projectDate} onChange={(e) => handleProjectChange('projectDate', e.target.value)} style={{ width: '100%' }} /></FormRow>
-                    <FormRow label="Revision">
+                     <FormRow label="Revision">
   <select
     disabled={canEdit === false}
-    value={formData.revision}
-    onChange={(e) => handleProjectChange('revision', e.target.value)}
-    style={{ width: '100%' }}
+    value={formData.revision || ""}
+    onChange={(e) => handleProjectChange("revision", e.target.value)}
+    style={{ width: "100%" }}
   >
     <option value="">Select Revision</option>
+
+    {/* Default revision options */}
     <option value="0">0</option>
     <option value="A">A</option>
     <option value="B">B</option>
     <option value="C">C</option>
     <option value="D">D</option>
+
+    {/* 🔥 Add custom revision if user typed it */}
+    {formData.revision &&
+      formData.revision !== "0" &&
+      formData.revision !== "A" &&
+      formData.revision !== "B" &&
+      formData.revision !== "C" &&
+      formData.revision !== "D" &&
+      formData.revision !== "Custom" && (
+        <option value={formData.revision}>{formData.revision}</option>
+      )}
+
+    <option value="Custom">Custom</option>
   </select>
 </FormRow>
+
+{formData.revision === "Custom" && (
+  <FormRow label="Custom Revision">
+    <input
+      type="text"
+      placeholder="Enter custom revision"
+      defaultValue=""
+      onBlur={(e) => {
+        const v = e.target.value.trim();
+        if (v) {
+          handleProjectChange("revision", v);
+        } else {
+          handleProjectChange("revision", "");
+        }
+      }}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      style={{ width: "100%" }}
+    />
+  </FormRow>
+)}
+
+
 
                     <FormRow label="Location"><input disabled={canEdit === false} type="text" value={formData.location} onChange={(e) => handleProjectChange('location', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="DWG Ref"><input disabled={canEdit === false} type="text" value={formData.dwgRef} onChange={(e) => handleProjectChange('dwgRef', e.target.value)} style={{ width: '100%' }} /></FormRow>
@@ -526,6 +618,53 @@ export default function LightFixtureForm() {
                             }} />
                     </FormRow>
                      <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                                          <FormRow label="Stage">
+  <select
+    disabled={canEdit === false}
+    value={formData.stage || ""}
+    onChange={(e) => handleProjectChange("stage", e.target.value)}
+    style={{ width: "100%" }}
+  >
+    <option value="">Select Stage</option>
+    <option value="S1">S1</option>
+    <option value="S2">S2</option>
+    <option value="S3">S3</option>
+    <option value="S4">S4</option>
+
+    {/* 👇 Add custom stage option if user already entered it */}
+    {formData.stage &&
+      formData.stage !== "S1" &&
+      formData.stage !== "S2" &&
+      formData.stage !== "S3" &&
+      formData.stage !== "S4" &&
+      formData.stage !== "Custom" && (
+        <option value={formData.stage}>{formData.stage}</option>
+      )}
+
+    <option value="Custom">Custom</option>
+  </select>
+</FormRow>
+
+{formData.stage === "Custom" && (
+  <FormRow label="Custom Stage">
+    <input
+      type="text"
+      placeholder="Enter custom stage"
+      defaultValue=""
+      onBlur={(e) => {
+        const v = e.target.value.trim();
+        if (v) {
+          handleProjectChange("stage", v);
+        } else {
+          handleProjectChange("stage", "");
+        }
+      }}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      style={{ width: "100%" }}
+    />
+  </FormRow>
+)}
+
                 </div>
 
                 <div style={{ backgroundColor: '#FFE0B2', display: 'grid', gridTemplateColumns: '50% 50%' }}>

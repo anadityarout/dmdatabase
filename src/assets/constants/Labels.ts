@@ -7,7 +7,8 @@ export const pdfDesignParamsLeft = {
         "Mounting | Aiming",
         "Weight (kg)",
         "Trim Color | Reflector Color",
-        "IP Rating | IK Rating"
+         "IP Rating",
+        "IK Rating"
     ],
     "Electrical": [
         "System Wattage",

@@ -28,7 +28,7 @@ const LoginSignup: React.FC<LoginSignupProps> = ({ onLogin }) => {
   const [role, setRole] = useState(Role.EMPLOYEE);
 
   const handleLogin = () => {
-    LoginUser(userId, password)
+    LoginUser(userId, password, false)
       .then(result => {
         localStorage.setItem(StorageKeys.user, JSON.stringify(result));
         onLogin(result);

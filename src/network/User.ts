@@ -25,7 +25,7 @@ export const UpdateUserRole = async (userId: string, role: Role) => {
     }
 }
 
-export const LoginUser = async (userId: string, password: string) => {
+export const LoginUser = async (userId: string, password: string, newUser: boolean) => {
     const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/users/login`, {
         method: 'POST',
         mode: 'cors',
@@ -36,7 +36,7 @@ export const LoginUser = async (userId: string, password: string) => {
         body: JSON.stringify({
             userId: userId,
             password: password,
-            newUser: false
+            newUser: newUser
         })
     });
 

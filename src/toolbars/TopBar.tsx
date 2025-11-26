@@ -6,6 +6,7 @@ import { Colors } from "../assets/constants/Colors";
 import { Container } from '../assets/Container';
 import { StyleSheet } from '@react-pdf/renderer';
 import { Context } from '../Context';
+import { APP_VERSION } from '../version';
 
 const style = StyleSheet.create({
     parent: {
@@ -33,6 +34,10 @@ const style = StyleSheet.create({
 export const TopBarView = (props) => {
     const context = useContext(Context)
     const toolbarRef = React.useRef();
+    const isLoggedIn = props?.isLoggedIn ?? (
+        getValueFromStorage(StorageKeys.token, null) !== null &&
+        getValueFromStorage(StorageKeys.userId, null) !== null
+    );
 
     React.useEffect(() => {
         props.setHeight(toolbarRef.current?.clientHeight ?? 0);
@@ -49,26 +54,31 @@ export const TopBarView = (props) => {
 
     return (
         <Container ref={toolbarRef} style={style.parent}>
-            <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
+            <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Test page")
             }}>Test page</button>
 
-             <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
+             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("software")
             }}>software</button>
-            <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => {
+            <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Preview")
             }}>Preview PDF</button>
             <button
                 hidden
-                style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true", width: "4rem" }}
+                style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden", width: "4rem" }}
                 onClick={() => { context.setEditing(true); }}
             >
                 {context.editing === false ? "Edit" : "Save"}
             </button>
-            <button style={{ padding: 4, fontSize: 16, visibility: localStorage.getItem("isLoggedIn") === "true" }} onClick={() => { logout(); }}>
-                {"Logout" + " v3"}
-            </button>
+            <div style={{ display: isLoggedIn ? "flex" : "none", alignItems: "center", gap: 8 }}>
+                <button style={{ padding: 4, fontSize: 16 }} onClick={() => { logout(); }}>
+                    Logout
+                </button>
+                <span style={{ padding: "4px 8px", fontSize: 12, backgroundColor: Colors.Bubble, color: Colors.White, borderRadius: 8 }}>
+                    {APP_VERSION}
+                </span>
+            </div>
 
         </Container>
     );

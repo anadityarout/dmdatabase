@@ -35,7 +35,9 @@ function App() {
 
   return (
     <Container onMouseMove={onMouseMove} direction="column" className="App" ref={containerRef} style={{ backgroundColor: Colors.Home, height: "100%", display: "flex", flexDirection: "column" }}>
-      <div style={{ marginTop: 16, marginBottom: 8, marginLeft: 16, marginRight: 16 }}><TopBarView setIsLoggedIn={setIsLoggedIn} setHeight={setHeight} /></div>
+      <div style={{ marginTop: 16, marginBottom: 8, marginLeft: 16, marginRight: 16 }}>
+        <TopBarView isLoggedIn={isLoggedIn} setIsLoggedIn={setIsLoggedIn} setHeight={setHeight} />
+      </div>
       <div style={{ height: "100%", display: "flex", flexDirection: "row", margin: 16 }}>
         {/* <div style={{ width: "10%" }}><LeftBarView setIsLoggedIn={setIsLoggedIn} setView={setView} view={view} /></div> */}
         <div style={{ height: '100%', width: "100%" }}>

@@ -9,6 +9,7 @@ import { DeleteItem, GetAllProjects, StartEditingItem } from "../../network/AwsD
 import { getValueFromStorage, setValueInStorage, StorageKeys } from "../../storage/StorageUtils";
 import { Dropdown } from "../FixtureDetails";
 import { metadata } from "../FixturePage";
+import { S3BaseUrl, UploadFiles } from "../../network/AwsUploader";
 
 const DEFAULT_FIXTURE_VALUES = {
   // Mechanical
@@ -53,7 +54,6 @@ const FormRow = ({ label, children, alignLeft, gridTemplateColumns, alignItems }
     </div>
 );
 
-// 🔧 Optimized: compresses before saving
 export const getImageFileAsBinary = (file, callback) => {
   const reader = new FileReader();
   reader.onload = () => {
@@ -64,15 +64,14 @@ export const getImageFileAsBinary = (file, callback) => {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
 
-      // limit width/height to reduce size
       const MAX_SIZE = 1000;
       let { width, height } = img;
 
       if (width > height && width > MAX_SIZE) {
-        height *= MAX_SIZE / width;
+        height = Math.round(height * (MAX_SIZE / width));
         width = MAX_SIZE;
       } else if (height > MAX_SIZE) {
-        width *= MAX_SIZE / height;
+        width = Math.round(width * (MAX_SIZE / height));
         height = MAX_SIZE;
       }
 
@@ -80,23 +79,31 @@ export const getImageFileAsBinary = (file, callback) => {
       canvas.height = height;
       ctx.drawImage(img, 0, 0, width, height);
 
-      // compress to JPEG at 80% quality
-      const compressedData = canvas.toDataURL("image/jpeg", 0.8);
+      const compressedBase64 = canvas.toDataURL("image/jpeg", 0.8);
 
-      // return same format as before
-      callback({
-        file,
-        name: file.name,
-        data: compressedData,
-        state: 0,
-      });
+      fetch(compressedBase64)
+        .then(res => res.blob())
+        .then(blob => {
+          const compressedFile = new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), {
+            type: "image/jpeg",
+          });
+
+          callback({
+            file: compressedFile,
+            data: compressedBase64,
+            name: compressedFile.name,
+            state: 0,
+          });
+        });
     };
   };
+
   reader.readAsDataURL(file);
 };
 
+
 // 🔧 ImageUploader stays mostly same, just cleaner
-const ImageUploader = ({
+const ImageUploader  = ({
   label,
   handleImage,
   width,
@@ -104,6 +111,8 @@ const ImageUploader = ({
   onBinary,
   binaryData,
   disabled,
+  projectName,
+  url,
 }) => {
   const [image, setImage] = React.useState(null);
   const [isFocused, setIsFocused] = React.useState(false);
@@ -111,12 +120,21 @@ const ImageUploader = ({
   const handleFile = (file) => {
     if (disabled || !file?.type?.startsWith("image/")) return;
 
-    getImageFileAsBinary(file, ({ data }) => {
-      setImage(data);
-      onBinary?.(label, data);
-    });
+   getImageFileAsBinary(file, async ({ data, file: compressedFile }) => {
+    setImage(data);
 
-    handleImage?.(label, file);
+    const folder = projectName || "UnknownProject";  
+    const uploadKey = `${folder}/${label}.jpg`;
+
+    console.log("Uploading to S3:", uploadKey);
+ const url =    await UploadFiles(uploadKey, compressedFile);
+
+    
+    onBinary?.(label, data);
+    handleImage?.(label, compressedFile, url);
+});
+
+
             console.log("image: " + label)
             console.log("file: " + file.name)
 
@@ -165,9 +183,9 @@ const ImageUploader = ({
         outline: "none",
       }}
     >
-      {(binaryData ?? image) ? (
+      {(binaryData ?? image ?? url) ? (
         <img
-          src={binaryData ?? image}
+          src={binaryData ?? image ?? S3BaseUrl + url}
           alt="uploaded"
           style={{ maxWidth: "100%", maxHeight: "100%" }}
         />
@@ -391,8 +409,8 @@ export default function LightFixtureForm() {
         context.setCurrentState(projects.current[selectedProject]);
     };
 
-    const handleImage = (key, imageFile) => {
-        //formData.areas.values[selectedArea].fixtures.values[selectedFixture][key] = image;
+    const handleImage = (key, imageFile, url) => {
+        formData.areas.values[selectedArea].fixtures.values[selectedFixture][key] = url;
     };
 
     const onBinary = (key, image) => {
@@ -1735,38 +1753,58 @@ export default function LightFixtureForm() {
                                     </div>
                                     <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
                                            <ImageUploader
-                                            width="8rem"
-                                            disabled={false}
-                                            handleImage={handleImage} 
-                                            label="image111"
-                                            onBinary={onBinary}
-                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]} />
+    width="8rem"
+    disabled={false}
+    handleImage={handleImage}
+    label="image1"
+    onBinary={onBinary}
+    binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]}
+    projectName={formData.projectName}
+    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image1"]}
+/>
+
                                     </div>
                                 </div>
                                 <div style={{ display: "flex", width :"100%", alignItems: "center", margin: "1rem",  }}>
                                     <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center" }}>
-                                        <ImageUploader
-                                            width="8rem"
-                                            disabled={canEdit === false || selectedFixture.length === 0}
-                                            handleImage={handleImage} label="image2"
-                                            onBinary={onBinary}
-                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]} />
+<ImageUploader
+    width="8rem"
+    disabled={false}
+    handleImage={handleImage}
+    label="image2"
+    onBinary={onBinary}
+    binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]}
+    projectName={formData.projectName}
+    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image2"]}
+
+/>
+
                                     </div>
                                     <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center"}}>
-                                        <ImageUploader
-                                            width="8rem"
-                                            disabled={canEdit === false || selectedFixture.length === 0}
-                                            handleImage={handleImage} label="image3"
-                                            onBinary={onBinary}
-                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]} />
+<ImageUploader
+    width="8rem"
+    disabled={false}
+    handleImage={handleImage}
+    label="image3"
+    onBinary={onBinary}
+    binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]}
+    projectName={formData.projectName}
+    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image3"]}
+/>
+
                                     </div>
                                      <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center"}}>
                                         <ImageUploader
-                                            width="8rem"
-                                            disabled={canEdit === false || selectedFixture.length === 0}
-                                            handleImage={handleImage} label="image4"
-                                            onBinary={onBinary}
-                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]} />
+    width="8rem"
+    disabled={false}
+    handleImage={handleImage}
+    label="image4"
+    onBinary={onBinary}
+    binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]}
+    projectName={formData.projectName}
+    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image4"]}
+/>
+
                                     </div>
                                 </div>
                                 <div style={{ height: "2px", backgroundColor: "black", width: "100%" }} />
@@ -1775,12 +1813,17 @@ export default function LightFixtureForm() {
                                         <text><strong>APPLICATION IMAGE</strong></text>
                                         <div style={{ flex: 1, height: "100%", alignContent: "center" }}>
                                             <ImageUploader
-                                                width="8rem"
-                                                height="6rem"
-                                                disabled={canEdit === false || selectedFixture.length === 0}
-                                                handleImage={handleImage} label="image5"
-                                                onBinary={onBinary}
-                                                binaryData={images[selectedArea]?.[selectedFixture]?.["image5"]} />
+    width="8rem"
+    height="6rem"
+    disabled={false}
+    handleImage={handleImage}
+    label="image5"
+    onBinary={onBinary}
+    binaryData={images[selectedArea]?.[selectedFixture]?.["image5"]}
+    projectName={formData.projectName}
+     url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image5"]}
+/>
+
                                         </div>
                                     </div>
                                     <div style={{ height: "100", width: "2px" }} />
@@ -1788,12 +1831,17 @@ export default function LightFixtureForm() {
                                         <text><strong>MANUFACTURER MOUNTING INSTRUCTIONS</strong></text>
                                         <div style={{ display: "grid", gridTemplateColumns: "50% 50%", gridTemplateRows: "50% 50%", alignItems: "center", margin: "1rem", height: "100%", gap: "1rem" }}>
                                             <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
-                                                <ImageUploader
-                                                    width="8rem"
-                                                    disabled={canEdit === false || selectedFixture.length === 0}
-                                                    handleImage={handleImage} label="image6"
-                                                    onBinary={onBinary}
-                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image6"]} />
+                                               <ImageUploader
+    width="8rem"
+    disabled={false}
+    handleImage={handleImage}
+    label="image6"
+    onBinary={onBinary}
+    binaryData={images[selectedArea]?.[selectedFixture]?.["image6"]}
+    projectName={formData.projectName}
+     url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image6"]}
+/>
+
                                             </div>
                                            
                                             

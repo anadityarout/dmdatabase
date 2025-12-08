@@ -412,6 +412,15 @@ export default function LightFixtureForm() {
     const handleImage = (key, imageFile, url) => {
         formData.areas.values[selectedArea].fixtures.values[selectedFixture][key] = url;
     };
+    const handleImageDescription = (key, text) => {
+  formData.areas.values[selectedArea].fixtures.values[selectedFixture][`${key}-desc`] = text;
+
+  projects.current[selectedProject].metadata = JSON.stringify(formData);
+  setFormData(prev => ({ ...prev, ...formData }));
+  context.setCurrentState(projects.current[selectedProject]);
+  setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+  setKey(k => k + 1);
+};
 
     const onBinary = (key, image) => {
         const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
@@ -433,7 +442,7 @@ export default function LightFixtureForm() {
     const addProject = (project) => {
         const projectDetails = {
             projectName: project,
-            projectDate: "",
+             projectDate: new Date().toISOString().split("T")[0],  // ⭐ default date added
             location: "",
             dwgRef: "",
             areas: {
@@ -1857,6 +1866,3 @@ export default function LightFixtureForm() {
         </fieldset>
     );
 }
-
-
-

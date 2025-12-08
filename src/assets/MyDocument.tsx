@@ -243,7 +243,7 @@ return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${area
         </View>
     )
 }
-const ImagePage = (props) => {
+ const ImagePage = (props) => {
     const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
     const getImage = (imageId) => {
         return images[props.area]?.[props.getValue("Reference")]?.[imageId] ?? Icons.test;
@@ -310,7 +310,7 @@ const ImagePage = (props) => {
                     </View>
                 </View>
             </View>
-          <View style={{ marginTop: 16, padding: 0, flexDirection: "row", display: "flex", width: "100%" }}>
+          <View style={{ marginTop: 220, padding: 0, flexDirection: "row", display: "flex", width: "100%" }}>
   <View style={{ flex: 1, justifyContent: "flex-end", marginRight: "2px" }}>
     <Text style={{ fontSize: 9, textAlign: "right" }}>
       {(() => {

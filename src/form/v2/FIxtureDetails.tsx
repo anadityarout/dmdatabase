@@ -202,7 +202,6 @@ const ImageUploader  = ({
   );
 };
 
-
 const createProject = (metadata) => {
     if (metadata != null) {
         return JSON.parse(metadata);
@@ -308,14 +307,34 @@ export default function LightFixtureForm() {
         setKey(key + 1)
     }
 
-    const handleFieldChange = (field, value) => {
-        formData.areas.values[selectedArea].fixtures.values[selectedFixture][field] = value;
-        projects.current[selectedProject].metadata = JSON.stringify(formData);
-        setFormData(prev => ({ ...prev, ...formData }));
-        context.setCurrentState(projects.current[selectedProject]);
-        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-        setKey(key + 1);
-    };
+const handleFieldChange = (field, value) => {
+    const fixture =
+        formData.areas.values[selectedArea].fixtures.values[selectedFixture];
+
+    // Update the field normally
+    fixture[field] = value;
+
+    // ⭐ AUTO CALCULATE SYSTEM LUMEN/WATT
+    if (field === "System Wattage" || field === "System Lumen") {
+        
+        // Remove all non-numeric characters (W, lm, spaces, text)
+        const watt = parseFloat((fixture["System Wattage"] || "").replace(/[^0-9.]/g, ""));
+        const lumen = parseFloat((fixture["System Lumen"] || "").replace(/[^0-9.]/g, ""));
+
+        if (!isNaN(watt) && watt > 0 && !isNaN(lumen) && lumen > 0) {
+            fixture["System Lumen/Watt"] = (lumen / watt).toFixed(2);
+        } else {
+            fixture["System Lumen/Watt"] = "";
+        }
+    }
+
+    // Save and refresh UI
+    projects.current[selectedProject].metadata = JSON.stringify(formData);
+    setFormData(prev => ({ ...prev, ...formData }));
+    context.setCurrentState(projects.current[selectedProject]);
+    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+    setKey(k => k + 1);
+};
 
     const handleProjectChange = (field, value) => {
     if (field === 'projectName') {
@@ -345,6 +364,33 @@ export default function LightFixtureForm() {
     setFormData(prev => ({ ...prev, ...formData }));
     setKey(key + 1);
 };
+const renameArea = (oldName, newName) => {
+    if (!newName || newName.trim() === "" || oldName === newName) return;
+
+    newName = newName.trim();
+
+    // 1. Update area key in keys[]
+    const index = formData.areas.keys.indexOf(oldName);
+    if (index !== -1) formData.areas.keys[index] = newName;
+
+    // 2. Move fixtures to new area key
+    formData.areas.values[newName] = formData.areas.values[oldName];
+    delete formData.areas.values[oldName];
+
+    // 3. Update fixture "Area" field also
+    formData.areas.values[newName].fixtures.keys.forEach(fx => {
+        formData.areas.values[newName].fixtures.values[fx]["Area"] = newName;
+    });
+
+    // 4. Save + Refresh UI
+    projects.current[selectedProject].metadata = JSON.stringify(formData);
+    setFormData({ ...formData });
+    setSelectedArea(newName);
+    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+    context.setCurrentState(projects.current[selectedProject]);
+    setKey(k => k + 1);
+};
+
 
     const addArea = (areaName) => {
         formData.areas.keys.push(areaName);
@@ -412,16 +458,6 @@ export default function LightFixtureForm() {
     const handleImage = (key, imageFile, url) => {
         formData.areas.values[selectedArea].fixtures.values[selectedFixture][key] = url;
     };
-    const handleImageDescription = (key, text) => {
-  formData.areas.values[selectedArea].fixtures.values[selectedFixture][`${key}-desc`] = text;
-
-  projects.current[selectedProject].metadata = JSON.stringify(formData);
-  setFormData(prev => ({ ...prev, ...formData }));
-  context.setCurrentState(projects.current[selectedProject]);
-  setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-  setKey(k => k + 1);
-};
-
     const onBinary = (key, image) => {
         const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
         const areaImages = images[selectedArea] ?? {};
@@ -439,32 +475,43 @@ export default function LightFixtureForm() {
         console.log("new: " + (JSON.stringify(images).length / (1024 * 1024)));
     };
 
-    const addProject = (project) => {
-        const projectDetails = {
-            projectName: project,
-             projectDate: new Date().toISOString().split("T")[0],  // ⭐ default date added
-            location: "",
-            dwgRef: "",
-            areas: {
-                keys: [],
-                values: {}
-            }
+    const addProject = (projectName) => {
+    console.log("🟢 addProject called with:", projectName);
+    
+    // Simple project data - don't make it complex
+    const projectDetails = {
+        projectName: projectName,
+        projectDate: new Date().toISOString().split("T")[0],
+        location: "",
+        dwgRef: "",
+        areas: {
+            keys: [],
+            values: {}
         }
+    };
+    
+    console.log("📝 Project details:", projectDetails);
 
-        StartEditingItem(project, projectDetails, 0, "create")
-            .then(item => {
-                item["currentUser"] = getValueFromStorage(StorageKeys.userId);
-                projects.current[item.id] = item;
+    StartEditingItem(projectName, projectDetails, 0, "create")
+        .then(item => {
+            console.log("🎉 Project created:", item);
+            
+            item.currentUser = getValueFromStorage(StorageKeys.userId);
+            projects.current[item.id] = item;
 
-                setProjectNames(prev => [...prev, item.id]);
-                onProjectSelected(item.id, JSON.parse(item.metadata));
-                setValueInStorage(StorageKeys.project, item.metadata);
-                context.setEditing(true);
-                setValueInStorage(StorageKeys.busy, true);
-                setKey(key + 1);
-                context.setCurrentState(projects.current[project]);
-            });
-    }
+            setProjectNames(prev => [...prev, item.id]);
+            onProjectSelected(item.id, projectDetails);
+            setValueInStorage(StorageKeys.project, JSON.stringify(projectDetails));
+            context.setEditing(true);
+            setValueInStorage(StorageKeys.busy, "true");
+            context.setCurrentState(projects.current[projectName]);
+            setKey(key + 1);
+        })
+        .catch(error => {
+            console.error("🔥 Error creating project:", error);
+            alert("Error: " + error.message);
+        });
+}
 
     const deleteProject = (projectName) => {
         DeleteItem(projectName).then(item => {
@@ -631,19 +678,43 @@ export default function LightFixtureForm() {
                     <FormRow label="Location"><input disabled={canEdit === false} type="text" value={formData.location} onChange={(e) => handleProjectChange('location', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="DWG Ref"><input disabled={canEdit === false} type="text" value={formData.dwgRef} onChange={(e) => handleProjectChange('dwgRef', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="Area">
-                        <Dropdown
-                            isDisabled={canEdit === false}
-                            delete={canEdit && deleteArea}
-                            setValue={canEdit && addArea}
-                            onSelect={setSelectedArea}
-                            data={selectedArea}
-                            showAdd={true}
-                            values={formData.areas?.keys ?? []}
-                            handleChange={(e) => {
-                                setSelectedArea(e.target.value)
-                                setSelectedFixture(formData.areas.values[e.target.value]?.fixtures.keys[0])
-                            }} />
-                    </FormRow>
+   <div style={{ display: "flex", gap: "6px", width: "100%" }}>
+    {/* Dropdown for selecting area */}
+    <Dropdown
+      isDisabled={canEdit === false}
+      delete={canEdit && deleteArea}
+      setValue={(name) => addArea(name)}
+      onSelect={(name) => {
+        setSelectedArea(name);
+        setSelectedFixture(
+          formData.areas.values[name]?.fixtures.keys[0] ?? ""
+        );
+      }}
+      data={selectedArea}
+      showAdd={true}
+      values={formData.areas?.keys ?? []}
+    />
+
+    {/* ✏️ Rename Button */}
+    <button
+      style={{
+        padding: "4px 6px",
+        cursor: "pointer",
+        border: "1px solid #aaa",
+        borderRadius: "4px",
+      }}
+      onClick={() => {
+        const newName = prompt("Enter new Area name:", selectedArea);
+        if (newName && newName.trim() !== "" && newName !== selectedArea) {
+          renameArea(selectedArea, newName.trim());
+        }
+      }}
+    >
+      ✏️
+    </button>
+
+  </div>
+</FormRow>
                      <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow>
                                           <FormRow label="Stage">
   <select
@@ -1761,7 +1832,7 @@ export default function LightFixtureForm() {
 
                                     </div>
                                     <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
-                                           <ImageUploader
+                                            <ImageUploader
     width="8rem"
     disabled={false}
     handleImage={handleImage}

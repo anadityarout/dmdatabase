@@ -22,30 +22,64 @@ export const GetAllProjects = async (cacheOverride) => {
 }
 
 export const StartEditingItem = async (id, metadata, version, action) => {
-    metadata.images = {}
-    const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/fixtures`, {
-        method: 'POST',
-        mode: 'cors',
-        headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            id: id,
-            currentAction: action,
-            currentUser: getValueFromStorage(StorageKeys.userId),
-            loginToken: getValueFromStorage(StorageKeys.token),
-            metadata: JSON.stringify(metadata),
-            version: version
-        })
-    });
+    console.log("🚨 DEBUG: Creating new project", id);
+    
+    // Fix 1: Don't modify the original object
+    const metadataToSend = {
+        ...metadata
+    };
+    
+    // Fix 2: Make sure images exists
+    if (!metadataToSend.images) {
+        metadataToSend.images = {};
+    }
+    
+    // Fix 3: Create the exact payload the API expects
+    const payload = {
+        id: id,
+        currentAction: action,
+        currentUser: getValueFromStorage(StorageKeys.userId) || "temp-user",
+        loginToken: getValueFromStorage(StorageKeys.token) || "temp-token",
+        metadata: JSON.stringify(metadataToSend),
+        version: version
+    };
+    
+    console.log("📦 Sending this to API:", payload);
+    
+    try {
+        const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/fixtures`, {
+            method: 'POST',
+            mode: 'cors',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
 
-    const responseJson = await response.json();
+        console.log("📡 API Response status:", response.status);
+        
+        const responseText = await response.text();
+        console.log("📡 API Response text:", responseText);
+        
+        let responseJson;
+        try {
+            responseJson = JSON.parse(responseText);
+        } catch (e) {
+            console.error("❌ API returned invalid JSON:", responseText);
+            throw new Error("Server returned invalid data");
+        }
 
-    if (responseJson.version) {
-        return responseJson;
-    } else {
-        throw new Error("Failed to update")
+        if (responseJson.version !== undefined) {
+            console.log("✅ Project created successfully!");
+            return responseJson;
+        } else {
+            console.error("❌ API Error:", responseJson);
+            throw new Error(responseJson.message || "Failed to create project");
+        }
+    } catch (error) {
+        console.error("💥 Network error:", error);
+        throw new Error("Cannot connect to server. Check internet connection.");
     }
 }
 

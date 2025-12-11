@@ -59,8 +59,8 @@ export const Nomenclature = {
     },
   },
   AimingLabels: [
-    'Fixed ',
-    'Adjustable',
+    'FIXED',
+    'ADJUSTABLE',
    
   ],
   Shape: {

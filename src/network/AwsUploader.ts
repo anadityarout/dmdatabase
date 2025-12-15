@@ -1,5 +1,5 @@
 ﻿// @ts-nocheck
-import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { fromCognitoIdentityPool } from "@aws-sdk/credential-providers";
 import { getValueFromStorage, setValueInStorage, StorageKeys } from "../storage/StorageUtils";
 
@@ -23,18 +23,12 @@ export const UploadFiles = async (name, file) => {
     const command = new PutObjectCommand({
         Bucket: "fixture-db-files",
         Key: name,
-        Body: file,
+        Body: await file.arrayBuffer(),
         ACL: "public-read"
     });
 
-    try {
-        await client.send(command);
-
-        return name;
-    } catch (err) {
-        console.error(err);
-        throw err;
-    }
+    await client.send(command);
+    return name;
 };
 
 export const DeleteFile = async (name) => {

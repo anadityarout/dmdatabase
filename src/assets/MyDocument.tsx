@@ -1,5 +1,5 @@
 ﻿// @ts-nocheck
-import React, {useEffect} from 'react';
+import React from 'react';
 import {Document, Page, Text, View, StyleSheet, Image, PDFViewer, Font} from '@react-pdf/renderer';
 import {Icons} from './constants/Icons';
 import {Colors} from './constants/Colors';
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
         height: 2,
         width: "100%",
         backgroundColor: Colors.Orange,
-        marginBottom: 128
+        marginBottom: 100
     },
     blackDivider: {
         marginBottom: 2,
@@ -75,12 +75,31 @@ const DetailPage = (props) => {
         return images[props.area]?.[props.getValue("Reference")]?.[imageId] ?? Icons.test;
     };
 
+    // Get imageLayout from fixture data
+    const imageLayout = props.getValue("imageLayout") || "A";
+
     return (
         <View>
+            {/* Debug indicator showing which layout is being used */}
+            <View style={{ 
+                position: 'absolute', 
+                top: 5, 
+                right: 5, 
+                backgroundColor: 'white', 
+                padding: 3, 
+                border: '1px solid #999',
+                zIndex: 1000 
+            }}>
+                <Text style={{ fontSize: 8, fontWeight: 'bold', color: 'blue' }}>
+                    Layout: {imageLayout}
+                </Text>
+            </View>
+            
             <View style={{flexDirection: "row"}}>
+                {/* Left Panel - Design Parameters */}
                 <View style={{width: "60%", flexDirection: "column", height: "100%"}}>
                     <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
-                    <View style={{height: height, justifyContent: "center", gap: 2}}>
+                    <View style={{height: height, justifyContent: "center", gap: 15}}>
                         <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
                             <Text style={styles.titles}>{"Design Intent"}</Text>
                             <Text style={{
@@ -100,15 +119,29 @@ const DetailPage = (props) => {
                             }}>{props.getValue(designParamsLeftTitle[1])}</Text>
                         </View>
                     </View>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
 
-                    <Text style={{margin: 2, fontSize: 10, width: "100%", textAlign: "center"}}>LIGHT FIXTURE DESIGN
-                        PARAMETERS</Text>
+                    {/* DOUBLE GREY DIVIDER */}
+                    <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey, marginTop: 4 }} />
+
+                    <Text
+                        style={{
+                            marginTop: 4,
+                            fontSize: 10,
+                            width: "100%",
+                            textAlign: "center",
+                            fontFamily: "Open Sans",
+                            fontWeight: 700,
+                        }}
+                    >
+                        {props.getValue("Design Parameters Title") ||
+                            "LIGHT FIXTURE DESIGN PARAMETERS"}
+                    </Text>
 
                     {Object.keys(pdfDesignParamsLeft).map(item => {
                         const title = (
                             <View key={item}>
-                                <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                                <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                                 <View style={{flexDirection: "row", justifyContent: "flex-end", marginTop: -1}}>
                                     <Text style={styles.titles}>{item}</Text>
                                     <Text style={{width: "55%", marginLeft: 12, fontWeight: "bold"}}/>
@@ -154,10 +187,10 @@ const DetailPage = (props) => {
                         })];
                     })}
                     <View>
-                        <View style={{width: "100%", height: 2, marginBottom: 2, backgroundColor: Colors.Grey}}/>
+                        <View style={{width: "100%", height: 1, marginBottom: 2, backgroundColor: Colors.Grey}}/>
                         <View style={{margin: 0, padding: 0, flexDirection: "row", justifyContent: "flex-end"}}>
                             <Text style={{...styles.titles, height: "100%"}}>
-                                {"Special Considerations/\nCustomization"}
+                                {"Spl. Considerations / Customization"}
                             </Text>
                             <Text style={{
                                 width: "55%",
@@ -165,13 +198,19 @@ const DetailPage = (props) => {
                                 marginLeft: 12,
                                 marginTop: 2,
                                 height: "100%"
-                            }}>{props.getValue("Special Considerations")}</Text>
+                            }}>{props.getValue("Spl. Considerations")}</Text>
                         </View>
                     </View>
                 </View>
-                <View style={{width: 2, height: "100%", backgroundColor: Colors.Grey, marginHorizontal: 4}}/>
+
+                {/* Vertical Divider */}
+                <View style={{width: 1, height: "100%", backgroundColor: Colors.Grey, marginHorizontal: 4}}/>
+
+                {/* Right Panel - Images and Fixture Info */}
                 <View style={{width: "55%", height: "100%", flexDirection: "column"}}>
                     <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    
+                    {/* Fixture Info */}
                     <View style={{flexDirection: "row"}}>
                         <View style={{justifyContent: "center", width: "70%", marginLeft: 8}}>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
@@ -205,77 +244,33 @@ const DetailPage = (props) => {
                             </View>
                         </View>
                     </View>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    
+                    <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey }} />
+                    <View style={{ height: 4 }} /> {/* spacer */}
+                    <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey }} />
+                    
                     <Text style={{
                         fontSize: 10,
                         width: "100%",
                         textAlign: "center",
                         margin: 2
                     }}>{props.getValue("Fixture Name") ?? "Fixture name"}</Text>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
-                    <View style={{width: "100%", flexDirection: "row"}}>
-                        <View style={{width: "50%", paddingRight: 4}}>
-                            {Object.keys(designParamsRight).map(item => {
-                                const title = (<View key={item}>
-                                    <View style={{flexDirection: "row", justifyContent: "flex-end", margin: 4}}>
-                                        <Text style={{...styles.titles}}>{item}</Text>
-                                        <Text style={{width: "45%", marginLeft: 12, fontWeight: "bold"}}/>
-                                    </View>
-                                </View>);
-
-                                return [title, designParamsRight[item].map((it, i) => {
-                                    return (
-                                        <View key={i} style={{
-                                            margin: 2,
-                                            padding: 0,
-                                            flexDirection: "row",
-                                            justifyContent: "flex-end"
-                                        }}>
-                                            <Text style={{...styles.subTitles, height: "100%"}}>{it}</Text>
-                                            <Text style={{
-                                                width: "45%",
-                                                fontSize: 9,
-                                                marginLeft: 12,
-                                                height: "100%",
-                                                verticalAlign: "sub"
-                                            }}>{props.getValue(it)}</Text>
-                                        </View>
-                                    );
-                                })]
-                            })}
-                        </View>
-                        <View style={{width: 2, height: 200, backgroundColor: Colors.Grey}}/>
-                        <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                            <Image style={{maxHeight: 200, padding: 8}}
-                                   src={props.getValue("image1") == null ? getImage("image1") : S3BaseUrl + props.getValue("image1")}/>
-                        </View>
-                    </View>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
-                    <View style={{width: "100%", flexDirection: "row"}}>
-                        <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                            <Image style={{maxHeight: 200, padding: 8}}
-                                   src={props.getValue("image2") == null ? getImage("image2") : S3BaseUrl + props.getValue("image2")}/>
-                        </View>
-                        <View style={{width: 2, height: 200, backgroundColor: Colors.Grey}}/>
-                        <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                            <Image style={{maxHeight: 200, padding: 8}}
-                                   src={props.getValue("image3") == null ? getImage("image3") : S3BaseUrl + props.getValue("image3")}/>
-                        </View>
-                        <View style={{width: 2, height: 200, backgroundColor: Colors.Grey}}/>
-                        <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                            <Image style={{maxHeight: 200, padding: 8}}
-                                   src={props.getValue("image4") == null ? getImage("image4") : S3BaseUrl + props.getValue("image4")}/>
-                        </View>
-                    </View>
+                    
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
+                    
+                    {/* DYNAMIC IMAGE LAYOUT BASED ON SELECTION */}
+                    {imageLayout === "A" ? renderLayoutA(props, getImage) : renderLayoutB(props, getImage)}
                 </View>
             </View>
+            
+            {/* Footer */}
             <View style={{marginTop: 16, padding: 0, flexDirection: "row", display: "flex", width: "100%"}}>
                 <View
                     style={{
                         height: 10,
-                        width: 50,      // your bar width
+                        width: 50,
                         backgroundColor: Colors.Grey,
-                        marginLeft: 120,  // 👈 this creates the left margin
+                        marginLeft: 120,
                     }}
                 />
 
@@ -283,6 +278,7 @@ const DetailPage = (props) => {
                     fontSize: 7,
                     marginLeft: 10
                 }}>{"parameters highlighted thus must be fulfilled while quoting equivalents"}</Text>
+                
                 <View style={{flex: 1, justifyContent: "flex-end", marginRight: "2px"}}>
                     <Text style={{fontSize: 9, textAlign: "right"}}>
                         {(() => {
@@ -293,9 +289,9 @@ const DetailPage = (props) => {
                             const revision = props.revision || "";
                             const projectInitial = props.project
                                 ? props.project
-                                    .split(/\s|,/)                // split by space or comma
-                                    .filter(Boolean)               // remove empty strings
-                                    .map(word => word.charAt(0))   // take first letter of each word
+                                    .split(/\s|,/)
+                                    .filter(Boolean)
+                                    .map(word => word.charAt(0))
                                     .join("")
                                     .toUpperCase()
                                 : "-";
@@ -336,6 +332,158 @@ const DetailPage = (props) => {
         </View>
     )
 }
+
+// Helper function for Layout A
+const renderLayoutA = (props, getImage) => {
+    return (
+        <>
+            {/* Top Row: Design Params + Image 1 */}
+            <View style={{width: "100%", flexDirection: "row"}}>
+                <View style={{width: "50%", paddingRight: 4}}>
+                    {/* Design Parameters (Project Typified On) */}
+                    {Object.keys(designParamsRight).map(item => {
+                        const title = (<View key={item}>
+                            <View style={{flexDirection: "row", justifyContent: "flex-end", margin: 4}}>
+                                <Text style={{...styles.titles}}>{item}</Text>
+                                <Text style={{width: "45%", marginLeft: 12, fontWeight: "bold"}}/>
+                            </View>
+                        </View>);
+
+                        return [title, designParamsRight[item].map((it, i) => {
+                            return (
+                                <View key={i} style={{
+                                    margin: 2,
+                                    padding: 0,
+                                    flexDirection: "row",
+                                    justifyContent: "flex-end"
+                                }}>
+                                    <Text style={{...styles.subTitles, height: "100%"}}>{it}</Text>
+                                    <Text style={{
+                                        width: "45%",
+                                        fontSize: 9,
+                                        marginLeft: 12,
+                                        height: "100%",
+                                        verticalAlign: "sub"
+                                    }}>{props.getValue(it)}</Text>
+                                </View>
+                            );
+                        })]
+                    })}
+                </View>
+                
+                <View style={{width: 1, height: 200, backgroundColor: Colors.Grey}}/>
+                
+                <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
+                    <Image style={{maxHeight: 200, padding: 8}}
+                           src={props.getValue("image1") == null ? getImage("image1") : S3BaseUrl + props.getValue("image1")}/>
+                </View>
+            </View>
+            
+            <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
+            
+            {/* Bottom Row: Images 2, 3, 4 */}
+            <View style={{width: "100%", flexDirection: "row"}}>
+                <View style={{width: "33.33%", justifyContent: "center", alignItems: "center"}}>
+                    <Image style={{maxHeight: 200, padding: 8}}
+                           src={props.getValue("image2") == null ? getImage("image2") : S3BaseUrl + props.getValue("image2")}/>
+                </View>
+                
+                <View style={{width: 1, height: 200, backgroundColor: Colors.Grey}}/>
+                
+                <View style={{width: "33.33%", justifyContent: "center", alignItems: "center"}}>
+                    <Image style={{maxHeight: 200, padding: 8}}
+                           src={props.getValue("image3") == null ? getImage("image3") : S3BaseUrl + props.getValue("image3")}/>
+                </View>
+                
+                <View style={{width: 1, height: 200, backgroundColor: Colors.Grey}}/>
+                
+                <View style={{width: "33.33%", justifyContent: "center", alignItems: "center"}}>
+                    <Image style={{maxHeight: 200, padding: 8}}
+                           src={props.getValue("image4") == null ? getImage("image4") : S3BaseUrl + props.getValue("image4")}/>
+                </View>
+            </View>
+        </>
+    );
+};
+
+// Helper function for Layout B - UPDATED to include Project Typified On
+const renderLayoutB = (props, getImage) => {
+    return (
+        <>
+            {/* Top Row: Project Typified On + Image 7 */}
+            <View style={{width: "100%", flexDirection: "row"}}>
+                {/* Left side: Project Typified On */}
+                <View style={{width: "50%", paddingRight: 4}}>
+                    {/* Design Parameters (Project Typified On) */}
+                    {Object.keys(designParamsRight).map(item => {
+                        const title = (
+                            <View key={item}>
+                                <View style={{flexDirection: "row", justifyContent: "flex-end", margin: 4}}>
+                                    <Text style={{...styles.titles}}>{item}</Text>
+                                    <Text style={{width: "45%", marginLeft: 12, fontWeight: "bold"}}/>
+                                </View>
+                            </View>
+                        );
+
+                        return [title, designParamsRight[item].map((it, i) => {
+                            return (
+                                <View key={i} style={{
+                                    margin: 2,
+                                    padding: 0,
+                                    flexDirection: "row",
+                                    justifyContent: "flex-end"
+                                }}>
+                                    <Text style={{...styles.subTitles, height: "100%"}}>{it}</Text>
+                                    <Text style={{
+                                        width: "45%",
+                                        fontSize: 9,
+                                        marginLeft: 12,
+                                        height: "100%",
+                                        verticalAlign: "sub"
+                                    }}>{props.getValue(it)}</Text>
+                                </View>
+                            );
+                        })]
+                    })}
+                </View>
+                
+                <View style={{width: 1, height: 200, backgroundColor: Colors.Grey}}/>
+                
+                {/* Right side: Image 7 */}
+                <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
+                    <Image 
+                        style={{maxHeight: 200, padding: 8}}
+                        src={props.getValue("image7") == null ? getImage("image7") : S3BaseUrl + props.getValue("image7")}
+                    />
+                </View>
+            </View>
+            
+            <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
+            
+            {/* Bottom Row: Images 8 and 9 */}
+            <View style={{width: "100%", flexDirection: "row"}}>
+                {/* Image 8 */}
+                <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
+                    <Image 
+                        style={{maxHeight: 200, padding: 8}}
+                        src={props.getValue("image8") == null ? getImage("image8") : S3BaseUrl + props.getValue("image8")}
+                    />
+                </View>
+                
+                <View style={{width: 1, height: 200, backgroundColor: Colors.Grey}}/>
+                
+                {/* Image 9 */}
+                <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
+                    <Image 
+                        style={{maxHeight: 200, padding: 8}}
+                        src={props.getValue("image9") == null ? getImage("image9") : S3BaseUrl + props.getValue("image9")}
+                    />
+                </View>
+            </View>
+        </>
+    );
+};
+
 const ImagePage = (props) => {
     const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
     const getImage = (imageId) => {
@@ -346,7 +494,7 @@ const ImagePage = (props) => {
         <View>
             <View style={{flexDirection: "row"}}>
                 <View style={{width: "60%", flexDirection: "column", height: "100%"}}>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                     <View style={{height: height + 6, justifyContent: "center", gap: 2}}>
                         <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
                             <Text style={{...styles.titles}}>Design Intent</Text>
@@ -367,19 +515,19 @@ const ImagePage = (props) => {
                             }}>{props.getValue(designParamsLeftTitle[1])}</Text>
                         </View>
                     </View>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
 
                     <Text style={{margin: 3, fontSize: 10, width: "100%", textAlign: "center"}}>{imagesLeft[0]}</Text>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
 
                     <View style={{width: "100%", justifyContent: "center", alignItems: "center", flex: 1}}>
                         <Image style={{maxHeight: 200, padding: 8}}
                                src={props.getValue("image5") == null ? getImage("image5") : S3BaseUrl + props.getValue("image5")}/>
                     </View>
                 </View>
-                <View style={{width: 2, backgroundColor: Colors.Grey, marginHorizontal: 4}}/>
+                <View style={{width: 1, backgroundColor: Colors.Grey, marginHorizontal: 4}}/>
                 <View style={{width: "55%", flexDirection: "column"}}>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                     <View style={{flexDirection: "row"}}>
                         <View style={{justifyContent: "center", width: "70%", marginLeft: 8}}>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
@@ -413,11 +561,11 @@ const ImagePage = (props) => {
                             </View>
                         </View>
                     </View>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
 
                     <Text style={{margin: 2, fontSize: 10, width: "100%", textAlign: "center"}}>{imagesRight[0]}</Text>
 
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                     <View style={{width: "100%", flexDirection: "row"}}>
                         <View style={{width: "100%", justifyContent: "center", alignItems: "center", flex: 1}}>
                             <Image style={{maxHeight: 200, padding: 8}}
@@ -505,14 +653,14 @@ export const MyDocument = (props) => {
     return (
         <PDFViewer showToolbar={true} style={styles.PDFViewer}>
             <Document>
+                {/* Cover Page */}
                 <Page
                     size="A4"
                     orientation="landscape"
                     style={styles.page}
                     stage={props.getValue("stage")}
                 >
-
-                    {/* Top Section (keep project name as before) */}
+                    {/* Top Section */}
                     <View style={{display: "flex", flexDirection: "row"}}>
                         <View style={[styles.titleContainer]}>
                             <Text style={styles.title}>SPEC</Text>
@@ -525,16 +673,41 @@ export const MyDocument = (props) => {
                     <View style={styles.orangeDivider}/>
 
                     <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
-                        <Text style={{fontSize: 14}}>{`Project :`}</Text>
-                        <Text style={{width: "40%", fontSize: 14, marginLeft: 5}}>{props.getValue("projectName")}</Text>
-                        <Text style={{width: "45%", fontSize: 20, textAlign: "center"}}>{"dwg"}</Text>
+                        <Text
+                            style={{
+                                fontSize: 14,
+                                fontFamily: "Open Sans",
+                            }}
+                        >
+                            PROJECT :
+                        </Text>
+
+                        <Text
+                            style={{
+                                width: "40%",
+                                fontSize: 14,
+                                marginLeft: 5,
+                                fontFamily: "Open Sans",
+                                fontWeight: 700,
+                            }}
+                        >
+                            {props.getValue("projectName")}
+                        </Text>
+
+                        <Text style={{width: "45%", fontSize: 20, textAlign: "center"}}>{"dwg.ref"}</Text>
                     </View>
 
                     <View style={styles.blackDivider}/>
 
                     <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
-                        <Text style={{fontSize: 20}}>{`Area:`}</Text>
-                        <Text style={{width: "40%", fontSize: 20, marginLeft: 12}}>
+                        <Text style={{fontSize: 15}}>{`AREA :`}</Text>
+                        <Text
+                            style={{
+                                width: "40%",
+                                fontSize: 14,
+                                marginLeft: 5,
+                                fontFamily: "Open Sans",
+                                fontWeight: 700, marginLeft: 5}}>
                             {props.getValue("areas")?.keys.join("\n")}
                         </Text>
                         <Text style={{width: "45%", fontSize: 16, textAlign: "center"}}>
@@ -549,21 +722,20 @@ export const MyDocument = (props) => {
                         </Text>
                     </View>
 
-                    {/* 👉 Revision EXACTLY BELOW Area */}
+                    {/* Revision */}
                     <View style={{marginTop: 4, marginLeft: 120}}>
-                        <Text style={{fontSize: 16}}>
+                        <Text style={{fontSize: 14}}>
                             {props.getValue("revision")
                                 ? `(Revision ${props.getValue("revision")})`
                                 : "(Revision -)"}
                         </Text>
                     </View>
 
-
-                    {/* ✅ Bottom Centered Project Code (Formatted Automatically) */}
+                    {/* Project Code */}
                     <View
                         style={{
                             position: "absolute",
-                            bottom: 20,
+                            bottom: 50,
                             width: "100%",
                             justifyContent: "center",
                             alignItems: "center",
@@ -578,23 +750,20 @@ export const MyDocument = (props) => {
                                 const revision = props.getValue("revision") || "";
                                 const projectInitial = props.getValue("projectName")
                                     ? props.getValue("projectName")
-                                        .split(/\s|,/)              // split by spaces or commas
-                                        .filter(Boolean)            // remove empty strings
-                                        .map(word => word.charAt(0))// first letter of each word
+                                        .split(/\s|,/)
+                                        .filter(Boolean)
+                                        .map(word => word.charAt(0))
                                         .join("")
                                         .toUpperCase()
                                     : "-";
 
-                                // CLEAN MAIN AREA NAME (removes text inside parentheses)
                                 const cleanArea = (props.getValue("areas")?.keys?.[0] || "")
-                                    .split("(")[0]        // take text before "("
+                                    .split("(")[0]
                                     .trim()
                                     .toLowerCase();
 
-                                // Area Short (LAN, FAC, INT...)
                                 const areaShort = cleanArea ? cleanArea.slice(0, 3).toUpperCase() : "---";
 
-                                // Area NUMBER code mapping
                                 const areaCode = (() => {
                                     if (cleanArea === "interior") return "106";
                                     if (cleanArea === "cover") return "0";
@@ -612,13 +781,12 @@ export const MyDocument = (props) => {
                         </Text>
                     </View>
 
-                    <View style={{position: "absolute", bottom: 20, right: 20, alignItems: "flex-end"}}>
+                    <View style={{position: "absolute", bottom: 50, right: 20, alignItems: "flex-end"}}>
                         <Text style={{fontSize: 12, textAlign: "right"}}>3rd Floor Bhanot Apartment</Text>
                         <Text style={{fontSize: 12, textAlign: "right"}}>4, Local Shopping Center</Text>
                         <Text style={{fontSize: 12, textAlign: "right"}}>Pushpa Vihar, New Delhi 62</Text>
                         <Text style={{fontSize: 12, textAlign: "right"}}>Ph: +91-11-41827115</Text>
                     </View>
-
 
                 </Page>
 
@@ -626,15 +794,17 @@ export const MyDocument = (props) => {
                 {props.getValue("areas")?.keys.map((area, areaIndex) => {
                     return props.getValue("areas").values[area]?.fixtures.keys != null &&
                         props.getValue("areas").values[area].fixtures.keys.map((reference, referenceIndex) => {
+                            const fixtureData = props.getValue("areas").values[area].fixtures.values[reference];
+                            
                             return (
                                 <React.Fragment key={`${area}-${reference}`}>
+                                    {/* Detail Page */}
                                     <Page
                                         size="A4"
                                         orientation="landscape"
                                         style={styles.page}
                                         stage={props.getValue("stage")}
                                     >
-
                                         <DetailPage
                                             project={props.getValue("projectName")}
                                             location={props.getValue("location")}
@@ -644,17 +814,18 @@ export const MyDocument = (props) => {
                                             dwg={props.getValue("dwgRef")}
                                             revision={props.getValue("revision")}
                                             stage={props.getValue("stage")}
-                                            getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
+                                            getValue={name => fixtureData[name]}
+                                            projectDate={props.getValue("projectDate")}
                                         />
                                     </Page>
 
+                                    {/* Image Page */}
                                     <Page
                                         size="A4"
                                         orientation="landscape"
                                         style={styles.page}
                                         stage={props.getValue("stage")}
                                     >
-
                                         <ImagePage
                                             project={props.getValue("projectName")}
                                             location={props.getValue("location")}
@@ -664,7 +835,8 @@ export const MyDocument = (props) => {
                                             area={area}
                                             revision={props.getValue("revision")}
                                             stage={props.getValue("stage")}
-                                            getValue={name => props.getValue("areas").values[area].fixtures.values[reference][name]}
+                                            getValue={name => fixtureData[name]}
+                                            projectDate={props.getValue("projectDate")}
                                         />
                                     </Page>
                                 </React.Fragment>
@@ -674,15 +846,13 @@ export const MyDocument = (props) => {
 
             </Document>
         </PDFViewer>
-
-
     )
 };
 
 const formatDate = (dateString) => {
-    if (!dateString) return ""; // or "—"
+    if (!dateString) return "";
     const ms = Date.parse(dateString);
-    if (Number.isNaN(ms)) return ""; // or "—"
+    if (Number.isNaN(ms)) return "";
 
     const date = new Date(ms);
     date.setHours(date.getHours() + 8);

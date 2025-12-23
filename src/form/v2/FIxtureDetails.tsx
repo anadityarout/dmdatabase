@@ -314,6 +314,12 @@ const handleFieldChange = (field, value) => {
     // Update the field normally
     fixture[field] = value;
 
+    // Debug log for imageLayout changes
+    if (field === "imageLayout") {
+        console.log("✅ SAVED imageLayout to fixture data:", value);
+        console.log("Fixture data after save:", fixture);
+    }
+
     // ⭐ AUTO CALCULATE SYSTEM LUMEN/WATT
     if (field === "System Wattage" || field === "System Lumen") {
         
@@ -364,6 +370,7 @@ const handleFieldChange = (field, value) => {
     setFormData(prev => ({ ...prev, ...formData }));
     setKey(key + 1);
 };
+
 const renameArea = (oldName, newName) => {
     if (!newName || newName.trim() === "" || oldName === newName) return;
 
@@ -390,7 +397,6 @@ const renameArea = (oldName, newName) => {
     context.setCurrentState(projects.current[selectedProject]);
     setKey(k => k + 1);
 };
-
 
     const addArea = (areaName) => {
         formData.areas.keys.push(areaName);
@@ -431,6 +437,9 @@ const renameArea = (oldName, newName) => {
         "Area": selectedArea,
         "Reference": fixture,
 
+        // ⭐ Set default image layout
+        "imageLayout": "A",
+
         // ⭐ Inject your screenshot default values
         ...DEFAULT_FIXTURE_VALUES
     };
@@ -458,6 +467,7 @@ const renameArea = (oldName, newName) => {
     const handleImage = (key, imageFile, url) => {
         formData.areas.values[selectedArea].fixtures.values[selectedFixture][key] = url;
     };
+    
     const onBinary = (key, image) => {
         const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
         const areaImages = images[selectedArea] ?? {};
@@ -575,6 +585,9 @@ const renameArea = (oldName, newName) => {
     const isUnassigned = projects.current[selectedProject]?.currentUser === "none"
     const canEdit = isUnassigned || isEditing && canSave;
     const canAddFixture = (formData.areas?.keys?.length ?? 0) > 0 && canSave;
+
+    // Get current image layout from fixture data
+    const currentImageLayout = formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A";
 
     return (
         <fieldset disabled={saving} style={{ border: "none", padding: 0 }}>
@@ -1766,14 +1779,50 @@ const renameArea = (oldName, newName) => {
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse-check"] === true} onChange={(e) => handleFieldChange('MacAdam Eclipse-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
 
-                            <FormRow label={<strong>Special Considerations /Customization</strong>}><div /></FormRow>
-                            <FormRow label="" >
-                                <textarea
-                                    onChange={(e) => handleFieldChange('Special Considerations', e.target.value)}
-                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Special Considerations"] ?? ""}
-                                    placeholder="Enter any special notes..."
-                                    style={{ width: '100%', height: '60px' }} />
-                            </FormRow>
+                               <FormRow label={<strong>Special Considerations / Customization</strong>}>
+  <div style={{ width: "100%" }}>
+    {/* TOP ROW: Notes + textarea */}
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+      }}
+    >
+      <span
+        style={{
+          fontSize: "13px",
+          color: "#555",
+          whiteSpace: "nowrap",
+        }}
+      >
+        Notes:
+      </span>
+
+      <textarea
+        onChange={(e) =>
+          handleFieldChange("Special Considerations", e.target.value)
+        }
+        value={
+          formData.areas?.values?.[selectedArea]?.fixtures.values[
+            selectedFixture
+          ]?.["Special Considerations"] ?? ""
+        }
+        placeholder="Enter any special notes..."
+        style={{
+          width: "100%",
+          height: "60px",
+          resize: "none",
+        }}
+      />
+    </div>
+
+    {/* SECOND LINE: Notes below */}
+   
+  </div>
+</FormRow>
+
+
 
                             <div style={{ fontSize: '0.75rem', color: '#666', fontStyle: 'italic', paddingTop: '1rem' }}>
                                 parameters highlighted thus must be fulfilled while quoting equivalents
@@ -1810,6 +1859,38 @@ const renameArea = (oldName, newName) => {
                         <div style={{ fontSize: '0.85rem', marginBottom: '1rem', marginTop: '1rem' }}>
                             {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Fixture Name"]}
                         </div>
+                        
+                       {/* 🔥 IMAGE LAYOUT SELECTOR - Updated to use fixture data */}
+<div style={{ marginBottom: "0.5rem" }}>
+  <label style={{ fontWeight: "600", marginRight: "8px" }}>
+    Image Option:
+  </label>
+  <select
+    value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}
+    onChange={(e) => {
+      const v = e.target.value;
+      console.log("Setting imageLayout to:", v);
+      handleFieldChange('imageLayout', v);
+    }}
+  >
+    <option value="A">A</option>
+    <option value="B">B</option>
+  </select>
+  
+  {/* Debug display - shows current value */}
+  <div style={{ 
+    backgroundColor: '#f0f8ff', 
+    padding: '4px', 
+    marginTop: '4px', 
+    fontSize: '11px',
+    border: '1px solid #ccc',
+    borderRadius: '3px'
+  }}>
+    Current Layout: <strong>{formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}</strong>
+  </div>
+</div>
+
+
 
                         {/* Project Typified + Image */}
                         <fieldset style={{ border: '0px', height: "100%" }}>
@@ -1831,66 +1912,156 @@ const renameArea = (oldName, newName) => {
                                         </FormRow>
 
                                     </div>
-                                    <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
+                                    
+                                    {/* 🔥 LAYOUT A - Shows when imageLayout is "A" */}
+                                    {currentImageLayout === "A" && (
+                                      <>
+                                        <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
+                                          <ImageUploader
+                                            width="8rem"
+                                            disabled={false}
+                                            handleImage={handleImage}
+                                            label="image1"
+                                            onBinary={onBinary}
+                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]}
+                                            projectName={formData.projectName}
+                                            url={
+                                              formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image1"]
+                                            }
+                                          />
+                                        </div>
+
+                                        <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
+                                          <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
                                             <ImageUploader
-    width="8rem"
-    disabled={false}
-    handleImage={handleImage}
-    label="image1"
-    onBinary={onBinary}
-    binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]}
-    projectName={formData.projectName}
-    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image1"]}
-/>
+                                              width="8rem"
+                                              disabled={false}
+                                              handleImage={handleImage}
+                                              label="image2"
+                                              onBinary={onBinary}
+                                              binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]}
+                                              projectName={formData.projectName}
+                                              url={
+                                                formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image2"]
+                                              }
+                                            />
+                                          </div>
 
-                                    </div>
+                                          <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                            <ImageUploader
+                                              width="8rem"
+                                              disabled={false}
+                                              handleImage={handleImage}
+                                              label="image3"
+                                              onBinary={onBinary}
+                                              binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]}
+                                              projectName={formData.projectName}
+                                              url={
+                                                formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image3"]
+                                              }
+                                            />
+                                          </div>
+
+                                          <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                            <ImageUploader
+                                              width="8rem"
+                                              disabled={false}
+                                              handleImage={handleImage}
+                                              label="image4"
+                                              onBinary={onBinary}
+                                              binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]}
+                                              projectName={formData.projectName}
+                                              url={
+                                                formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image4"]
+                                              }
+                                            />
+                                          </div>
+                                        </div>
+                                      </>
+                                    )}
+
                                 </div>
-                                <div style={{ display: "flex", width :"100%", alignItems: "center", margin: "1rem",  }}>
-                                    <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center" }}>
-<ImageUploader
-    width="8rem"
-    disabled={false}
-    handleImage={handleImage}
-    label="image2"
-    onBinary={onBinary}
-    binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]}
-    projectName={formData.projectName}
-    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image2"]}
-
-/>
-
-                                    </div>
-                                    <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center"}}>
-<ImageUploader
-    width="8rem"
-    disabled={false}
-    handleImage={handleImage}
-    label="image3"
-    onBinary={onBinary}
-    binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]}
-    projectName={formData.projectName}
-    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image3"]}
-/>
-
-                                    </div>
-                                     <div style={{ height: "6rem", alignItems: "center", flex: 1, display: "flex", justifyContent: "center"}}>
+                                
+                                {/* 🔥 LAYOUT B - Shows when imageLayout is "B" */}
+                                {currentImageLayout === "B" && ( 
+                                  <>
+                                    <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
+                                      <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
                                         <ImageUploader
-    width="8rem"
-    disabled={false}
-    handleImage={handleImage}
-    label="image4"
-    onBinary={onBinary}
-    binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]}
-    projectName={formData.projectName}
-    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image4"]}
-/>
+                                          width="8rem"
+                                          disabled={false}
+                                          handleImage={handleImage}
+                                          label="image7"
+                                          onBinary={onBinary}
+                                          binaryData={images[selectedArea]?.[selectedFixture]?.["image7"]}
+                                          projectName={formData.projectName}
+                                          url={
+                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image7"]
+                                          }
+                                        />
+                                      </div>
 
+                                      <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                        <ImageUploader
+                                          width="8rem"
+                                          disabled={false}
+                                          handleImage={handleImage}
+                                          label="image8"
+                                          onBinary={onBinary}
+                                          binaryData={images[selectedArea]?.[selectedFixture]?.["image8"]}
+                                          projectName={formData.projectName}
+                                          url={
+                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image8"]
+                                          }
+                                        />
+                                      </div>
+
+                                      <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                        <ImageUploader
+                                          width="8rem"
+                                          disabled={false}
+                                          handleImage={handleImage}
+                                          label="image9"
+                                          onBinary={onBinary}
+                                          binaryData={images[selectedArea]?.[selectedFixture]?.["image9"]}
+                                          projectName={formData.projectName}
+                                          url={
+                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image9"]
+                                          }
+                                        />
+                                      </div>
                                     </div>
-                                </div>
+                                  </>
+                                )}
+
+    
                                 <div style={{ height: "2px", backgroundColor: "black", width: "100%" }} />
                                 <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", margin: "1rem", height: "100%", flex: 1 }}>
                                     <div style={{ height: "100%", alignItems: "center", justifySelf: "center", width: "100%", display: 'flex', flexDirection: "column" }}>
-                                        <text><strong>APPLICATION IMAGE</strong></text>
+                                        <div
+  contentEditable={canEdit}
+  suppressContentEditableWarning
+  onBlur={(e) =>
+    handleFieldChange(
+      "Application Image Title",
+      e.currentTarget.textContent?.trim()
+    )
+  }
+  style={{
+    fontSize: "0.85rem",
+    fontWeight: 600,
+    marginBottom: "6px",
+    textAlign: "center",
+    cursor: canEdit ? "text" : "not-allowed",
+    opacity: canEdit ? 1 : 0.6,
+  }}
+>
+  {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+    "Application Image Title"
+  ] || "APPLICATION IMAGE"}
+</div>
+
+
                                         <div style={{ flex: 1, height: "100%", alignContent: "center" }}>
                                             <ImageUploader
     width="8rem"
@@ -1908,7 +2079,30 @@ const renameArea = (oldName, newName) => {
                                     </div>
                                     <div style={{ height: "100", width: "2px" }} />
                                     <div style={{ display: "flex", flexDirection: "column" }}>
-                                        <text><strong>MANUFACTURER MOUNTING INSTRUCTIONS</strong></text>
+                                        <div
+  contentEditable={canEdit}
+  suppressContentEditableWarning
+  onBlur={(e) =>
+    handleFieldChange(
+      "MANUFACTURER MOUNTING INSTRUCTIONS",
+      e.currentTarget.textContent?.trim()
+    )
+  }
+  style={{
+    fontSize: "0.85rem",
+    fontWeight: 600,
+    marginBottom: "6px",
+    textAlign: "center",
+    cursor: canEdit ? "text" : "not-allowed",
+    opacity: canEdit ? 1 : 0.6,
+  }}
+>
+  {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+    "MANUFACTURER MOUNTING INSTRUCTIONS"
+  ] || "MANUFACTURER MOUNTING INSTRUCTIONS"}
+</div>
+
+
                                         <div style={{ display: "grid", gridTemplateColumns: "50% 50%", gridTemplateRows: "50% 50%", alignItems: "center", margin: "1rem", height: "100%", gap: "1rem" }}>
                                             <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
                                                <ImageUploader

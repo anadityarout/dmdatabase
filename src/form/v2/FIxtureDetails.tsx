@@ -113,6 +113,7 @@ const ImageUploader  = ({
   disabled,
   projectName,
   url,
+  onDelete, // ✅ ADD
 }) => {
   const [image, setImage] = React.useState(null);
   const [isFocused, setIsFocused] = React.useState(false);
@@ -164,41 +165,72 @@ const ImageUploader  = ({
 
   return (
     <div
-      onDrop={handleDrop}
-      onDragOver={(e) => e.preventDefault()}
-      onClick={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
-      tabIndex={0}
+  onDrop={handleDrop}
+  onDragOver={(e) => e.preventDefault()}
+  onClick={() => setIsFocused(true)}
+  onBlur={() => setIsFocused(false)}
+  tabIndex={0}
+  style={{
+    position: "relative", // ✅ REQUIRED
+    border: isFocused ? "2px solid #007bff" : "1px solid #ccc",
+    borderRadius: "0.5rem",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f3f3f3",
+    width,
+    height: height ?? "100%",
+    cursor: disabled ? "not-allowed" : "pointer",
+    overflow: "hidden",
+    outline: "none",
+  }}
+>
+  {/* ❌ DELETE BUTTON */}
+  {(binaryData || image || url) && (
+    <div
+      onClick={(e) => {
+        e.stopPropagation();
+        onDelete?.(label);
+        setImage(null);
+      }}
       style={{
-        border: isFocused ? "2px solid #007bff" : "1px solid #ccc",
-        borderRadius: "0.5rem",
+        position: "absolute",
+        top: 4,
+        right: 4,
+        width: 18,
+        height: 18,
+        borderRadius: "50%",
+        backgroundColor: "#fff",
+        border: "1px solid #999",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#f3f3f3",
-        width,
-        height: height ?? "100%",
-        cursor: disabled ? "not-allowed" : "pointer",
-        overflow: "hidden",
-        outline: "none",
+        fontSize: 11,
+        cursor: "pointer",
+        zIndex: 10,
       }}
     >
-      {(binaryData ?? image ?? url) ? (
-        <img
-          src={binaryData ?? image ?? S3BaseUrl + url}
-          alt="uploaded"
-          style={{ maxWidth: "100%", maxHeight: "100%" }}
-        />
-      ) : (
-        <div style={{ fontSize: "0.9rem", color: "#555", textAlign: "center" }}>
-          {label}
-          <br />
-          <span style={{ fontSize: "0.8rem", color: "#888" }}>
-            Click + Paste / Drag Image
-          </span>
-        </div>
-      )}
+      ❌
     </div>
+  )}
+
+  {(binaryData ?? image ?? url) ? (
+    <img
+      src={binaryData ?? image ?? S3BaseUrl + url}
+      alt="uploaded"
+      style={{ maxWidth: "100%", maxHeight: "100%" }}
+    />
+  ) : (
+    <div style={{ fontSize: "0.9rem", color: "#555", textAlign: "center" }}>
+      {label}
+      <br />
+      <span style={{ fontSize: "0.8rem", color: "#888" }}>
+        Click + Paste / Drag Image
+      </span>
+    </div>
+  )}
+</div>
+
   );
 };
 
@@ -484,6 +516,27 @@ const renameArea = (oldName, newName) => {
         setSize(JSON.stringify(images).length);
         console.log("new: " + (JSON.stringify(images).length / (1024 * 1024)));
     };
+    const deleteImage = (imageKey) => {
+  // 1️⃣ Remove image URL from fixture data
+  delete formData
+    .areas.values[selectedArea]
+    .fixtures.values[selectedFixture][imageKey];
+
+  // 2️⃣ Remove binary image from localStorage
+  const allImages = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
+
+  if (allImages[selectedArea]?.[selectedFixture]) {
+    delete allImages[selectedArea][selectedFixture][imageKey];
+  }
+
+  setValueInStorage(StorageKeys.images, JSON.stringify(allImages));
+
+  // 3️⃣ Save & refresh UI
+  projects.current[selectedProject].metadata = JSON.stringify(formData);
+  setFormData({ ...formData });
+  context.setCurrentState(projects.current[selectedProject]);
+};
+
 
     const addProject = (projectName) => {
     console.log("🟢 addProject called with:", projectName);
@@ -787,9 +840,30 @@ const renameArea = (oldName, newName) => {
                             <FormRow label="Design Intent"><input value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["Design Intent"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Design Intent', e.target.value)} /></FormRow>
                             <FormRow label="For"><input value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["For"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('For', e.target.value)} /></FormRow>
 
-                            <div style={{ fontSize: '0.85rem', marginBottom: '1rem', marginTop: '1rem' }}>
-                                LIGHT FIXTURE DESIGN PARAMETERS
-                            </div>
+                            <div
+  contentEditable={canEdit}
+  suppressContentEditableWarning
+  onBlur={(e) =>
+    handleFieldChange(
+      "LIGHT FIXTURE DESIGN PARAMETERS TITLE",
+      e.currentTarget.textContent?.trim()
+    )
+  }
+  style={{
+    fontSize: "0.85rem",
+    marginBottom: "1rem",
+    marginTop: "1rem",
+    outline: "none",
+    cursor: canEdit ? "text" : "not-allowed",
+    opacity: canEdit ? 1 : 0.6,
+    fontWeight: 600,
+  }}
+>
+  {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+    "LIGHT FIXTURE DESIGN PARAMETERS TITLE"
+  ] || "LIGHT FIXTURE DESIGN PARAMETERS"}
+</div>
+
 
                             <FormRow label={<strong>Mechanical</strong>}><div /></FormRow>
                             <FormRow label="Shape">
@@ -1779,48 +1853,14 @@ const renameArea = (oldName, newName) => {
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse-check"] === true} onChange={(e) => handleFieldChange('MacAdam Eclipse-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
 
-                               <FormRow label={<strong>Special Considerations / Customization</strong>}>
-  <div style={{ width: "100%" }}>
-    {/* TOP ROW: Notes + textarea */}
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-      }}
-    >
-      <span
-        style={{
-          fontSize: "13px",
-          color: "#555",
-          whiteSpace: "nowrap",
-        }}
-      >
-        Notes:
-      </span>
-
-      <textarea
-        onChange={(e) =>
-          handleFieldChange("Special Considerations", e.target.value)
-        }
-        value={
-          formData.areas?.values?.[selectedArea]?.fixtures.values[
-            selectedFixture
-          ]?.["Special Considerations"] ?? ""
-        }
-        placeholder="Enter any special notes..."
-        style={{
-          width: "100%",
-          height: "60px",
-          resize: "none",
-        }}
-      />
-    </div>
-
-    {/* SECOND LINE: Notes below */}
-   
-  </div>
-</FormRow>
+                                                           <FormRow label={<strong>Special Considerations /Customization</strong>}><div /></FormRow>
+                            <FormRow label="" >
+                                <textarea
+                                    onChange={(e) => handleFieldChange('Special Considerations', e.target.value)}
+                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Special Considerations"] ?? ""}
+                                    placeholder="Enter any special notes..."
+                                    style={{ width: '100%', height: '60px' }} />
+                            </FormRow>
 
 
 
@@ -1923,6 +1963,7 @@ const renameArea = (oldName, newName) => {
                                             handleImage={handleImage}
                                             label="image1"
                                             onBinary={onBinary}
+                                            onDelete={deleteImage}   // ✅ ADD
                                             binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]}
                                             projectName={formData.projectName}
                                             url={
@@ -1939,6 +1980,7 @@ const renameArea = (oldName, newName) => {
                                               handleImage={handleImage}
                                               label="image2"
                                               onBinary={onBinary}
+                                              onDelete={deleteImage}   // ✅ ADD
                                               binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]}
                                               projectName={formData.projectName}
                                               url={
@@ -1954,6 +1996,7 @@ const renameArea = (oldName, newName) => {
                                               handleImage={handleImage}
                                               label="image3"
                                               onBinary={onBinary}
+                                              onDelete={deleteImage}   // ✅ ADD
                                               binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]}
                                               projectName={formData.projectName}
                                               url={
@@ -1969,6 +2012,7 @@ const renameArea = (oldName, newName) => {
                                               handleImage={handleImage}
                                               label="image4"
                                               onBinary={onBinary}
+                                               onDelete={deleteImage}   // ✅ ADD
                                               binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]}
                                               projectName={formData.projectName}
                                               url={
@@ -1993,6 +2037,7 @@ const renameArea = (oldName, newName) => {
                                           handleImage={handleImage}
                                           label="image7"
                                           onBinary={onBinary}
+                                          onDelete={deleteImage}   // ✅ ADD
                                           binaryData={images[selectedArea]?.[selectedFixture]?.["image7"]}
                                           projectName={formData.projectName}
                                           url={
@@ -2008,6 +2053,7 @@ const renameArea = (oldName, newName) => {
                                           handleImage={handleImage}
                                           label="image8"
                                           onBinary={onBinary}
+                                          onDelete={deleteImage}   // ✅ ADD
                                           binaryData={images[selectedArea]?.[selectedFixture]?.["image8"]}
                                           projectName={formData.projectName}
                                           url={
@@ -2023,6 +2069,7 @@ const renameArea = (oldName, newName) => {
                                           handleImage={handleImage}
                                           label="image9"
                                           onBinary={onBinary}
+                                           onDelete={deleteImage}   // ✅ ADD
                                           binaryData={images[selectedArea]?.[selectedFixture]?.["image9"]}
                                           projectName={formData.projectName}
                                           url={
@@ -2070,6 +2117,7 @@ const renameArea = (oldName, newName) => {
     handleImage={handleImage}
     label="image5"
     onBinary={onBinary}
+     onDelete={deleteImage}   // ✅ ADD
     binaryData={images[selectedArea]?.[selectedFixture]?.["image5"]}
     projectName={formData.projectName}
      url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image5"]}
@@ -2111,6 +2159,7 @@ const renameArea = (oldName, newName) => {
     handleImage={handleImage}
     label="image6"
     onBinary={onBinary}
+     onDelete={deleteImage}   // ✅ ADD
     binaryData={images[selectedArea]?.[selectedFixture]?.["image6"]}
     projectName={formData.projectName}
      url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image6"]}

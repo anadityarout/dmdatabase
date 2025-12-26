@@ -2020,6 +2020,21 @@ const renameArea = (oldName, newName) => {
                                               }
                                             />
                                           </div>
+                                            <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
+                                          <ImageUploader
+                                            width="8rem"
+                                            disabled={false}
+                                            handleImage={handleImage}
+                                            label="image10"
+                                            onBinary={onBinary}
+                                            onDelete={deleteImage}   // ✅ ADD
+                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image10"]}
+                                            projectName={formData.projectName}
+                                            url={
+                                              formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image10"]
+                                            }
+                                          />
+                                        </div>
                                         </div>
                                       </>
                                     )}
@@ -2077,6 +2092,23 @@ const renameArea = (oldName, newName) => {
                                           }
                                         />
                                       </div>
+<div style={{ width: "100%", display: "flex", justifyContent: "center", marginTop: "1rem" }}>
+  <ImageUploader
+    width="12rem"
+    height="6rem"
+    disabled={false}
+    handleImage={handleImage}
+    label="image11"
+    onBinary={onBinary}
+    onDelete={deleteImage}
+    binaryData={images[selectedArea]?.[selectedFixture]?.["image11"]}
+    projectName={formData.projectName}
+    url={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image11"]
+    }
+  />
+</div>
+
                                     </div>
                                   </>
                                 )}

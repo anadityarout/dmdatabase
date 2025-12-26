@@ -745,7 +745,7 @@ const ImagePage = (props) => {
                     )}
                 </View>
             </View>
-            <View style={{marginTop: 420, padding: 0, flexDirection: "row", display: "flex", width: "100%"}}>
+            <View style={{marginTop: 200, padding: 0, flexDirection: "row", display: "flex", width: "100%"}}>
                 <View style={{flex: 1, justifyContent: "flex-end", marginRight: "2px"}}>
                     <Text style={{fontSize: 9, textAlign: "right"}}>
                         {(() => {
@@ -974,6 +974,7 @@ export const MyDocument = (props) => {
                                         orientation="landscape"
                                         style={styles.page}
                                         stage={props.getValue("stage")}
+                                          wrap={false}
                                     >
                                         <DetailPage
                                             project={props.getValue("projectName")}
@@ -995,6 +996,7 @@ export const MyDocument = (props) => {
                                         orientation="landscape"
                                         style={styles.page}
                                         stage={props.getValue("stage")}
+                                          wrap={false}
                                     >
                                         <ImagePage
                                             project={props.getValue("projectName")}

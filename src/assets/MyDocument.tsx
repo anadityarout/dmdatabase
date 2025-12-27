@@ -376,57 +376,47 @@ const renderLayoutA = (props, getImage) => {
             {/* Top Row: Project Typified On Box + Image 1 (if exists) */}
             <View style={{width: "100%", flexDirection: "row", marginBottom: hasImage1 ? 8 : 0}}>
                 {/* Project Typified On Section WITH BOX */}
-                <View style={[
-                    hasImage1 ? {width: "50%", paddingRight: 8} : {width: "100%", paddingRight: 8},
-                    {border: '1px solid #ccc', borderRadius: 4, padding: 8, backgroundColor: '#f9f9f9'}
-                ]}>
+                <View
+  style={{
+    width: hasImage1 ? "50%" : "100%",
+    paddingRight: 8,
+  }}
+>
+
                     <View style={{marginBottom: 8}}>
-                        <Text style={{...styles.titles, textAlign: "center", width: "100%"}}>Project Typified On</Text>
+                        <Text
+  style={{
+    ...styles.titles,
+    textAlign: "left",   // 🔥 move title left
+    marginLeft: 4,      // 🔥 control left position
+  }}
+>
+  Project Typified On
+</Text>
+
                     </View>
                     
                     {/* Manufacturer */}
-                    <View style={{flexDirection: "row", marginBottom: 6}}>
-                        <Text style={{...styles.subTitles, width: "35%"}}>Manufacturer</Text>
-                        <Text style={{
-                            width: "65%",
-                            fontSize: 9,
-                            marginLeft: 8,
-                            verticalAlign: "sub"
-                        }}>{manufacturer || ""}</Text>
-                    </View>
-                    
-                    {/* Catalogue No. */}
-                    <View style={{flexDirection: "row", marginBottom: 6}}>
-                        <Text style={{...styles.subTitles, width: "35%"}}>Catalogue No.</Text>
-                        <Text style={{
-                            width: "65%",
-                            fontSize: 9,
-                            marginLeft: 8,
-                            verticalAlign: "sub"
-                        }}>{catalogueNo || ""}</Text>
-                    </View>
-                    
-                    {/* Accessories */}
-                    <View style={{flexDirection: "row", marginBottom: 6}}>
-                        <Text style={{...styles.subTitles, width: "35%"}}>Accessories</Text>
-                        <Text style={{
-                            width: "65%",
-                            fontSize: 9,
-                            marginLeft: 8,
-                            verticalAlign: "sub"
-                        }}>{accessories || ""}</Text>
-                    </View>
-                    
-                    {/* Equivalent Makes */}
-                    <View style={{flexDirection: "row", marginBottom: 6}}>
-                        <Text style={{...styles.subTitles, width: "35%"}}>Equivalent Makes</Text>
-                        <Text style={{
-                            width: "65%",
-                            fontSize: 9,
-                            marginLeft: 8,
-                            verticalAlign: "sub"
-                        }}>{equivalentMakes || ""}</Text>
-                    </View>
+                   <Text style={{ fontSize: 9, marginBottom: 3 }}>
+  <Text style={styles.subTitles}>Manufacturer: </Text>
+  {manufacturer || "-"}
+</Text>
+
+<Text style={{ fontSize: 9, marginBottom: 3 }}>
+  <Text style={styles.subTitles}>Catalogue No: </Text>
+  {catalogueNo || "-"}
+</Text>
+
+<Text style={{ fontSize: 9, marginBottom: 3 }}>
+  <Text style={styles.subTitles}>Accessories: </Text>
+  {accessories || "-"}
+</Text>
+
+<Text style={{ fontSize: 9 }}>
+  <Text style={styles.subTitles}>Equivalent Makes: </Text>
+  {equivalentMakes || "-"}
+</Text>
+
                 </View>
                 
                 {hasImage1 && (
@@ -571,57 +561,47 @@ const renderLayoutB = (props, getImage) => {
             {/* Top Row: Project Typified On Box + Image 7 (if exists) */}
             <View style={{width: "100%", flexDirection: "row", marginBottom: hasImage7 ? 8 : 0}}>
                 {/* Left side: Project Typified On WITH BOX */}
-                <View style={[
-                    hasImage7 ? {width: "50%", paddingRight: 8} : {width: "100%", paddingRight: 8},
-                    {border: '1px solid #ccc', borderRadius: 4, padding: 8, backgroundColor: '#f9f9f9'}
-                ]}>
+                <View
+  style={{
+    width: hasImage7 ? "50%" : "100%",
+    paddingRight: 8,
+  }}
+>
+
                     <View style={{marginBottom: 8}}>
-                        <Text style={{...styles.titles, textAlign: "center", width: "100%"}}>Project Typified On</Text>
+                        <Text
+  style={{
+    ...styles.titles,
+    textAlign: "left",
+    marginLeft: 4,
+  }}
+>
+  Project Typified On
+</Text>
+
                     </View>
                     
                     {/* Manufacturer */}
-                    <View style={{flexDirection: "row", marginBottom: 6}}>
-                        <Text style={{...styles.subTitles, width: "35%"}}>Manufacturer</Text>
-                        <Text style={{
-                            width: "65%",
-                            fontSize: 9,
-                            marginLeft: 8,
-                            verticalAlign: "sub"
-                        }}>{manufacturer || ""}</Text>
-                    </View>
-                    
-                    {/* Catalogue No. */}
-                    <View style={{flexDirection: "row", marginBottom: 6}}>
-                        <Text style={{...styles.subTitles, width: "35%"}}>Catalogue No.</Text>
-                        <Text style={{
-                            width: "65%",
-                            fontSize: 9,
-                            marginLeft: 8,
-                            verticalAlign: "sub"
-                        }}>{catalogueNo || ""}</Text>
-                    </View>
-                    
-                    {/* Accessories */}
-                    <View style={{flexDirection: "row", marginBottom: 6}}>
-                        <Text style={{...styles.subTitles, width: "35%"}}>Accessories</Text>
-                        <Text style={{
-                            width: "65%",
-                            fontSize: 9,
-                            marginLeft: 8,
-                            verticalAlign: "sub"
-                        }}>{accessories || ""}</Text>
-                    </View>
-                    
-                    {/* Equivalent Makes */}
-                    <View style={{flexDirection: "row", marginBottom: 6}}>
-                        <Text style={{...styles.subTitles, width: "35%"}}>Equivalent Makes</Text>
-                        <Text style={{
-                            width: "65%",
-                            fontSize: 9,
-                            marginLeft: 8,
-                            verticalAlign: "sub"
-                        }}>{equivalentMakes || ""}</Text>
-                    </View>
+                  <Text style={{ fontSize: 9, marginBottom: 3 }}>
+  <Text style={styles.subTitles}>Manufacturer: </Text>
+  {manufacturer || "-"}
+</Text>
+
+<Text style={{ fontSize: 9, marginBottom: 3 }}>
+  <Text style={styles.subTitles}>Catalogue No: </Text>
+  {catalogueNo || "-"}
+</Text>
+
+<Text style={{ fontSize: 9, marginBottom: 3 }}>
+  <Text style={styles.subTitles}>Accessories: </Text>
+  {accessories || "-"}
+</Text>
+
+<Text style={{ fontSize: 9 }}>
+  <Text style={styles.subTitles}>Equivalent Makes: </Text>
+  {equivalentMakes || "-"}
+</Text>
+
                 </View>
                 
                 {hasImage7 && (
@@ -1010,7 +990,7 @@ export const MyDocument = (props) => {
                     <View style={styles.blackDivider}/>
 
                     <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
-                        <Text style={{fontSize: 15}}>{`AREA :`}</Text>
+                        <Text style={{fontSize: 14}}>{`AREA :`}</Text>
                         <Text
                             style={{
                                 width: "40%",

@@ -64,10 +64,24 @@ const styles = StyleSheet.create({
         fontWeight: 400,
         fontFamily: 'Open Sans',
         color: Colors.PdfSubtitles
-    }
-});
+    },
+    selectedIndicator: {
+        backgroundColor: '#e8f5e8',
+        borderLeft: '3px solid #4CAF50'
+    },
+  });
 
 const height = 42;
+
+// Helper function to get selected fixtures from storage
+const getSelectedFixtures = () => {
+    try {
+        const savedSelections = getValueFromStorage(StorageKeys.selectedFixtures);
+        return savedSelections ? JSON.parse(savedSelections) : {};
+    } catch {
+        return {};
+    }
+};
 
 const DetailPage = (props) => {
     const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
@@ -80,6 +94,20 @@ const DetailPage = (props) => {
 
     return (
         <View>
+            {/* Selected fixture indicator */}
+            <View style={{ 
+                position: 'absolute', 
+                top: 5, 
+                left: 5, 
+                padding: '3px 6px', 
+                borderRadius: '3px',
+                zIndex: 1000 
+            }}>
+                <Text style={{ fontSize: 8, fontWeight: 'bold', color: 'white' }}>
+                    
+                </Text>
+            </View>
+            
             {/* Debug indicator showing which layout is being used */}
             <View style={{ 
                 position: 'absolute', 
@@ -198,7 +226,7 @@ const DetailPage = (props) => {
             marginLeft: 12,
             marginTop: 2,
             height: "100%"
-        }}>{props.getValue("Special Considerations")}</Text>  {/* ✅ FIXED - removed the dot */}
+        }}>{props.getValue("Special Considerations")}</Text>
     </View>
 </View>
                 </View>
@@ -210,8 +238,8 @@ const DetailPage = (props) => {
                 <View style={{width: "55%", height: "100%", flexDirection: "column"}}>
                     <Text
     style={{
-        position: "absolute",   // 🔑 KEY
-        top: -15,                // places text above the line
+        position: "absolute",
+        top: -15,
         right: 5,
         fontSize: 9,
         fontFamily: "Open Sans",
@@ -351,12 +379,11 @@ const hasImage = (props, getImage, imageId) => {
     const s3Image = props.getValue(imageId);
     const localImage = getImage(imageId);
     
-    // Check if image exists in S3 OR local storage
     return (s3Image != null && s3Image !== "") || 
            (localImage != null && localImage !== Icons.test);
 };
 
-// Helper function for Layout A - WITH BOX RESTORED
+// Helper function for Layout A
 const renderLayoutA = (props, getImage) => {
     const hasImage1 = hasImage(props, getImage, "image1");
     const hasImage2 = hasImage(props, getImage, "image2");
@@ -365,7 +392,6 @@ const renderLayoutA = (props, getImage) => {
     const imageCount = [hasImage2, hasImage3, hasImage4].filter(Boolean).length;
     const hasImage10 = hasImage(props, getImage, "image10");
 
-    // Get the values for Project Typified On fields
     const manufacturer = props.getValue("Manufacturer");
     const catalogueNo = props.getValue("Catalogue No.");
     const accessories = props.getValue("Accessories");
@@ -375,7 +401,7 @@ const renderLayoutA = (props, getImage) => {
         <>
             {/* Top Row: Project Typified On Box + Image 1 (if exists) */}
             <View style={{width: "100%", flexDirection: "row", marginBottom: hasImage1 ? 8 : 0}}>
-                {/* Project Typified On Section WITH BOX */}
+                {/* Project Typified On Section */}
                 <View
   style={{
     width: hasImage1 ? "50%" : "100%",
@@ -387,8 +413,8 @@ const renderLayoutA = (props, getImage) => {
                         <Text
   style={{
     ...styles.titles,
-    textAlign: "left",   // 🔥 move title left
-    marginLeft: 4,      // 🔥 control left position
+    textAlign: "left",
+    marginLeft: 4,
   }}
 >
   Project Typified On
@@ -436,7 +462,7 @@ const renderLayoutA = (props, getImage) => {
                 <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey, marginVertical: 8}}/>
             )}
             
-{/* Bottom Row: Images 2, 3, 4 — NO GAP */}
+{/* Bottom Row: Images 2, 3, 4 */}
 {(hasImage2 || hasImage3 || hasImage4) && (
   <View
     style={{
@@ -456,7 +482,7 @@ const renderLayoutA = (props, getImage) => {
 >
 
         <Image
-          style={{ height: 90, width: "85%" }}   // 🔥 FIXED HEIGHT
+          style={{ height: 90, width: "85%" }}
           src={props.getValue("image2") == null
             ? getImage("image2")
             : S3BaseUrl + props.getValue("image2")}
@@ -500,12 +526,9 @@ const renderLayoutA = (props, getImage) => {
   </View>
 )}
 
-
-
-            {/* 🔥 IMAGE 10 – FULL WIDTH ROW BELOW OPTION A IMAGES */}
+            {/* IMAGE 10 */}
 {hasImage10 && (
   <>
-    {/* Divider */}
     <View
       style={{
         width: "100%",
@@ -515,7 +538,6 @@ const renderLayoutA = (props, getImage) => {
       }}
     />
 
-    {/* Image 10 Row */}
     <View
       style={{
         width: "100%",
@@ -543,14 +565,13 @@ const renderLayoutA = (props, getImage) => {
     );
 };
 
-// Helper function for Layout B - WITH BOX RESTORED
+// Helper function for Layout B
 const renderLayoutB = (props, getImage) => {
     const hasImage7 = hasImage(props, getImage, "image7");
     const hasImage8 = hasImage(props, getImage, "image8");
     const hasImage9 = hasImage(props, getImage, "image9");
     const hasImage11 = hasImage(props, getImage, "image11");
 
-    // Get the values for Project Typified On fields
     const manufacturer = props.getValue("Manufacturer");
     const catalogueNo = props.getValue("Catalogue No.");
     const accessories = props.getValue("Accessories");
@@ -560,7 +581,7 @@ const renderLayoutB = (props, getImage) => {
         <>
             {/* Top Row: Project Typified On Box + Image 7 (if exists) */}
             <View style={{width: "100%", flexDirection: "row", marginBottom: hasImage7 ? 8 : 0}}>
-                {/* Left side: Project Typified On WITH BOX */}
+                {/* Left side: Project Typified On */}
                 <View
   style={{
     width: hasImage7 ? "50%" : "100%",
@@ -609,12 +630,30 @@ const renderLayoutB = (props, getImage) => {
                         <View style={{width: 1, height: 180, backgroundColor: Colors.Grey, marginHorizontal: 8}}/>
                         
                         {/* Right side: Image 7 */}
-                        <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                            <Image 
-                                style={{maxHeight: 200, maxWidth: "90%", padding: 8}}
-                                src={props.getValue("image7") == null ? getImage("image7") : S3BaseUrl + props.getValue("image7")}
-                            />
-                        </View>
+                       <View
+  style={{
+    width: "50%",
+    height: 260,
+    justifyContent: "center",
+    alignItems: "center",
+        marginTop: 3,   // ✅ GAP BETWEEN TEXT & IMAGE
+  }}
+>
+  <Image
+    style={{
+      height: "100%",
+      width: "auto",
+      maxWidth: "95%",
+      objectFit: "contain",
+    }}
+    src={
+      props.getValue("image7")
+        ? S3BaseUrl + props.getValue("image7")
+        : getImage("image7")
+    }
+  />
+</View>
+
                     </>
                 )}
             </View>
@@ -640,7 +679,7 @@ const renderLayoutB = (props, getImage) => {
         width: "100%",
         flexDirection: "row",
         alignItems: "flex-start",
-        marginTop: 0,
+        marginTop: 3,
     }}
 >
 
@@ -712,10 +751,9 @@ const renderLayoutB = (props, getImage) => {
                     
                 </View>
             )}
-            {/* 🔥 IMAGE 11 – FULL WIDTH ROW (OPTION B) */}
+            {/* IMAGE 11 */}
 {hasImage11 && (
   <>
-    {/* Divider */}
     <View
       style={{
         width: "100%",
@@ -725,7 +763,6 @@ const renderLayoutB = (props, getImage) => {
       }}
     />
 
-    {/* Image 11 */}
     <View
       style={{
         width: "100%",
@@ -758,12 +795,25 @@ const ImagePage = (props) => {
         return images[props.area]?.[props.getValue("Reference")]?.[imageId] ?? Icons.test;
     };
     
-    // Check if images exist
     const hasImage5 = hasImage(props, getImage, "image5");
     const hasImage6 = hasImage(props, getImage, "image6");
 
     return (
         <View>
+            {/* Selected fixture indicator */}
+            <View style={{ 
+                position: 'absolute', 
+                top: 5, 
+                left: 5, 
+                padding: '3px 6px', 
+                borderRadius: '3px',
+                zIndex: 1000 
+            }}>
+                <Text style={{ fontSize: 8, fontWeight: 'bold', color: 'white' }}>
+                    
+                </Text>
+            </View>
+            
             <View style={{flexDirection: "row"}}>
                 <View style={{width: "60%", flexDirection: "column", height: "100%"}}>
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
@@ -792,12 +842,32 @@ const ImagePage = (props) => {
                     <Text style={{margin: 3, fontSize: 10, width: "100%", textAlign: "center"}}>{imagesLeft[0]}</Text>
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
 
-                    {hasImage5 && (
-                        <View style={{width: "100%", justifyContent: "center", alignItems: "center", flex: 1}}>
-                            <Image style={{maxHeight: 200, padding: 8}}
-                                   src={props.getValue("image5") == null ? getImage("image5") : S3BaseUrl + props.getValue("image5")}/>
-                        </View>
-                    )}
+                   {hasImage5 && (
+  <View
+    style={{
+      width: "100%",
+      height: 240,
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: 4,
+    }}
+  >
+    <Image
+      style={{
+        maxWidth: "100%",
+        maxHeight: "100%",
+        objectFit: "contain",
+      }}
+      src={
+        props.getValue("image5")
+          ? S3BaseUrl + props.getValue("image5")
+          : getImage("image5")
+      }
+    />
+  </View>
+)}
+
+
                 </View>
                 <View style={{width: 1, backgroundColor: Colors.Grey, marginHorizontal: 4}}/>
                 <View style={{width: "55%", flexDirection: "column", position: "relative"}}>
@@ -855,14 +925,32 @@ const ImagePage = (props) => {
                     <Text style={{margin: 2, fontSize: 10, width: "100%", textAlign: "center"}}>{imagesRight[0]}</Text>
 
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
-                    {hasImage6 && (
-                        <View style={{width: "100%", flexDirection: "row"}}>
-                            <View style={{width: "100%", justifyContent: "center", alignItems: "center", flex: 1}}>
-                                <Image style={{maxHeight: 200, padding: 8}}
-                                       src={props.getValue("image6") == null ? getImage("image6") : S3BaseUrl + props.getValue("image6")}/>
-                            </View>
-                        </View>
-                    )}
+                 {hasImage6 && (
+  <View
+    style={{
+      width: "100%",
+      height: 400,
+      justifyContent: "center",
+      alignItems: "center",
+    }}
+  >
+    <Image
+      style={{
+        height: "100%",
+        width: "auto",
+        maxWidth: "95%",
+        objectFit: "contain",
+      }}
+      src={
+        props.getValue("image6")
+          ? S3BaseUrl + props.getValue("image6")
+          : getImage("image6")
+      }
+    />
+  </View>
+)}
+   
+
                 </View>
             </View>
             <View style={{marginTop: 200, padding: 0, flexDirection: "row", display: "flex", width: "100%"}}>
@@ -876,9 +964,9 @@ const ImagePage = (props) => {
                             const revision = props.revision || "";
                             const projectInitial = props.project
                                 ? props.project
-                                    .split(/\s|,/)                // split by space or comma
-                                    .filter(Boolean)               // remove empty strings
-                                    .map(word => word.charAt(0))   // take first letter of each word
+                                    .split(/\s|,/)
+                                    .filter(Boolean)
+                                    .map(word => word.charAt(0))
                                     .join("")
                                     .toUpperCase()
                                 : "-";
@@ -935,15 +1023,44 @@ export const MyDocument = (props) => {
         ]
     });
 
-    var fixtureCount = 0;
-    (props.getValue("areas")?.keys ?? []).forEach(areaName => {
-        fixtureCount += props.getValue("areas").values[areaName].fixtures.keys.length;
-    })
+    // Get selected fixtures from storage
+    const selectedFixtures = getSelectedFixtures();
+    
+    // Calculate which fixtures are selected and organize them by area
+    let selectedFixtureCount = 0;
+    const selectedAreas = [];
+    
+    // If no fixtures are selected, show all fixtures (backward compatibility)
+    const showAllFixtures = Object.keys(selectedFixtures).length === 0;
+    
+    props.getValue("areas")?.keys.forEach(areaName => {
+        const areaFixtures = props.getValue("areas").values[areaName].fixtures.keys;
+        let selectedInArea = [];
+        
+        if (showAllFixtures) {
+            // Show all fixtures if none are selected
+            selectedInArea = areaFixtures;
+        } else {
+            // Show only selected fixtures
+            selectedInArea = areaFixtures.filter(fixture => selectedFixtures[fixture]);
+        }
+        
+        if (selectedInArea.length > 0) {
+            selectedAreas.push({
+                name: areaName,
+                fixtures: selectedInArea
+            });
+            selectedFixtureCount += selectedInArea.length;
+        }
+    });
+
+    // Calculate total pages
+    const totalPages = (selectedFixtureCount * 2) + 1; // +1 for cover page
 
     return (
         <PDFViewer showToolbar={true} style={styles.PDFViewer}>
             <Document>
-                {/* Cover Page */}
+                {/* Cover Page - Always show */}
                 <Page
                     size="A4"
                     orientation="landscape"
@@ -1021,6 +1138,29 @@ export const MyDocument = (props) => {
                         </Text>
                     </View>
 
+                    {/* Selected Fixtures Summary */}
+                    <View style={{ 
+                        marginTop: 20, 
+                        marginLeft: 120,
+                        padding: 10,
+                        borderRadius: 5,
+                        border: '1px solid',
+                    
+                    }}>
+                        <Text style={{fontSize: 12, fontWeight: 'bold', marginBottom: 5}}>
+                            {showAllFixtures ? '' : ''}
+                        </Text>
+                        <Text style={{fontSize: 10}}>
+                            {showAllFixtures 
+                                ? ''
+                                : ``}
+                        </Text>
+                        {!showAllFixtures && (
+                            <Text style={{fontSize: 9, color: '#666', marginTop: 5}}>
+                            </Text>
+                        )}
+                    </View>
+
                     {/* Project Code */}
                     <View
                         style={{
@@ -1080,28 +1220,69 @@ export const MyDocument = (props) => {
 
                 </Page>
 
-                {/* Detail Pages */}
-                {props.getValue("areas")?.keys.map((area, areaIndex) => {
-                    return props.getValue("areas").values[area]?.fixtures.keys != null &&
-                        props.getValue("areas").values[area].fixtures.keys.map((reference, referenceIndex) => {
-                            const fixtureData = props.getValue("areas").values[area].fixtures.values[reference];
+                {/* If no fixtures at all, show message page */}
+                {selectedFixtureCount === 0 ? (
+                    <Page
+                        size="A4"
+                        orientation="landscape"
+                        style={styles.page}
+                        stage={props.getValue("stage")}
+                    >
+                        <View style={{ 
+                            display: 'flex', 
+                            justifyContent: 'center', 
+                            alignItems: 'center',
+                            height: '100%',
+                            padding: 40
+                        }}>
+                            <Text style={{ 
+                                fontSize: 18, 
+                                color: '#666',
+                                fontWeight: 'bold',
+                                marginBottom: 20
+                            }}>
+                                No Fixtures Available
+                            </Text>
+                            <Text style={{ 
+                                fontSize: 12, 
+                                color: '#999',
+                                textAlign: 'center'
+                            }}>
+                                There are no fixtures to display in the PDF.{'\n'}
+                                Please add fixtures to the project first.
+                            </Text>
+                        </View>
+                    </Page>
+                ) : (
+                    /* Detail Pages for Selected Fixtures */
+                    selectedAreas.map((area, areaIndex) => {
+                        let fixtureIndexOffset = 0;
+                        
+                        // Calculate offset for page numbers
+                        for (let i = 0; i < areaIndex; i++) {
+                            fixtureIndexOffset += selectedAreas[i].fixtures.length;
+                        }
+                        
+                        return area.fixtures.map((reference, referenceIndex) => {
+                            const fixtureData = props.getValue("areas").values[area.name].fixtures.values[reference];
+                            const pageIndex = fixtureIndexOffset + referenceIndex;
                             
                             return (
-                                <React.Fragment key={`${area}-${reference}`}>
-                                    {/* Detail Page */}
+                                <React.Fragment key={`${area.name}-${reference}`}>
+                                    {/* Detail Page - Page 1 */}
                                     <Page
                                         size="A4"
                                         orientation="landscape"
                                         style={styles.page}
                                         stage={props.getValue("stage")}
-                                          wrap={false}
+                                        wrap={false}
                                     >
                                         <DetailPage
                                             project={props.getValue("projectName")}
                                             location={props.getValue("location")}
-                                            area={area}
-                                            pageNumber={(areaIndex + referenceIndex) * 2 + 1}
-                                            totalPages={fixtureCount * 2}
+                                            area={area.name}
+                                            pageNumber={pageIndex * 2 + 2} // +2 because cover is page 1
+                                            totalPages={totalPages}
                                             dwg={props.getValue("dwgRef")}
                                             revision={props.getValue("revision")}
                                             stage={props.getValue("stage")}
@@ -1110,21 +1291,21 @@ export const MyDocument = (props) => {
                                         />
                                     </Page>
 
-                                    {/* Image Page */}
+                                    {/* Image Page - Page 2 */}
                                     <Page
                                         size="A4"
                                         orientation="landscape"
                                         style={styles.page}
                                         stage={props.getValue("stage")}
-                                          wrap={false}
+                                        wrap={false}
                                     >
                                         <ImagePage
                                             project={props.getValue("projectName")}
                                             location={props.getValue("location")}
-                                            pageNumber={(areaIndex + referenceIndex) * 2 + 2}
-                                            totalPages={fixtureCount * 2}
+                                            pageNumber={pageIndex * 2 + 3} // +3 because cover is page 1
+                                            totalPages={totalPages}
                                             dwg={props.getValue("dwgRef")}
-                                            area={area}
+                                            area={area.name}
                                             revision={props.getValue("revision")}
                                             stage={props.getValue("stage")}
                                             getValue={name => fixtureData[name]}
@@ -1134,11 +1315,12 @@ export const MyDocument = (props) => {
                                 </React.Fragment>
                             );
                         });
-                })}
+                    })
+                )}
 
             </Document>
         </PDFViewer>
-    )
+    );
 };
 
 const formatDate = (dateString) => {

@@ -292,6 +292,38 @@ export default function LightFixtureForm() {
     const images = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
 
     const fixtures = formData.areas?.values?.[selectedArea]?.fixtures?.keys ?? [];
+    // Add near your other state declarations in FixtureDetails.tsx
+const [selectedFixtures, setSelectedFixtures] = useState<Record<string, boolean>>({});
+const [selectAll, setSelectAll] = useState(false);
+
+// Add selection handlers
+const handleFixtureSelect = (fixtureRef: string) => {
+  setSelectedFixtures(prev => ({
+    ...prev,
+    [fixtureRef]: !prev[fixtureRef]
+  }));
+};
+
+const handleSelectAll = () => {
+  const allFixtures = {};
+  fixtures.forEach(fixture => {
+    allFixtures[fixture] = !selectAll;
+  });
+  setSelectedFixtures(allFixtures);
+  setSelectAll(!selectAll);
+};
+
+// Save selected fixtures to localStorage to persist across refreshes
+useEffect(() => {
+  const savedSelections = getValueFromStorage(StorageKeys.selectedFixtures);
+  if (savedSelections) {
+    setSelectedFixtures(JSON.parse(savedSelections));
+  }
+}, []);
+
+useEffect(() => {
+  setValueInStorage(StorageKeys.selectedFixtures, JSON.stringify(selectedFixtures));
+}, [selectedFixtures]);
 
     React.useState(() => {
         GetAllProjects().then(fetchedProjects => {
@@ -1879,20 +1911,94 @@ const renameArea = (oldName, newName) => {
                                 <FormRow label="Location" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={formData.location} type="text" onChange={(e) => handleFieldChange('Location', e.target.value)} style={{ width: '100%' }} /></FormRow>
                                 <FormRow label="Area" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={selectedArea} type="text" onChange={(e) => handleFieldChange('Area', e.target.value)} style={{ width: '100%' }} /></FormRow>
                             </fieldset>
-                            <fieldset disabled={canAddFixture === false} style={{ padding: 0, border: "0", backgroundColor: "#9E9E9E", height: "100%", width: "35%", alignContent: "center" }}>
-                                <Dropdown
-                                    key={selectedArea}
-                                    delete={canEdit && deleteFixture}
-                                    capital={true}
-                                    setValue={canEdit && addFixture}
-                                    data={selectedFixture}
-                                    showAdd={true}
-                                    onSelect={setSelectedFixture}
-                                    values={fixtures}
-                                    handleChange={(e) => {
-                                        setSelectedFixture(e.target.value);
-                                    }} />
-                            </fieldset>
+                            {/* Current fixture dropdown area - Modify this section */}
+<fieldset disabled={canAddFixture === false} style={{ padding: 0, border: "0", backgroundColor: "#9E9E9E", height: "100%", width: "35%", alignContent: "center" }}>
+  <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+    
+    {/* SELECT ALL CHECKBOX */}
+    <div style={{ display: 'flex', alignItems: 'center', padding: '4px 8px', backgroundColor: '#f0f0f0' }}>
+      <input
+        type="checkbox"
+        checked={selectAll}
+        onChange={handleSelectAll}
+        style={{ marginRight: '8px' }}
+      />
+      <span style={{ fontSize: '12px', fontWeight: 'bold' }}>Select All Fixtures</span>
+    </div>
+    
+    <Dropdown
+      key={selectedArea}
+      delete={canEdit && deleteFixture}
+      capital={true}
+      setValue={canEdit && addFixture}
+      data={selectedFixture}
+      showAdd={true}
+      onSelect={setSelectedFixture}
+      values={fixtures}
+      handleChange={(e) => {
+        setSelectedFixture(e.target.value);
+      }}
+    />
+    
+    {/* FIXTURE CHECKBOX LIST */}
+    <div style={{ 
+      maxHeight: '150px', 
+      overflowY: 'auto', 
+      backgroundColor: 'white',
+      borderTop: '1px solid #ccc'
+    }}>
+      {fixtures.map(fixture => (
+        <div 
+          key={fixture} 
+          style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            padding: '4px 8px',
+            backgroundColor: fixture === selectedFixture ? '#e3f2fd' : 'transparent'
+          }}
+          onClick={() => setSelectedFixture(fixture)}
+        >
+          <input
+            type="checkbox"
+            checked={!!selectedFixtures[fixture]}
+            onChange={(e) => {
+              e.stopPropagation();
+              handleFixtureSelect(fixture);
+            }}
+            style={{ marginRight: '8px' }}
+          />
+          <span style={{ 
+            fontSize: '12px',
+            cursor: 'pointer',
+            flex: 1
+          }}>
+            {fixture}
+          </span>
+          
+          {/* Selection indicator */}
+          {selectedFixtures[fixture] && (
+            <span style={{ 
+              color: 'green', 
+              fontSize: '10px',
+              marginLeft: '8px'
+            }}>✓ Selected</span>
+          )}
+        </div>
+      ))}
+    </div>
+    
+    {/* Selected count */}
+    <div style={{ 
+      padding: '4px 8px', 
+      fontSize: '11px', 
+      color: '#666',
+      backgroundColor: '#f8f8f8',
+      borderTop: '1px solid #ddd'
+    }}>
+      Selected: {Object.values(selectedFixtures).filter(Boolean).length} of {fixtures.length}
+    </div>
+  </div>
+</fieldset>
 
                         </div>
 

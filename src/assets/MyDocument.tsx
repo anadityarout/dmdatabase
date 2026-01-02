@@ -925,20 +925,20 @@ const ImagePage = (props) => {
                     <Text style={{margin: 2, fontSize: 10, width: "100%", textAlign: "center"}}>{imagesRight[0]}</Text>
 
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
-                 {hasImage6 && (
+                                    {hasImage6 && (
   <View
     style={{
       width: "100%",
       height: 400,
       justifyContent: "center",
       alignItems: "center",
+      marginTop: 10,
     }}
   >
     <Image
       style={{
-        height: "100%",
-        width: "auto",
-        maxWidth: "95%",
+        maxWidth: "100%",
+        maxHeight: "100%",
         objectFit: "contain",
       }}
       src={
@@ -953,7 +953,7 @@ const ImagePage = (props) => {
 
                 </View>
             </View>
-            <View style={{marginTop: 200, padding: 0, flexDirection: "row", display: "flex", width: "100%"}}>
+            <View style={{marginTop: 100, padding: 0, flexDirection: "row", display: "flex", width: "100%"}}>
                 <View style={{flex: 1, justifyContent: "flex-end", marginRight: "2px"}}>
                     <Text style={{fontSize: 9, textAlign: "right"}}>
                         {(() => {

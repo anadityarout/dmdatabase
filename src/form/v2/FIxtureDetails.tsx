@@ -288,7 +288,6 @@ export default function LightFixtureForm() {
     const [saving, setSaving] = useState(false);
     const [fetching, setFetching] = useState(true);
     const [size, setSize] = useState(0);
-
     const images = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
 
     const fixtures = formData.areas?.values?.[selectedArea]?.fixtures?.keys ?? [];
@@ -461,6 +460,42 @@ const renameArea = (oldName, newName) => {
     context.setCurrentState(projects.current[selectedProject]);
     setKey(k => k + 1);
 };
+// ✅ RENAME FIXTURE (ADD THIS HERE)
+const renameFixture = (oldRef, newRef) => {
+  if (!newRef || newRef.trim() === "" || oldRef === newRef) return;
+
+  newRef = newRef.trim();
+
+  const fixtures = formData.areas.values[selectedArea].fixtures;
+
+  // Prevent duplicate fixture reference
+  if (fixtures.keys.includes(newRef)) {
+    alert("A fixture with this reference already exists!");
+    return;
+  }
+
+  // 1️⃣ Update key in keys array
+  const index = fixtures.keys.indexOf(oldRef);
+  if (index !== -1) {
+    fixtures.keys[index] = newRef;
+  }
+
+  // 2️⃣ Move fixture data
+  fixtures.values[newRef] = fixtures.values[oldRef];
+  delete fixtures.values[oldRef];
+
+  // 3️⃣ Update reference inside fixture data
+  fixtures.values[newRef]["Reference"] = newRef;
+
+  // 4️⃣ Save + refresh UI
+  projects.current[selectedProject].metadata = JSON.stringify(formData);
+  setFormData({ ...formData });
+  setSelectedFixture(newRef);
+  setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+  context.setCurrentState(projects.current[selectedProject]);
+  setKey(k => k + 1);
+};
+
 
     const addArea = (areaName) => {
         formData.areas.keys.push(areaName);
@@ -1911,7 +1946,7 @@ const renameArea = (oldName, newName) => {
                                 <FormRow label="Location" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={formData.location} type="text" onChange={(e) => handleFieldChange('Location', e.target.value)} style={{ width: '100%' }} /></FormRow>
                                 <FormRow label="Area" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={selectedArea} type="text" onChange={(e) => handleFieldChange('Area', e.target.value)} style={{ width: '100%' }} /></FormRow>
                             </fieldset>
-                            {/* Current fixture dropdown area - Modify this section */}
+{/* Current fixture dropdown area - Modify this section */}
 <fieldset disabled={canAddFixture === false} style={{ padding: 0, border: "0", backgroundColor: "#9E9E9E", height: "100%", width: "35%", alignContent: "center" }}>
   <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
     
@@ -1954,34 +1989,63 @@ const renameArea = (oldName, newName) => {
             display: 'flex', 
             alignItems: 'center', 
             padding: '4px 8px',
-            backgroundColor: fixture === selectedFixture ? '#e3f2fd' : 'transparent'
+            backgroundColor: fixture === selectedFixture ? '#e3f2fd' : 'transparent',
+            justifyContent: 'space-between'
           }}
           onClick={() => setSelectedFixture(fixture)}
         >
-          <input
-            type="checkbox"
-            checked={!!selectedFixtures[fixture]}
-            onChange={(e) => {
-              e.stopPropagation();
-              handleFixtureSelect(fixture);
-            }}
-            style={{ marginRight: '8px' }}
-          />
-          <span style={{ 
-            fontSize: '12px',
-            cursor: 'pointer',
-            flex: 1
-          }}>
-            {fixture}
-          </span>
-          
-          {/* Selection indicator */}
-          {selectedFixtures[fixture] && (
+          <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+            <input
+              type="checkbox"
+              checked={!!selectedFixtures[fixture]}
+              onChange={(e) => {
+                e.stopPropagation();
+                handleFixtureSelect(fixture);
+              }}
+              style={{ marginRight: '8px' }}
+            />
             <span style={{ 
-              color: 'green', 
-              fontSize: '10px',
-              marginLeft: '8px'
-            }}>✓ Selected</span>
+              fontSize: '12px',
+              cursor: 'pointer',
+              flex: 1
+            }}>
+              {fixture}
+            </span>
+            
+            {/* Selection indicator */}
+            {selectedFixtures[fixture] && (
+              <span style={{ 
+                color: 'green', 
+                fontSize: '10px',
+                marginLeft: '8px'
+              }}>✓</span>
+            )}
+          </div>
+          
+          {/* ✏️ Rename Button */}
+          {canEdit && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                const newName = prompt("Enter new fixture reference:", fixture);
+                if (newName && newName.trim() !== "" && newName !== fixture) {
+                  renameFixture(fixture, newName.trim());
+                }
+              }}
+              style={{
+                padding: '2px 6px',
+                marginLeft: '8px',
+                fontSize: '10px',
+                cursor: 'pointer',
+                backgroundColor: '#4CAF50',
+                color: 'white',
+                border: 'none',
+                borderRadius: '3px',
+              }}
+              title="Rename Fixture"
+            >
+              ✏️
+            </button>
           )}
         </div>
       ))}
@@ -1993,9 +2057,11 @@ const renameArea = (oldName, newName) => {
       fontSize: '11px', 
       color: '#666',
       backgroundColor: '#f8f8f8',
-      borderTop: '1px solid #ddd'
+      borderTop: '1px solid #ddd',
+      display: 'flex',
+      justifyContent: 'space-between'
     }}>
-      Selected: {Object.values(selectedFixtures).filter(Boolean).length} of {fixtures.length}
+      
     </div>
   </div>
 </fieldset>

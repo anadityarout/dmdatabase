@@ -215,11 +215,18 @@ const ImageUploader  = ({
   )}
 
   {(binaryData ?? image ?? url) ? (
-    <img
-      src={binaryData ?? image ?? S3BaseUrl + url}
-      alt="uploaded"
-      style={{ maxWidth: "100%", maxHeight: "100%" }}
-    />
+   <img
+  src={binaryData ?? image ?? S3BaseUrl + url}
+  alt="uploaded"
+  style={{
+    maxWidth: "100%",
+    maxHeight: "100%",
+    width: "auto",
+    height: "auto",
+    objectFit: "contain",
+  }}
+/>
+
   ) : (
     <div style={{ fontSize: "0.9rem", color: "#555", textAlign: "center" }}>
       {label}
@@ -2068,14 +2075,12 @@ const renameFixture = (oldRef, newRef) => {
 
                         </div>
 
-                        <div style={{ fontSize: '0.85rem', marginBottom: '1rem', marginTop: '1rem' }}>
-                            {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Fixture Name"]}
-                        </div>
+                        
                         
                        {/* 🔥 IMAGE LAYOUT SELECTOR - Updated to use fixture data */}
 <div style={{ marginBottom: "0.5rem" }}>
   <label style={{ fontWeight: "600", marginRight: "8px" }}>
-    Image Option:
+    Image Layout:
   </label>
   <select
     value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}
@@ -2098,7 +2103,7 @@ const renameFixture = (oldRef, newRef) => {
     border: '1px solid #ccc',
     borderRadius: '3px'
   }}>
-    Current Layout: <strong>{formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}</strong>
+    Image Layout: <strong>{formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}</strong>
   </div>
 </div>
 

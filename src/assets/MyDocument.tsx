@@ -295,7 +295,7 @@ const DetailPage = (props) => {
                         width: "100%",
                         textAlign: "center",
                         margin: 2
-                    }}>{props.getValue("Fixture Name") ?? "Fixture name"}</Text>
+                    }}>{}</Text>
                     
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                     
@@ -482,7 +482,11 @@ const renderLayoutA = (props, getImage) => {
 >
 
         <Image
-          style={{ height: 90, width: "85%" }}
+          style={{
+    maxHeight: 90,
+    maxWidth: "85%",
+  }}
+
           src={props.getValue("image2") == null
             ? getImage("image2")
             : S3BaseUrl + props.getValue("image2")}
@@ -499,7 +503,10 @@ const renderLayoutA = (props, getImage) => {
 >
 
         <Image
-          style={{ height: 90, width: "85%" }}
+           style={{
+    maxHeight: 90,
+    maxWidth: "85%",
+  }}
           src={props.getValue("image3") == null
             ? getImage("image3")
             : S3BaseUrl + props.getValue("image3")}
@@ -516,7 +523,10 @@ const renderLayoutA = (props, getImage) => {
 >
 
         <Image
-          style={{ height: 90, width: "85%" }}
+           style={{
+    maxHeight: 90,
+    maxWidth: "85%",
+  }}
           src={props.getValue("image4") == null
             ? getImage("image4")
             : S3BaseUrl + props.getValue("image4")}
@@ -539,25 +549,25 @@ const renderLayoutA = (props, getImage) => {
     />
 
     <View
-      style={{
-        width: "100%",
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <Image
-        style={{
-          maxHeight: 140,
-          maxWidth: "95%",
-          padding: 1,
-        }}
-        src={
-          props.getValue("image10") == null
-            ? getImage("image10")
-            : S3BaseUrl + props.getValue("image10")
-        }
-      />
-    </View>
+  style={{
+    width: "100%",
+    maxHeight: 180,          // ✅ REQUIRED
+    justifyContent: "center",
+    alignItems: "center",
+  }}
+>
+  <Image
+    style={{
+      maxWidth: "65%",       // ✅ YOUR REQUIREMENT
+    }}
+    src={
+      props.getValue("image10")
+        ? S3BaseUrl + props.getValue("image10")
+        : getImage("image10")
+    }
+  />
+</View>
+
   </>
 )}
 
@@ -673,84 +683,66 @@ const renderLayoutB = (props, getImage) => {
 
             
             {/* Bottom Row: Images 8 and 9 (only show if they exist) */}
-            {(hasImage8 || hasImage9) && (
-                <View
+{(hasImage8 || hasImage9) && (
+  <View
     style={{
-        width: "100%",
-        flexDirection: "row",
-        alignItems: "flex-start",
-        marginTop: 3,
+      width: "100%",
+      flexDirection: "row",
+      marginTop: 6,
     }}
->
+  >
+    {hasImage8 && (
+      <View
+        style={{
+          width: hasImage9 ? "50%" : "100%",
+          minHeight: 100,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Image
+          style={{
+            maxHeight: 90,
+            maxWidth: "85%",
+          }}
+          src={
+            props.getValue("image8")
+              ? S3BaseUrl + props.getValue("image8")
+              : getImage("image8")
+          }
+        />
+      </View>
+    )}
 
-                    {/* Image 8 */}
-                    {hasImage8 && (
-                        <>
-                            {hasImage8 && hasImage9 ? (
-                                <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                                    <Image 
-                                        style={{
-    height: 90,
-    width: "85%",
-    padding: 0,
-}}
+    {hasImage8 && hasImage9 && (
+      <View style={{ width: 1, backgroundColor: Colors.Grey }} />
+    )}
 
-                                        src={props.getValue("image8") == null ? getImage("image8") : S3BaseUrl + props.getValue("image8")}
-                                    />
-                                </View>
-                            ) : (
-                                <View style={{width: "100%", justifyContent: "center", alignItems: "center"}}>
-                                    <Image 
-                                        style={{
-    height: 90,
-    width: "85%",
-    padding: 0,
-}}
-
-                                        src={props.getValue("image8") == null ? getImage("image8") : S3BaseUrl + props.getValue("image8")}
-                                    />
-                                </View>
-                            )}
-                        </>
-                    )}
-                    
-                    {hasImage8 && hasImage9 && (
-  <View style={{ width: 1, backgroundColor: Colors.Grey }} />
+    {hasImage9 && (
+      <View
+        style={{
+          width: hasImage8 ? "50%" : "100%",
+          minHeight: 100,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Image
+          style={{
+            maxHeight: 90,
+            maxWidth: "85%",
+          }}
+          src={
+            props.getValue("image9")
+              ? S3BaseUrl + props.getValue("image9")
+              : getImage("image9")
+          }
+        />
+      </View>
+    )}
+  </View>
 )}
-                    
-                    {/* Image 9 */}
-                    {hasImage9 && (
-                        <>
-                            {hasImage8 && hasImage9 ? (
-                                <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                                    <Image 
-                                        style={{
-    height: 90,
-    width: "85%",
-    padding: 0,
-}}
 
-                                        src={props.getValue("image9") == null ? getImage("image9") : S3BaseUrl + props.getValue("image9")}
-                                    />
-                                </View>
-                            ) : (
-                                <View style={{width: "100%", justifyContent: "center", alignItems: "center"}}>
-                                    <Image 
-                                        style={{
-    height: 90,
-    width: "85%",
-    padding: 0,
-}}
-
-                                        src={props.getValue("image9") == null ? getImage("image9") : S3BaseUrl + props.getValue("image9")}
-                                    />
-                                </View>
-                            )}
-                        </>
-                    )}
-                    
-                </View>
-            )}
             {/* IMAGE 11 */}
 {hasImage11 && (
   <>
@@ -763,25 +755,25 @@ const renderLayoutB = (props, getImage) => {
       }}
     />
 
-    <View
-      style={{
-        width: "100%",
-        justifyContent: "flex-start",
-        alignItems: "center",
-      }}
-    >
-      <Image
-        style={{
-          height: 140,
-          width: "95%",
-        }}
-        src={
-          props.getValue("image11")
-            ? S3BaseUrl + props.getValue("image11")
-            : getImage("image11")
-        }
-      />
-    </View>
+     <View
+  style={{
+    width: "100%",
+    maxHeight: 180,          // ✅ REQUIRED
+    justifyContent: "center",
+    alignItems: "center",
+  }}
+>
+  <Image
+    style={{
+      maxWidth: "65%",       // ✅ YOUR REQUIREMENT
+    }}
+    src={
+      props.getValue("image11")
+        ? S3BaseUrl + props.getValue("image11")
+        : getImage("image11")
+    }
+  />
+</View>
   </>
 )}
 

@@ -1133,7 +1133,7 @@ export const MyDocument = (props) => {
       </Text>
     </Text>
 
-    <Text style={{ fontSize: 14, marginTop: 1 }}>
+    <Text style={{ fontSize: 10, marginTop: 1,marginLeft: 50,}}>
       {props.getValue("revision")
         ? `(Revision ${props.getValue("revision")})`
         : "(Revision -)"}

@@ -101,8 +101,6 @@ export const getImageFileAsBinary = (file, callback) => {
   reader.readAsDataURL(file);
 };
 
-
-// 🔧 ImageUploader stays mostly same, just cleaner
 const ImageUploader  = ({
   label,
   handleImage,
@@ -113,7 +111,7 @@ const ImageUploader  = ({
   disabled,
   projectName,
   url,
-  onDelete, // ✅ ADD
+  onDelete,
 }) => {
   const [image, setImage] = React.useState(null);
   const [isFocused, setIsFocused] = React.useState(false);
@@ -128,13 +126,12 @@ const ImageUploader  = ({
     const uploadKey = `${folder}/${label}.jpg`;
 
     console.log("Uploading to S3:", uploadKey);
- const url =    await UploadFiles(uploadKey, compressedFile);
+    const url = await UploadFiles(uploadKey, compressedFile);
 
     
     onBinary?.(label, data);
     handleImage?.(label, compressedFile, url);
 });
-
 
             console.log("image: " + label)
             console.log("file: " + file.name)
@@ -171,7 +168,7 @@ const ImageUploader  = ({
   onBlur={() => setIsFocused(false)}
   tabIndex={0}
   style={{
-    position: "relative", // ✅ REQUIRED
+    position: "relative",
     border: isFocused ? "2px solid #007bff" : "1px solid #ccc",
     borderRadius: "0.5rem",
     display: "flex",
@@ -185,7 +182,6 @@ const ImageUploader  = ({
     outline: "none",
   }}
 >
-  {/* ❌ DELETE BUTTON */}
   {(binaryData || image || url) && (
     <div
       onClick={(e) => {
@@ -298,38 +294,38 @@ export default function LightFixtureForm() {
     const images = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
 
     const fixtures = formData.areas?.values?.[selectedArea]?.fixtures?.keys ?? [];
-    // Add near your other state declarations in FixtureDetails.tsx
-const [selectedFixtures, setSelectedFixtures] = useState<Record<string, boolean>>({});
-const [selectAll, setSelectAll] = useState(false);
+    const [selectedFixtures, setSelectedFixtures] = useState<Record<string, boolean>>({});
+    const [selectAll, setSelectAll] = useState(false);
+    
+    // 🔥 NEW: Add state to track source project for copying checkboxes
+    const [sourceProjectForCheckboxes, setSourceProjectForCheckboxes] = useState("");
 
-// Add selection handlers
-const handleFixtureSelect = (fixtureRef: string) => {
-  setSelectedFixtures(prev => ({
-    ...prev,
-    [fixtureRef]: !prev[fixtureRef]
-  }));
-};
+    const handleFixtureSelect = (fixtureRef: string) => {
+      setSelectedFixtures(prev => ({
+        ...prev,
+        [fixtureRef]: !prev[fixtureRef]
+      }));
+    };
 
-const handleSelectAll = () => {
-  const allFixtures = {};
-  fixtures.forEach(fixture => {
-    allFixtures[fixture] = !selectAll;
-  });
-  setSelectedFixtures(allFixtures);
-  setSelectAll(!selectAll);
-};
+    const handleSelectAll = () => {
+      const allFixtures = {};
+      fixtures.forEach(fixture => {
+        allFixtures[fixture] = !selectAll;
+      });
+      setSelectedFixtures(allFixtures);
+      setSelectAll(!selectAll);
+    };
 
-// Save selected fixtures to localStorage to persist across refreshes
-useEffect(() => {
-  const savedSelections = getValueFromStorage(StorageKeys.selectedFixtures);
-  if (savedSelections) {
-    setSelectedFixtures(JSON.parse(savedSelections));
-  }
-}, []);
+    useEffect(() => {
+      const savedSelections = getValueFromStorage(StorageKeys.selectedFixtures);
+      if (savedSelections) {
+        setSelectedFixtures(JSON.parse(savedSelections));
+      }
+    }, []);
 
-useEffect(() => {
-  setValueInStorage(StorageKeys.selectedFixtures, JSON.stringify(selectedFixtures));
-}, [selectedFixtures]);
+    useEffect(() => {
+      setValueInStorage(StorageKeys.selectedFixtures, JSON.stringify(selectedFixtures));
+    }, [selectedFixtures]);
 
     React.useState(() => {
         GetAllProjects().then(fetchedProjects => {
@@ -381,19 +377,14 @@ const handleFieldChange = (field, value) => {
     const fixture =
         formData.areas.values[selectedArea].fixtures.values[selectedFixture];
 
-    // Update the field normally
     fixture[field] = value;
 
-    // Debug log for imageLayout changes
     if (field === "imageLayout") {
         console.log("✅ SAVED imageLayout to fixture data:", value);
         console.log("Fixture data after save:", fixture);
     }
 
-    // ⭐ AUTO CALCULATE SYSTEM LUMEN/WATT
     if (field === "System Wattage" || field === "System Lumen") {
-        
-        // Remove all non-numeric characters (W, lm, spaces, text)
         const watt = parseFloat((fixture["System Wattage"] || "").replace(/[^0-9.]/g, ""));
         const lumen = parseFloat((fixture["System Lumen"] || "").replace(/[^0-9.]/g, ""));
 
@@ -404,7 +395,6 @@ const handleFieldChange = (field, value) => {
         }
     }
 
-    // Save and refresh UI
     projects.current[selectedProject].metadata = JSON.stringify(formData);
     setFormData(prev => ({ ...prev, ...formData }));
     context.setCurrentState(projects.current[selectedProject]);
@@ -414,7 +404,6 @@ const handleFieldChange = (field, value) => {
 
     const handleProjectChange = (field, value) => {
     if (field === 'projectName') {
-        // Only update the display name in formData
         formData.projectName = value;
         
         if (projects.current[selectedProject]) {
@@ -428,7 +417,6 @@ const handleFieldChange = (field, value) => {
         return;
     }
     
-    // For other fields
     formData[field] = value;
     
     if (projects.current[selectedProject]) {
@@ -446,20 +434,16 @@ const renameArea = (oldName, newName) => {
 
     newName = newName.trim();
 
-    // 1. Update area key in keys[]
     const index = formData.areas.keys.indexOf(oldName);
     if (index !== -1) formData.areas.keys[index] = newName;
 
-    // 2. Move fixtures to new area key
     formData.areas.values[newName] = formData.areas.values[oldName];
     delete formData.areas.values[oldName];
 
-    // 3. Update fixture "Area" field also
     formData.areas.values[newName].fixtures.keys.forEach(fx => {
         formData.areas.values[newName].fixtures.values[fx]["Area"] = newName;
     });
 
-    // 4. Save + Refresh UI
     projects.current[selectedProject].metadata = JSON.stringify(formData);
     setFormData({ ...formData });
     setSelectedArea(newName);
@@ -467,7 +451,7 @@ const renameArea = (oldName, newName) => {
     context.setCurrentState(projects.current[selectedProject]);
     setKey(k => k + 1);
 };
-// ✅ RENAME FIXTURE (ADD THIS HERE)
+
 const renameFixture = (oldRef, newRef) => {
   if (!newRef || newRef.trim() === "" || oldRef === newRef) return;
 
@@ -475,26 +459,21 @@ const renameFixture = (oldRef, newRef) => {
 
   const fixtures = formData.areas.values[selectedArea].fixtures;
 
-  // Prevent duplicate fixture reference
   if (fixtures.keys.includes(newRef)) {
     alert("A fixture with this reference already exists!");
     return;
   }
 
-  // 1️⃣ Update key in keys array
   const index = fixtures.keys.indexOf(oldRef);
   if (index !== -1) {
     fixtures.keys[index] = newRef;
   }
 
-  // 2️⃣ Move fixture data
   fixtures.values[newRef] = fixtures.values[oldRef];
   delete fixtures.values[oldRef];
 
-  // 3️⃣ Update reference inside fixture data
   fixtures.values[newRef]["Reference"] = newRef;
 
-  // 4️⃣ Save + refresh UI
   projects.current[selectedProject].metadata = JSON.stringify(formData);
   setFormData({ ...formData });
   setSelectedFixture(newRef);
@@ -502,7 +481,6 @@ const renameFixture = (oldRef, newRef) => {
   context.setCurrentState(projects.current[selectedProject]);
   setKey(k => k + 1);
 };
-
 
     const addArea = (areaName) => {
         formData.areas.keys.push(areaName);
@@ -533,32 +511,54 @@ const renameFixture = (oldRef, newRef) => {
         context.setCurrentState(projects.current[selectedProject]);
     };
 
+    // 🔥 MODIFIED: Update addFixture to copy checkbox marks from source project
     const addFixture = (fixture) => {
-    formData.areas.values[selectedArea].fixtures.keys.push(fixture);
+        formData.areas.values[selectedArea].fixtures.keys.push(fixture);
 
-    const baseFixture = {
-        "Application": Nomenclature.MountingLabels[fixture[0]],
-        "Mounting": Nomenclature.MountingLabels[fixture[1]],
-        "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
-        "Area": selectedArea,
-        "Reference": fixture,
+        const baseFixture = {
+            "Application": Nomenclature.MountingLabels[fixture[0]],
+            "Mounting": Nomenclature.MountingLabels[fixture[1]],
+            "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
+            "Area": selectedArea,
+            "Reference": fixture,
+            "imageLayout": "A",
+            ...DEFAULT_FIXTURE_VALUES
+        };
 
-        // ⭐ Set default image layout
-        "imageLayout": "A",
+        // 🔥 NEW: Copy checkbox values from source project if exists
+        if (sourceProjectForCheckboxes && projects.current[sourceProjectForCheckboxes]) {
+            const sourceMetadata = JSON.parse(projects.current[sourceProjectForCheckboxes].metadata);
+            
+            // Find a fixture from source project to copy checkboxes from
+            const sourceAreas = sourceMetadata.areas?.values || {};
+            const firstSourceArea = Object.keys(sourceAreas)[0];
+            
+            if (firstSourceArea) {
+                const sourceFixtures = sourceAreas[firstSourceArea]?.fixtures?.values || {};
+                const firstSourceFixture = Object.keys(sourceFixtures)[0];
+                
+                if (firstSourceFixture) {
+                    const sourceFixtureData = sourceFixtures[firstSourceFixture];
+                    
+                    // Copy all checkbox fields (fields ending with "-check")
+                    Object.keys(sourceFixtureData).forEach(key => {
+                        if (key.endsWith("-check") && sourceFixtureData[key] === true) {
+                            baseFixture[key] = true;
+                        }
+                    });
+                }
+            }
+        }
 
-        // ⭐ Inject your screenshot default values
-        ...DEFAULT_FIXTURE_VALUES
+        formData.areas.values[selectedArea].fixtures.values[fixture] = baseFixture;
+
+        // Update storage + UI
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData(prev => ({ ...prev, ...formData }));
+        setSelectedFixture(fixture);
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        context.setCurrentState(projects.current[selectedProject]);
     };
-
-    formData.areas.values[selectedArea].fixtures.values[fixture] = baseFixture;
-
-    // Update storage + UI
-    projects.current[selectedProject].metadata = JSON.stringify(formData);
-    setFormData(prev => ({ ...prev, ...formData }));
-    setSelectedFixture(fixture);
-    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-    context.setCurrentState(projects.current[selectedProject]);
-};
 
     const deleteFixture = (fixture) => {
         formData.areas.values[selectedArea].fixtures.keys = formData.areas.values[selectedArea].fixtures.keys.filter(item => item !== fixture);
@@ -590,65 +590,61 @@ const renameFixture = (oldRef, newRef) => {
         setSize(JSON.stringify(images).length);
         console.log("new: " + (JSON.stringify(images).length / (1024 * 1024)));
     };
+    
     const deleteImage = (imageKey) => {
-  // 1️⃣ Remove image URL from fixture data
-  delete formData
-    .areas.values[selectedArea]
-    .fixtures.values[selectedFixture][imageKey];
+        delete formData
+        .areas.values[selectedArea]
+        .fixtures.values[selectedFixture][imageKey];
 
-  // 2️⃣ Remove binary image from localStorage
-  const allImages = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
+        const allImages = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
 
-  if (allImages[selectedArea]?.[selectedFixture]) {
-    delete allImages[selectedArea][selectedFixture][imageKey];
-  }
+        if (allImages[selectedArea]?.[selectedFixture]) {
+        delete allImages[selectedArea][selectedFixture][imageKey];
+        }
 
-  setValueInStorage(StorageKeys.images, JSON.stringify(allImages));
+        setValueInStorage(StorageKeys.images, JSON.stringify(allImages));
 
-  // 3️⃣ Save & refresh UI
-  projects.current[selectedProject].metadata = JSON.stringify(formData);
-  setFormData({ ...formData });
-  context.setCurrentState(projects.current[selectedProject]);
-};
-
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData({ ...formData });
+        context.setCurrentState(projects.current[selectedProject]);
+    };
 
     const addProject = (projectName) => {
-    console.log("🟢 addProject called with:", projectName);
-    
-    // Simple project data - don't make it complex
-    const projectDetails = {
-        projectName: projectName,
-        projectDate: new Date().toISOString().split("T")[0],
-        location: "",
-        dwgRef: "",
-        areas: {
-            keys: [],
-            values: {}
-        }
-    };
-    
-    console.log("📝 Project details:", projectDetails);
+        console.log("🟢 addProject called with:", projectName);
+        
+        const projectDetails = {
+            projectName: projectName,
+            projectDate: new Date().toISOString().split("T")[0],
+            location: "",
+            dwgRef: "",
+            areas: {
+                keys: [],
+                values: {}
+            }
+        };
+        
+        console.log("📝 Project details:", projectDetails);
 
-    StartEditingItem(projectName, projectDetails, 0, "create")
-        .then(item => {
-            console.log("🎉 Project created:", item);
-            
-            item.currentUser = getValueFromStorage(StorageKeys.userId);
-            projects.current[item.id] = item;
+        StartEditingItem(projectName, projectDetails, 0, "create")
+            .then(item => {
+                console.log("🎉 Project created:", item);
+                
+                item.currentUser = getValueFromStorage(StorageKeys.userId);
+                projects.current[item.id] = item;
 
-            setProjectNames(prev => [...prev, item.id]);
-            onProjectSelected(item.id, projectDetails);
-            setValueInStorage(StorageKeys.project, JSON.stringify(projectDetails));
-            context.setEditing(true);
-            setValueInStorage(StorageKeys.busy, "true");
-            context.setCurrentState(projects.current[projectName]);
-            setKey(key + 1);
-        })
-        .catch(error => {
-            console.error("🔥 Error creating project:", error);
-            alert("Error: " + error.message);
-        });
-}
+                setProjectNames(prev => [...prev, item.id]);
+                onProjectSelected(item.id, projectDetails);
+                setValueInStorage(StorageKeys.project, JSON.stringify(projectDetails));
+                context.setEditing(true);
+                setValueInStorage(StorageKeys.busy, "true");
+                context.setCurrentState(projects.current[projectName]);
+                setKey(key + 1);
+            })
+            .catch(error => {
+                console.error("🔥 Error creating project:", error);
+                alert("Error: " + error.message);
+            });
+    }
 
     const deleteProject = (projectName) => {
         DeleteItem(projectName).then(item => {
@@ -707,13 +703,69 @@ const renameFixture = (oldRef, newRef) => {
             });
     }
 
+    // 🔥 NEW: Function to copy checkboxes to ALL fixtures in current project
+    const copyCheckboxesToAllFixtures = () => {
+        if (!sourceProjectForCheckboxes || !projects.current[sourceProjectForCheckboxes]) {
+            alert("Please select a source project first by clicking 'Copy Thick' button");
+            return;
+        }
+        
+        const sourceMetadata = JSON.parse(projects.current[sourceProjectForCheckboxes].metadata);
+        const sourceAreas = sourceMetadata.areas?.values || {};
+        const firstSourceArea = Object.keys(sourceAreas)[0];
+        
+        if (!firstSourceArea) {
+            alert("Source project has no areas/fixtures");
+            return;
+        }
+        
+        const sourceFixtures = sourceAreas[firstSourceArea]?.fixtures?.values || {};
+        const firstSourceFixture = Object.keys(sourceFixtures)[0];
+        
+        if (!firstSourceFixture) {
+            alert("Source project has no fixtures");
+            return;
+        }
+        
+        const sourceFixtureData = sourceFixtures[firstSourceFixture];
+        
+        // Get all checkbox keys from source fixture
+        const checkboxKeys = Object.keys(sourceFixtureData).filter(key => key.endsWith("-check"));
+        
+        if (checkboxKeys.length === 0) {
+            alert("Source fixture has no checkbox marks to copy");
+            return;
+        }
+        
+        // Apply to all fixtures in current project
+        Object.keys(formData.areas.values).forEach(areaName => {
+            const fixtures = formData.areas.values[areaName].fixtures.values;
+            
+            Object.keys(fixtures).forEach(fixtureRef => {
+                checkboxKeys.forEach(checkKey => {
+                    if (sourceFixtureData[checkKey] === true) {
+                        fixtures[fixtureRef][checkKey] = true;
+                    }
+                });
+            });
+        });
+        
+        // Save changes
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData({ ...formData });
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        context.setCurrentState(projects.current[selectedProject]);
+        setKey(k => k + 1);
+        
+        alert(`Copied ${checkboxKeys.length} checkbox marks to all fixtures in current project`);
+    };
+
     const isEditing = getValueFromStorage(StorageKeys.busy) === "true";
     const canSave = projects.current[selectedProject]?.currentUser === getValueFromStorage(StorageKeys.userId);
     const isUnassigned = projects.current[selectedProject]?.currentUser === "none"
     const canEdit = isUnassigned || isEditing && canSave;
     const canAddFixture = (formData.areas?.keys?.length ?? 0) > 0 && canSave;
 
-    // Get current image layout from fixture data
     const currentImageLayout = formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A";
 
     return (
@@ -722,930 +774,891 @@ const renameFixture = (oldRef, newRef) => {
                 {/* Top Generic Inputs */}
                 <div style={{ display: "grid", gridTemplateColumns: "30% 10% 20% 20% 20%", border: '1px solid #333', borderRadius: '0.5rem', padding: "0.4rem" }}>
                     <FormRow gridTemplateColumns={"auto 1fr"} alignLeft label="Project">
-                        <Dropdown
-    alignItems="end"
-    delete={canSave && deleteProject}
-    setValue={addProject}
-    onSelect={(name) => {
-    const match = Object.entries(projects.current).find(([id, project]) => {
-        const meta = JSON.parse(project.metadata);
-        return meta.projectName === name;
-    });
+                        <div style={{ display: "flex", gap: "8px", width: "100%" }}>
+                            <Dropdown
+                                alignItems="end"
+                                delete={canSave && deleteProject}
+                                setValue={addProject}
+                                onSelect={(name) => {
+                                    const match = Object.entries(projects.current).find(([id, project]) => {
+                                        const meta = JSON.parse(project.metadata);
+                                        return meta.projectName === name;
+                                    });
 
-    if (!match) return;
+                                    if (!match) return;
 
-    const [projectId, project] = match;
+                                    const [projectId, project] = match;
 
-    setSelectedProject(projectId);
-    onProjectSelected(projectId, JSON.parse(project.metadata));
-}}
-
-    data={formData.projectName} // Show display name instead of ID
-    showAdd={getValueFromStorage(StorageKeys.busy) !== "true"}
-    values={projectNames.map(id => projects.current[id]?.metadata ? JSON.parse(projects.current[id].metadata).projectName : id)}
-    onEdit={canEdit ? onEditProject : null}
-    onSave={canSave === true ? onSaveToCloud : null}
-    handleChange={(e) => {
-        // Find the project ID that matches the selected display name
-        const selectedDisplayName = e.target.value;
-        const projectEntry = Object.entries(projects.current).find(
-            ([id, project]) => {
-                const metadata = JSON.parse(project.metadata);
-                return metadata.projectName === selectedDisplayName;
-            }
-        );
-        
-        if (projectEntry) {
-            const [projectId, project] = projectEntry;
-            onProjectSelected(projectId, JSON.parse(project.metadata));
-        }
-    }} />
+                                    setSelectedProject(projectId);
+                                    onProjectSelected(projectId, JSON.parse(project.metadata));
+                                }}
+                                data={formData.projectName}
+                                showAdd={getValueFromStorage(StorageKeys.busy) !== "true"}
+                                values={projectNames.map(id => projects.current[id]?.metadata ? JSON.parse(projects.current[id].metadata).projectName : id)}
+                                onEdit={canEdit ? onEditProject : null}
+                                onSave={canSave === true ? onSaveToCloud : null}
+                                handleChange={(e) => {
+                                    const selectedDisplayName = e.target.value;
+                                    const projectEntry = Object.entries(projects.current).find(
+                                        ([id, project]) => {
+                                            const metadata = JSON.parse(project.metadata);
+                                            return metadata.projectName === selectedDisplayName;
+                                        }
+                                    );
+                                    
+                                    if (projectEntry) {
+                                        const [projectId, project] = projectEntry;
+                                        onProjectSelected(projectId, JSON.parse(project.metadata));
+                                    }
+                                }}
+                            />
+                            
+                            {/* 🔥 NEW: Copy Checkboxes Button */}
+                            {canEdit && (
+                                <button
+                                    onClick={() => setSourceProjectForCheckboxes(selectedProject)}
+                                    style={{
+                                        padding: "4px 8px",
+                                        backgroundColor: sourceProjectForCheckboxes === selectedProject ? "#FF9800" : "#4CAF50",
+                                        color: "white",
+                                        border: "none",
+                                        borderRadius: "4px",
+                                        cursor: "pointer",
+                                        fontSize: "10px",
+                                        minWidth: "50px",
+                                    }}
+                                    title="Use this project's checkbox marks as template for new fixtures"
+                                >
+                                    {sourceProjectForCheckboxes === selectedProject ? "✅ Template" : "📋 Copy Thick box"}
+                                </button>
+                            )}
+                        </div>
                     </FormRow>
                     <FormRow label="Date"><input disabled={canEdit === false} type="date" value={formData.projectDate} onChange={(e) => handleProjectChange('projectDate', e.target.value)} style={{ width: '100%' }} /></FormRow>
-                     <FormRow label="Revision">
-  <select
-    disabled={canEdit === false}
-    value={formData.revision || ""}
-    onChange={(e) => handleProjectChange("revision", e.target.value)}
-    style={{ width: "100%" }}
-  >
-    <option value="">Select Revision</option>
+                    <FormRow label="Revision">
+                        <select
+                            disabled={canEdit === false}
+                            value={formData.revision || ""}
+                            onChange={(e) => handleProjectChange("revision", e.target.value)}
+                            style={{ width: "100%" }}
+                        >
+                            <option value="">Select Revision</option>
+                            <option value="0">0</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            {formData.revision &&
+                            formData.revision !== "0" &&
+                            formData.revision !== "A" &&
+                            formData.revision !== "B" &&
+                            formData.revision !== "C" &&
+                            formData.revision !== "D" &&
+                            formData.revision !== "Custom" && (
+                                <option value={formData.revision}>{formData.revision}</option>
+                            )}
+                            <option value="Custom">Custom</option>
+                        </select>
+                    </FormRow>
 
-    {/* Default revision options */}
-    <option value="0">0</option>
-    <option value="A">A</option>
-    <option value="B">B</option>
-    <option value="C">C</option>
-    <option value="D">D</option>
-
-    {/* 🔥 Add custom revision if user typed it */}
-    {formData.revision &&
-      formData.revision !== "0" &&
-      formData.revision !== "A" &&
-      formData.revision !== "B" &&
-      formData.revision !== "C" &&
-      formData.revision !== "D" &&
-      formData.revision !== "Custom" && (
-        <option value={formData.revision}>{formData.revision}</option>
-      )}
-
-    <option value="Custom">Custom</option>
-  </select>
-</FormRow>
-
-{formData.revision === "Custom" && (
-  <FormRow label="Custom Revision">
-    <input
-      type="text"
-      placeholder="Enter custom revision"
-      defaultValue=""
-      onBlur={(e) => {
-        const v = e.target.value.trim();
-        if (v) {
-          handleProjectChange("revision", v);
-        } else {
-          handleProjectChange("revision", "");
-        }
-      }}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      style={{ width: "100%" }}
-    />
-  </FormRow>
-)}
-
-
+                    {formData.revision === "Custom" && (
+                        <FormRow label="Custom Revision">
+                            <input
+                                type="text"
+                                placeholder="Enter custom revision"
+                                defaultValue=""
+                                onBlur={(e) => {
+                                    const v = e.target.value.trim();
+                                    if (v) {
+                                        handleProjectChange("revision", v);
+                                    } else {
+                                        handleProjectChange("revision", "");
+                                    }
+                                }}
+                                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                                style={{ width: "100%" }}
+                            />
+                        </FormRow>
+                    )}
 
                     <FormRow label="Location"><input disabled={canEdit === false} type="text" value={formData.location} onChange={(e) => handleProjectChange('location', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="DWG Ref"><input disabled={canEdit === false} type="text" value={formData.dwgRef} onChange={(e) => handleProjectChange('dwgRef', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="Area">
-   <div style={{ display: "flex", gap: "6px", width: "100%" }}>
-    {/* Dropdown for selecting area */}
-    <Dropdown
-      isDisabled={canEdit === false}
-      delete={canEdit && deleteArea}
-      setValue={(name) => addArea(name)}
-      onSelect={(name) => {
-        setSelectedArea(name);
-        setSelectedFixture(
-          formData.areas.values[name]?.fixtures.keys[0] ?? ""
-        );
-      }}
-      data={selectedArea}
-      showAdd={true}
-      values={formData.areas?.keys ?? []}
-    />
+                        <div style={{ display: "flex", gap: "6px", width: "100%" }}>
+                            <Dropdown
+                                isDisabled={canEdit === false}
+                                delete={canEdit && deleteArea}
+                                setValue={(name) => addArea(name)}
+                                onSelect={(name) => {
+                                    setSelectedArea(name);
+                                    setSelectedFixture(
+                                    formData.areas.values[name]?.fixtures.keys[0] ?? ""
+                                    );
+                                }}
+                                data={selectedArea}
+                                showAdd={true}
+                                values={formData.areas?.keys ?? []}
+                            />
+                            <button
+                                style={{
+                                    padding: "4px 6px",
+                                    cursor: "pointer",
+                                    border: "1px solid #aaa",
+                                    borderRadius: "4px",
+                                }}
+                                onClick={() => {
+                                    const newName = prompt("Enter new Area name:", selectedArea);
+                                    if (newName && newName.trim() !== "" && newName !== selectedArea) {
+                                    renameArea(selectedArea, newName.trim());
+                                    }
+                                }}
+                            >
+                                ✏️
+                            </button>
+                        </div>
+                    </FormRow>
+                    <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                    <FormRow label="Stage">
+                        <select
+                            disabled={canEdit === false}
+                            value={formData.stage || ""}
+                            onChange={(e) => handleProjectChange("stage", e.target.value)}
+                            style={{ width: "100%" }}
+                        >
+                            <option value="">Select Stage</option>
+                            <option value="S1">S1</option>
+                            <option value="S2">S2</option>
+                            <option value="S3">S3</option>
+                            <option value="S4">S4</option>
+                            {formData.stage &&
+                            formData.stage !== "S1" &&
+                            formData.stage !== "S2" &&
+                            formData.stage !== "S3" &&
+                            formData.stage !== "S4" &&
+                            formData.stage !== "Custom" && (
+                                <option value={formData.stage}>{formData.stage}</option>
+                            )}
+                            <option value="Custom">Custom</option>
+                        </select>
+                    </FormRow>
 
-    {/* ✏️ Rename Button */}
-    <button
-      style={{
-        padding: "4px 6px",
-        cursor: "pointer",
-        border: "1px solid #aaa",
-        borderRadius: "4px",
-      }}
-      onClick={() => {
-        const newName = prompt("Enter new Area name:", selectedArea);
-        if (newName && newName.trim() !== "" && newName !== selectedArea) {
-          renameArea(selectedArea, newName.trim());
-        }
-      }}
-    >
-      ✏️
-    </button>
-
-  </div>
-</FormRow>
-                     <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow>
-                                          <FormRow label="Stage">
-  <select
-    disabled={canEdit === false}
-    value={formData.stage || ""}
-    onChange={(e) => handleProjectChange("stage", e.target.value)}
-    style={{ width: "100%" }}
-  >
-    <option value="">Select Stage</option>
-    <option value="S1">S1</option>
-    <option value="S2">S2</option>
-    <option value="S3">S3</option>
-    <option value="S4">S4</option>
-
-    {/* 👇 Add custom stage option if user already entered it */}
-    {formData.stage &&
-      formData.stage !== "S1" &&
-      formData.stage !== "S2" &&
-      formData.stage !== "S3" &&
-      formData.stage !== "S4" &&
-      formData.stage !== "Custom" && (
-        <option value={formData.stage}>{formData.stage}</option>
-      )}
-
-    <option value="Custom">Custom</option>
-  </select>
-</FormRow>
-
-{formData.stage === "Custom" && (
-  <FormRow label="Custom Stage">
-    <input
-      type="text"
-      placeholder="Enter custom stage"
-      defaultValue=""
-      onBlur={(e) => {
-        const v = e.target.value.trim();
-        if (v) {
-          handleProjectChange("stage", v);
-        } else {
-          handleProjectChange("stage", "");
-        }
-      }}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      style={{ width: "100%" }}
-    />
-  </FormRow>
-)}
-
+                    {formData.stage === "Custom" && (
+                        <FormRow label="Custom Stage">
+                            <input
+                                type="text"
+                                placeholder="Enter custom stage"
+                                defaultValue=""
+                                onBlur={(e) => {
+                                    const v = e.target.value.trim();
+                                    if (v) {
+                                        handleProjectChange("stage", v);
+                                    } else {
+                                        handleProjectChange("stage", "");
+                                    }
+                                }}
+                                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                                style={{ width: "100%" }}
+                            />
+                        </FormRow>
+                    )}
                 </div>
 
                 <div style={{ backgroundColor: '#FFE0B2', display: 'grid', gridTemplateColumns: '50% 50%' }}>
-
                     {/* Left Panel */}
                     <fieldset disabled={canEdit === false || selectedFixture.length === 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                         <div style={{ border: '1px solid #333', borderRadius: '0.5rem', padding: "1rem" }}>
-
                             <FormRow label="Design Intent"><input value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["Design Intent"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Design Intent', e.target.value)} /></FormRow>
                             <FormRow label="For"><input value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["For"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('For', e.target.value)} /></FormRow>
 
                             <div
-  contentEditable={canEdit}
-  suppressContentEditableWarning
-  onBlur={(e) =>
-    handleFieldChange(
-      "LIGHT FIXTURE DESIGN PARAMETERS TITLE",
-      e.currentTarget.textContent?.trim()
-    )
-  }
-  style={{
-    fontSize: "0.85rem",
-    marginBottom: "1rem",
-    marginTop: "1rem",
-    outline: "none",
-    cursor: canEdit ? "text" : "not-allowed",
-    opacity: canEdit ? 1 : 0.6,
-    fontWeight: 600,
-  }}
->
-  {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-    "LIGHT FIXTURE DESIGN PARAMETERS TITLE"
-  ] || "LIGHT FIXTURE DESIGN PARAMETERS"}
-</div>
-
+                                contentEditable={canEdit}
+                                suppressContentEditableWarning
+                                onBlur={(e) =>
+                                    handleFieldChange(
+                                    "LIGHT FIXTURE DESIGN PARAMETERS TITLE",
+                                    e.currentTarget.textContent?.trim()
+                                    )
+                                }
+                                style={{
+                                    fontSize: "0.85rem",
+                                    marginBottom: "1rem",
+                                    marginTop: "1rem",
+                                    outline: "none",
+                                    cursor: canEdit ? "text" : "not-allowed",
+                                    opacity: canEdit ? 1 : 0.6,
+                                    fontWeight: 600,
+                                }}
+                            >
+                                {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+                                "LIGHT FIXTURE DESIGN PARAMETERS TITLE"
+                                ] || "LIGHT FIXTURE DESIGN PARAMETERS"}
+                            </div>
 
                             <FormRow label={<strong>Mechanical</strong>}><div /></FormRow>
                             <FormRow label="Shape">
-  {(() => {
-    const shape =
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape"] ?? "";
+                                {(() => {
+                                const shape =
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape"] ?? "";
 
-    // Load saved custom Shapes from localStorage
-    const savedShapes = JSON.parse(localStorage.getItem("customShapes") || "[]");
+                                const savedShapes = JSON.parse(localStorage.getItem("customShapes") || "[]");
 
-    // Merge built-in + saved + current
-    const options = [
-      ...new Set([
-        ...Object.keys(Nomenclature.Shape),
-        ...savedShapes,
-        shape &&
-        !Object.keys(Nomenclature.Shape).includes(shape) &&
-        !savedShapes.includes(shape)
-          ? shape
-          : null,
-      ].filter(Boolean)),
-    ];
+                                const options = [
+                                    ...new Set([
+                                    ...Object.keys(Nomenclature.Shape),
+                                    ...savedShapes,
+                                    shape &&
+                                    !Object.keys(Nomenclature.Shape).includes(shape) &&
+                                    !savedShapes.includes(shape)
+                                        ? shape
+                                        : null,
+                                    ].filter(Boolean)),
+                                ];
 
-    const isCustom = shape === "Custom";
+                                const isCustom = shape === "Custom";
 
-    // ✅ If "Custom" selected → show text input
-    if (isCustom) {
-      return (
-        <>
-          <input
-            type="text"
-            placeholder="Enter custom Shape"
-            defaultValue=""
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("Shape", newValue);
+                                if (isCustom) {
+                                    return (
+                                    <>
+                                        <input
+                                        type="text"
+                                        placeholder="Enter custom Shape"
+                                        defaultValue=""
+                                        onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                            handleFieldChange("Shape", newValue);
 
-                // Save permanently in localStorage
-                const existing = JSON.parse(localStorage.getItem("customShapes") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem("customShapes", JSON.stringify([...existing, newValue]));
-                }
-              } else {
-                handleFieldChange("Shape", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{
-              flex: 1,
-              padding: "4px 8px",
-              border: "1px solid #ccc",
-              borderRadius: "6px",
-            }}
-            autoFocus
-          />
+                                            const existing = JSON.parse(localStorage.getItem("customShapes") || "[]");
+                                            if (!existing.includes(newValue)) {
+                                                localStorage.setItem("customShapes", JSON.stringify([...existing, newValue]));
+                                            }
+                                            } else {
+                                            handleFieldChange("Shape", "");
+                                            }
+                                        }}
+                                        onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                        style={{
+                                            flex: 1,
+                                            padding: "4px 8px",
+                                            border: "1px solid #ccc",
+                                            borderRadius: "6px",
+                                        }}
+                                        autoFocus
+                                        />
 
-          <input
-            type="checkbox"
-            checked={
-              formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
-            }
-            onChange={(e) => handleFieldChange("Shape-check", e.target.checked)}
-            title="parameters highlighted thus must be fulfilled while quoting equivalents"
-            style={{ marginLeft: "8px" }}
-          />
-        </>
-      );
-    }
+                                        <input
+                                        type="checkbox"
+                                        checked={
+                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
+                                        }
+                                        onChange={(e) => handleFieldChange("Shape-check", e.target.checked)}
+                                        title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                        style={{ marginLeft: "8px" }}
+                                        />
+                                    </>
+                                    );
+                                }
 
-    // ✅ Otherwise show dropdown like normal
-    return (
-      <>
-        <SmallDropdown
-          onChange={(e) => handleFieldChange("Shape", e.target.value)}
-          selectedValue={shape}
-          values={[...options, "Custom"]}
-        />
+                                return (
+                                    <>
+                                    <SmallDropdown
+                                        onChange={(e) => handleFieldChange("Shape", e.target.value)}
+                                        selectedValue={shape}
+                                        values={[...options, "Custom"]}
+                                    />
 
-        <input
-          type="checkbox"
-          checked={
-            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
-          }
-          onChange={(e) => handleFieldChange("Shape-check", e.target.checked)}
-          title="parameters highlighted thus must be fulfilled while quoting equivalents"
-          style={{ marginLeft: "8px" }}
-        />
-      </>
-    );
-  })()}
-</FormRow>
+                                    <input
+                                        type="checkbox"
+                                        checked={
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
+                                        }
+                                        onChange={(e) => handleFieldChange("Shape-check", e.target.checked)}
+                                        title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                        style={{ marginLeft: "8px" }}
+                                    />
+                                    </>
+                                );
+                                })()}
+                            </FormRow>
 
-                           <FormRow label="Dimensions | Recessing Depth" >
+                            <FormRow label="Dimensions | Recessing Depth" >
                                 <input type="text" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions"] ?? ""} onChange={(e) => handleFieldChange('Dimensions', e.target.value)} style={{ width: '100%' }} />
                                 <input type="text" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Recessing Depth"] ?? ""} onChange={(e) => handleFieldChange('Recessing Depth', e.target.value)} style={{ width: '100%' }} />
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions | Recessing Depth-check"] === true} onChange={(e) => handleFieldChange('Dimensions | Recessing Depth-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
 
-<FormRow label="Mounting | Aiming">
-  {/* Mounting (simple input) */}
-  <input
-    type="text"
-    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting"] ?? ""}
-    onChange={(e) => handleFieldChange("Mounting", e.target.value)}
-    style={{ width: "100%", marginBottom: "4px" }}
-  />
+                            <FormRow label="Mounting | Aiming">
+                                <input
+                                    type="text"
+                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting"] ?? ""}
+                                    onChange={(e) => handleFieldChange("Mounting", e.target.value)}
+                                    style={{ width: "100%", marginBottom: "4px" }}
+                                />
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const aiming =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Aiming"] ?? "";
 
-  {/* Aiming (Custom + Persistent) */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const aiming =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Aiming"] ?? "";
+                                    const savedAiming = JSON.parse(localStorage.getItem("customAiming") || "[]");
 
-      // Load saved custom Aiming values
-      const savedAiming = JSON.parse(localStorage.getItem("customAiming") || "[]");
+                                    const options = [
+                                        ...new Set([
+                                        ...Nomenclature.AimingLabels,
+                                        ...savedAiming,
+                                        aiming && !Nomenclature.AimingLabels.includes(aiming) ? aiming : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-      // Merge defaults + saved + current (if custom)
-      const options = [
-        ...new Set([
-          ...Nomenclature.AimingLabels,
-          ...savedAiming,
-          aiming && !Nomenclature.AimingLabels.includes(aiming) ? aiming : null,
-        ].filter(Boolean)),
-      ];
+                                    const isCustom = aiming === "Custom";
 
-      const isCustom = aiming === "Custom";
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom Aiming"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("Aiming", newValue);
+                                                const existing = JSON.parse(localStorage.getItem("customAiming") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem("customAiming", JSON.stringify([...existing, newValue]));
+                                                }
+                                            } else {
+                                                handleFieldChange("Aiming", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom Aiming"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("Aiming", newValue);
-                const existing = JSON.parse(localStorage.getItem("customAiming") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem("customAiming", JSON.stringify([...existing, newValue]));
-                }
-              } else {
-                handleFieldChange("Aiming", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
-
-      return (
-        <select
-          value={aiming}
-          onChange={(e) => handleFieldChange("Aiming", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
-
-  {/* Checkbox */}
-  <input
-    type="checkbox"
-    checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-        "Mounting | Aiming-check"
-      ] === true
-    }
-    onChange={(e) => handleFieldChange("Mounting | Aiming-check", e.target.checked)}
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-  />
-</FormRow>
+                                    return (
+                                        <select
+                                        value={aiming}
+                                        onChange={(e) => handleFieldChange("Aiming", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+                                        "Mounting | Aiming-check"
+                                    ] === true
+                                    }
+                                    onChange={(e) => handleFieldChange("Mounting | Aiming-check", e.target.checked)}
+                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                />
+                            </FormRow>
 
                             <FormRow label="Weight (kg)">
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)"] ?? ""} type="text" onChange={(e) => handleFieldChange('Weight (kg)', e.target.value)} style={{ width: '100%' }} />
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)-check"] === true} onChange={(e) => handleFieldChange('Weight (kg)-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
                             <FormRow label="Trim Color | Reflector Color">
-  {/* Trim Color */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const trimColor =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color"] ?? "";
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const trimColor =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color"] ?? "";
 
-      const colorOptions = [
-        ...Object.keys(Nomenclature.Color),
-        ...(trimColor && !Object.keys(Nomenclature.Color).includes(trimColor)
-          ? [trimColor]
-          : []),
-      ];
+                                    const colorOptions = [
+                                        ...Object.keys(Nomenclature.Color),
+                                        ...(trimColor && !Object.keys(Nomenclature.Color).includes(trimColor)
+                                        ? [trimColor]
+                                        : []),
+                                    ];
 
-      const isCustom = trimColor === "Custom";
+                                    const isCustom = trimColor === "Custom";
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom Trim Color"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom Trim Color"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
 
-              if (newValue) {
-                // Save to formData
-                handleFieldChange("Trim Color", newValue);
+                                            if (newValue) {
+                                                handleFieldChange("Trim Color", newValue);
 
-                // Save to localStorage (so it persists after refresh)
-                const saved = JSON.parse(localStorage.getItem("customTrimColors") || "[]");
-                if (!saved.includes(newValue)) {
-                  localStorage.setItem("customTrimColors", JSON.stringify([...saved, newValue]));
-                }
-              } else {
-                handleFieldChange("Trim Color", "");
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.target.blur();
-            }}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
+                                                const saved = JSON.parse(localStorage.getItem("customTrimColors") || "[]");
+                                                if (!saved.includes(newValue)) {
+                                                localStorage.setItem("customTrimColors", JSON.stringify([...saved, newValue]));
+                                                }
+                                            } else {
+                                                handleFieldChange("Trim Color", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => {
+                                            if (e.key === "Enter") e.target.blur();
+                                            }}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      // Merge Nomenclature + saved custom colors
-      const saved = JSON.parse(localStorage.getItem("customTrimColors") || "[]");
-      const mergedOptions = [...new Set([...colorOptions, ...saved])];
+                                    const saved = JSON.parse(localStorage.getItem("customTrimColors") || "[]");
+                                    const mergedOptions = [...new Set([...colorOptions, ...saved])];
 
-      return (
-        <select
-          value={trimColor}
-          onChange={(e) => handleFieldChange("Trim Color", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {mergedOptions.map((color, i) => (
-            <option key={i} value={color}>
-              {color}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
+                                    return (
+                                        <select
+                                        value={trimColor}
+                                        onChange={(e) => handleFieldChange("Trim Color", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {mergedOptions.map((color, i) => (
+                                            <option key={i} value={color}>
+                                            {color}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const reflectorColor =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Reflector Color"] ?? "";
 
-  {/* Reflector Color */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const reflectorColor =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Reflector Color"] ?? "";
+                                    const colorOptions = [
+                                        ...Object.keys(Nomenclature.Color),
+                                        ...(reflectorColor && !Object.keys(Nomenclature.Color).includes(reflectorColor)
+                                        ? [reflectorColor]
+                                        : []),
+                                    ];
 
-      const colorOptions = [
-        ...Object.keys(Nomenclature.Color),
-        ...(reflectorColor && !Object.keys(Nomenclature.Color).includes(reflectorColor)
-          ? [reflectorColor]
-          : []),
-      ];
+                                    const isCustom = reflectorColor === "Custom";
 
-      const isCustom = reflectorColor === "Custom";
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom Reflector Color"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom Reflector Color"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("Reflector Color", newValue);
 
-              if (newValue) {
-                handleFieldChange("Reflector Color", newValue);
+                                                const saved = JSON.parse(localStorage.getItem("customReflectorColors") || "[]");
+                                                if (!saved.includes(newValue)) {
+                                                localStorage.setItem("customReflectorColors", JSON.stringify([...saved, newValue]));
+                                                }
+                                            } else {
+                                                handleFieldChange("Reflector Color", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => {
+                                            if (e.key === "Enter") e.target.blur();
+                                            }}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-                // Save to localStorage
-                const saved = JSON.parse(localStorage.getItem("customReflectorColors") || "[]");
-                if (!saved.includes(newValue)) {
-                  localStorage.setItem("customReflectorColors", JSON.stringify([...saved, newValue]));
-                }
-              } else {
-                handleFieldChange("Reflector Color", "");
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.target.blur();
-            }}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
+                                    const saved = JSON.parse(localStorage.getItem("customReflectorColors") || "[]");
+                                    const mergedOptions = [...new Set([...colorOptions, ...saved])];
 
-      const saved = JSON.parse(localStorage.getItem("customReflectorColors") || "[]");
-      const mergedOptions = [...new Set([...colorOptions, ...saved])];
-
-      return (
-        <select
-          value={reflectorColor}
-          onChange={(e) => handleFieldChange("Reflector Color", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {mergedOptions.map((color, i) => (
-            <option key={i} value={color}>
-              {color}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
-
-  {/* Checkbox */}
-  <input
-    type="checkbox"
-    checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-        "Trim Color | Reflector Color-check"
-      ] === true
-    }
-    onChange={(e) =>
-      handleFieldChange("Trim Color | Reflector Color-check", e.target.checked)
-    }
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-  />
-</FormRow>
+                                    return (
+                                        <select
+                                        value={reflectorColor}
+                                        onChange={(e) => handleFieldChange("Reflector Color", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {mergedOptions.map((color, i) => (
+                                            <option key={i} value={color}>
+                                            {color}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+                                        "Trim Color | Reflector Color-check"
+                                    ] === true
+                                    }
+                                    onChange={(e) =>
+                                    handleFieldChange("Trim Color | Reflector Color-check", e.target.checked)
+                                    }
+                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                />
+                            </FormRow>
 
                             <FormRow label="IP Rating | IK Rating">
-  {/* IP Rating */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const ipRating =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IP Rating"] ?? "";
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const ipRating =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IP Rating"] ?? "";
 
-      // Get saved custom values
-      const savedIp = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
+                                    const savedIp = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
 
-      // Merge all options (default + saved + currently selected custom)
-      const options = [
-        ...new Set([
-          ...Object.keys(Nomenclature.IpRating),
-          ...savedIp,
-          ipRating && !Object.keys(Nomenclature.IpRating).includes(ipRating) ? ipRating : null,
-        ].filter(Boolean)),
-      ];
+                                    const options = [
+                                        ...new Set([
+                                        ...Object.keys(Nomenclature.IpRating),
+                                        ...savedIp,
+                                        ipRating && !Object.keys(Nomenclature.IpRating).includes(ipRating) ? ipRating : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-      const isCustom = ipRating === "Custom";
+                                    const isCustom = ipRating === "Custom";
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom IP Rating"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("IP Rating", newValue);
-                const existing = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem("customIpRatings", JSON.stringify([...existing, newValue]));
-                }
-              } else {
-                handleFieldChange("IP Rating", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom IP Rating"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("IP Rating", newValue);
+                                                const existing = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem("customIpRatings", JSON.stringify([...existing, newValue]));
+                                                }
+                                            } else {
+                                                handleFieldChange("IP Rating", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      return (
-        <select
-          value={ipRating}
-          onChange={(e) => handleFieldChange("IP Rating", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
+                                    return (
+                                        <select
+                                        value={ipRating}
+                                        onChange={(e) => handleFieldChange("IP Rating", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const ikRating =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IK Rating"] ?? "";
 
-  {/* IK Rating */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const ikRating =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IK Rating"] ?? "";
+                                    const savedIk = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
 
-      const savedIk = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
+                                    const options = [
+                                        ...new Set([
+                                        ...Object.keys(Nomenclature.IkRating),
+                                        ...savedIk,
+                                        ikRating && !Object.keys(Nomenclature.IkRating).includes(ikRating) ? ikRating : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-      const options = [
-        ...new Set([
-          ...Object.keys(Nomenclature.IkRating),
-          ...savedIk,
-          ikRating && !Object.keys(Nomenclature.IkRating).includes(ikRating) ? ikRating : null,
-        ].filter(Boolean)),
-      ];
+                                    const isCustom = ikRating === "Custom";
 
-      const isCustom = ikRating === "Custom";
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom IK Rating"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("IK Rating", newValue);
+                                                const existing = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem("customIkRatings", JSON.stringify([...existing, newValue]));
+                                                }
+                                            } else {
+                                                handleFieldChange("IK Rating", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom IK Rating"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("IK Rating", newValue);
-                const existing = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem("customIkRatings", JSON.stringify([...existing, newValue]));
-                }
-              } else {
-                handleFieldChange("IK Rating", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
-
-      return (
-        <select
-          value={ikRating}
-          onChange={(e) => handleFieldChange("IK Rating", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
-
-  {/* Checkbox */}
-  <input
-    type="checkbox"
-    checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-        "IP Rating | IK Rating-check"
-      ] === true
-    }
-    onChange={(e) =>
-      handleFieldChange("IP Rating | IK Rating-check", e.target.checked)
-    }
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-  />
-</FormRow>
-
+                                    return (
+                                        <select
+                                        value={ikRating}
+                                        onChange={(e) => handleFieldChange("IK Rating", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+                                        "IP Rating | IK Rating-check"
+                                    ] === true
+                                    }
+                                    onChange={(e) =>
+                                    handleFieldChange("IP Rating | IK Rating-check", e.target.checked)
+                                    }
+                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                />
+                            </FormRow>
 
                             <FormRow label={<strong>Electrical</strong>}><div /></FormRow>
                             <FormRow label="System Wattage">
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage"] ?? ""} type="text" onChange={(e) => handleFieldChange('System Wattage', e.target.value)} style={{ width: '100%' }} />
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage-check"] === true} onChange={(e) => handleFieldChange('System Wattage-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
-                           <FormRow label="Driver Type | Driver Tech">
-  {/* Driver Type */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const driverType =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Type"] ?? "";
+                            <FormRow label="Driver Type | Driver Tech">
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const driverType =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Type"] ?? "";
 
-      // Load saved custom Driver Types
-      const savedDriverTypes = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
+                                    const savedDriverTypes = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
 
-      // Merge all options (default + saved + selected)
-      const options = [
-        ...new Set([
-          ...Object.keys(Nomenclature.DriverType),
-          ...savedDriverTypes,
-          driverType && !Object.keys(Nomenclature.DriverType).includes(driverType)
-            ? driverType
-            : null,
-        ].filter(Boolean)),
-      ];
+                                    const options = [
+                                        ...new Set([
+                                        ...Object.keys(Nomenclature.DriverType),
+                                        ...savedDriverTypes,
+                                        driverType && !Object.keys(Nomenclature.DriverType).includes(driverType)
+                                            ? driverType
+                                            : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-      const isCustom = driverType === "Custom";
+                                    const isCustom = driverType === "Custom";
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom Driver Type"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("Driver Type", newValue);
-                const existing = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem(
-                    "customDriverTypes",
-                    JSON.stringify([...existing, newValue])
-                  );
-                }
-              } else {
-                handleFieldChange("Driver Type", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom Driver Type"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("Driver Type", newValue);
+                                                const existing = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem(
+                                                "customDriverTypes",
+                                                JSON.stringify([...existing, newValue])
+                                                );
+                                                }
+                                            } else {
+                                                handleFieldChange("Driver Type", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      return (
-        <select
-          value={driverType}
-          onChange={(e) => handleFieldChange("Driver Type", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
+                                    return (
+                                        <select
+                                        value={driverType}
+                                        onChange={(e) => handleFieldChange("Driver Type", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const driverTech =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Tech"] ?? "";
 
-  {/* Driver Tech */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const driverTech =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Tech"] ?? "";
+                                    const savedDriverTechs = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
 
-      const savedDriverTechs = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
+                                    const options = [
+                                        ...new Set([
+                                        ...Object.keys(Nomenclature.DriverTech),
+                                        ...savedDriverTechs,
+                                        driverTech && !Object.keys(Nomenclature.DriverTech).includes(driverTech)
+                                            ? driverTech
+                                            : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-      const options = [
-        ...new Set([
-          ...Object.keys(Nomenclature.DriverTech),
-          ...savedDriverTechs,
-          driverTech && !Object.keys(Nomenclature.DriverTech).includes(driverTech)
-            ? driverTech
-            : null,
-        ].filter(Boolean)),
-      ];
+                                    const isCustom = driverTech === "Custom";
 
-      const isCustom = driverTech === "Custom";
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom Driver Tech"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("Driver Tech", newValue);
+                                                const existing = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem(
+                                                "customDriverTechs",
+                                                JSON.stringify([...existing, newValue])
+                                                );
+                                                }
+                                            } else {
+                                                handleFieldChange("Driver Tech", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom Driver Tech"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("Driver Tech", newValue);
-                const existing = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem(
-                    "customDriverTechs",
-                    JSON.stringify([...existing, newValue])
-                  );
-                }
-              } else {
-                handleFieldChange("Driver Tech", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
+                                    return (
+                                        <select
+                                        value={driverTech}
+                                        onChange={(e) => handleFieldChange("Driver Tech", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+                                        "Driver Type | Driver Tech-check"
+                                    ] === true
+                                    }
+                                    onChange={(e) =>
+                                    handleFieldChange("Driver Type | Driver Tech-check", e.target.checked)
+                                    }
+                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                />
+                            </FormRow>
 
-      return (
-        <select
-          value={driverTech}
-          onChange={(e) => handleFieldChange("Driver Tech", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
+                            <FormRow label="Dimming Type">
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const dimmingType =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type"] ?? "";
 
-  {/* Checkbox */}
-  <input
-    type="checkbox"
-    checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-        "Driver Type | Driver Tech-check"
-      ] === true
-    }
-    onChange={(e) =>
-      handleFieldChange("Driver Type | Driver Tech-check", e.target.checked)
-    }
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-  />
-</FormRow>
+                                    const savedDimmingTypes = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
 
-<FormRow label="Dimming Type">
-  {/* Dimming Type */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const dimmingType =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type"] ?? "";
+                                    const options = [
+                                        ...new Set([
+                                        ...Object.keys(Nomenclature.DimmingType),
+                                        ...savedDimmingTypes,
+                                        dimmingType && !Object.keys(Nomenclature.DimmingType).includes(dimmingType)
+                                            ? dimmingType
+                                            : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-      // Load saved custom Dimming Types from localStorage
-      const savedDimmingTypes = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
+                                    const isCustom = dimmingType === "Custom";
 
-      // Merge built-in + saved + currently selected custom
-      const options = [
-        ...new Set([
-          ...Object.keys(Nomenclature.DimmingType),
-          ...savedDimmingTypes,
-          dimmingType && !Object.keys(Nomenclature.DimmingType).includes(dimmingType)
-            ? dimmingType
-            : null,
-        ].filter(Boolean)),
-      ];
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom Dimming Type"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("Dimming Type", newValue);
 
-      const isCustom = dimmingType === "Custom";
+                                                const existing = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem(
+                                                "customDimmingTypes",
+                                                JSON.stringify([...existing, newValue])
+                                                );
+                                                }
+                                            } else {
+                                                handleFieldChange("Dimming Type", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom Dimming Type"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("Dimming Type", newValue);
-
-                // Save permanently in localStorage
-                const existing = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem(
-                    "customDimmingTypes",
-                    JSON.stringify([...existing, newValue])
-                  );
-                }
-              } else {
-                handleFieldChange("Dimming Type", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
-
-      return (
-        <select
-          value={dimmingType}
-          onChange={(e) => handleFieldChange("Dimming Type", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
-
-  {/* Checkbox */}
-  <input
-    type="checkbox"
-    checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type-check"] ===
-      true
-    }
-    onChange={(e) => handleFieldChange("Dimming Type-check", e.target.checked)}
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-  />
-</FormRow>
+                                    return (
+                                        <select
+                                        value={dimmingType}
+                                        onChange={(e) => handleFieldChange("Dimming Type", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type-check"] ===
+                                    true
+                                    }
+                                    onChange={(e) => handleFieldChange("Dimming Type-check", e.target.checked)}
+                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                />
+                            </FormRow>
 
                             <FormRow label="I/O Voltage Range">
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["I/O Voltage Range"] ?? ""} type="text" onChange={(e) => handleFieldChange('I/O Voltage Range', e.target.value)} style={{ width: '100%' }} />
@@ -1670,245 +1683,226 @@ const renameFixture = (oldRef, newRef) => {
                             </FormRow>
 
                             <FormRow label={<strong>Optical</strong>}><div /></FormRow>
-                           <FormRow label="CCT | R9">
-  {/* CCT Dropdown with Custom + Save */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const cct =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["CCT"] ?? "";
+                            <FormRow label="CCT | R9">
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const cct =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["CCT"] ?? "";
 
-      // Get saved custom CCT values from localStorage
-      const savedCCTs = JSON.parse(localStorage.getItem("customCCTs") || "[]");
+                                    const savedCCTs = JSON.parse(localStorage.getItem("customCCTs") || "[]");
 
-      // Merge default + saved + current
-      const options = [
-        ...new Set([
-          ...Object.keys(Nomenclature.CCT),
-          ...savedCCTs,
-          cct && !Object.keys(Nomenclature.CCT).includes(cct) ? cct : null,
-        ].filter(Boolean)),
-      ];
+                                    const options = [
+                                        ...new Set([
+                                        ...Object.keys(Nomenclature.CCT),
+                                        ...savedCCTs,
+                                        cct && !Object.keys(Nomenclature.CCT).includes(cct) ? cct : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-      const isCustom = cct === "Custom";
+                                    const isCustom = cct === "Custom";
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom CCT"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("CCT", newValue);
-                const existing = JSON.parse(localStorage.getItem("customCCTs") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem("customCCTs", JSON.stringify([...existing, newValue]));
-                }
-              } else {
-                handleFieldChange("CCT", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom CCT"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("CCT", newValue);
+                                                const existing = JSON.parse(localStorage.getItem("customCCTs") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem("customCCTs", JSON.stringify([...existing, newValue]));
+                                                }
+                                            } else {
+                                                handleFieldChange("CCT", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      return (
-        <select
-          value={cct}
-          onChange={(e) => handleFieldChange("CCT", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
+                                    return (
+                                        <select
+                                        value={cct}
+                                        onChange={(e) => handleFieldChange("CCT", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <input
+                                    type="text"
+                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["R9"] ?? ""}
+                                    onChange={(e) => handleFieldChange("R9", e.target.value)}
+                                    style={{ width: "100%" }}
+                                />
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["CCT | R9-check"] ===
+                                    true
+                                    }
+                                    onChange={(e) => handleFieldChange("CCT | R9-check", e.target.checked)}
+                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                />
+                            </FormRow>
 
-  {/* R9 Field */}
-  <input
-    type="text"
-    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["R9"] ?? ""}
-    onChange={(e) => handleFieldChange("R9", e.target.value)}
-    style={{ width: "100%" }}
-  />
+                            <FormRow label="Optics | UGR">
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const optics =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Optics"] ?? "";
 
-  {/* Checkbox */}
-  <input
-    type="checkbox"
-    checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["CCT | R9-check"] ===
-      true
-    }
-    onChange={(e) => handleFieldChange("CCT | R9-check", e.target.checked)}
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-  />
-</FormRow>
+                                    const savedOptics = JSON.parse(localStorage.getItem("customOptics") || "[]");
 
-<FormRow label="Optics | UGR">
-  {/* Optics Dropdown with Custom + Save */}
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const optics =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Optics"] ?? "";
+                                    const options = [
+                                        ...new Set([
+                                        ...Object.keys(Nomenclature.Optics),
+                                        ...savedOptics,
+                                        optics && !Object.keys(Nomenclature.Optics).includes(optics) ? optics : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-      // Get saved custom optics values from localStorage
-      const savedOptics = JSON.parse(localStorage.getItem("customOptics") || "[]");
+                                    const isCustom = optics === "Custom";
 
-      // Merge default + saved + current
-      const options = [
-        ...new Set([
-          ...Object.keys(Nomenclature.Optics),
-          ...savedOptics,
-          optics && !Object.keys(Nomenclature.Optics).includes(optics) ? optics : null,
-        ].filter(Boolean)),
-      ];
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom Optics"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("Optics", newValue);
+                                                const existing = JSON.parse(localStorage.getItem("customOptics") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem("customOptics", JSON.stringify([...existing, newValue]));
+                                                }
+                                            } else {
+                                                handleFieldChange("Optics", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      const isCustom = optics === "Custom";
+                                    return (
+                                        <select
+                                        value={optics}
+                                        onChange={(e) => handleFieldChange("Optics", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <input
+                                    type="text"
+                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""}
+                                    onChange={(e) => handleFieldChange("UGR", e.target.value)}
+                                    style={{ width: "100%" }}
+                                />
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Optics | UGR-check"] ===
+                                    true
+                                    }
+                                    onChange={(e) => handleFieldChange("Optics | UGR-check", e.target.checked)}
+                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                />
+                            </FormRow>
+                            <FormRow label="Min CRI">
+                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                                    {(() => {
+                                    const minCri =
+                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI"] ?? "";
 
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom Optics"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("Optics", newValue);
-                const existing = JSON.parse(localStorage.getItem("customOptics") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem("customOptics", JSON.stringify([...existing, newValue]));
-                }
-              } else {
-                handleFieldChange("Optics", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
+                                    const savedCri = JSON.parse(localStorage.getItem("customMinCri") || "[]");
 
-      return (
-        <select
-          value={optics}
-          onChange={(e) => handleFieldChange("Optics", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
+                                    const options = [
+                                        ...new Set([
+                                        ...Object.keys(Nomenclature.MinCri),
+                                        ...savedCri,
+                                        minCri && !Object.keys(Nomenclature.MinCri).includes(minCri) ? minCri : null,
+                                        ].filter(Boolean)),
+                                    ];
 
-  {/* UGR Field */}
-  <input
-    type="text"
-    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""}
-    onChange={(e) => handleFieldChange("UGR", e.target.value)}
-    style={{ width: "100%" }}
-  />
+                                    const isCustom = minCri === "Custom";
 
-  {/* Checkbox */}
-  <input
-    type="checkbox"
-    checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Optics | UGR-check"] ===
-      true
-    }
-    onChange={(e) => handleFieldChange("Optics | UGR-check", e.target.checked)}
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-  />
-</FormRow>
-                        <FormRow label="Min CRI">
-  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    {(() => {
-      const minCri =
-        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI"] ?? "";
+                                    if (isCustom) {
+                                        return (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter custom Min CRI"
+                                            onBlur={(e) => {
+                                            const newValue = e.target.value.trim();
+                                            if (newValue) {
+                                                handleFieldChange("Min CRI", newValue);
+                                                const existing = JSON.parse(localStorage.getItem("customMinCri") || "[]");
+                                                if (!existing.includes(newValue)) {
+                                                localStorage.setItem("customMinCri", JSON.stringify([...existing, newValue]));
+                                                }
+                                            } else {
+                                                handleFieldChange("Min CRI", "");
+                                            }
+                                            }}
+                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                            autoFocus
+                                        />
+                                        );
+                                    }
 
-      // Load saved custom CRI values
-      const savedCri = JSON.parse(localStorage.getItem("customMinCri") || "[]");
-
-      // Merge default + saved + current
-      const options = [
-        ...new Set([
-          ...Object.keys(Nomenclature.MinCri),
-          ...savedCri,
-          minCri && !Object.keys(Nomenclature.MinCri).includes(minCri) ? minCri : null,
-        ].filter(Boolean)),
-      ];
-
-      const isCustom = minCri === "Custom";
-
-      if (isCustom) {
-        return (
-          <input
-            type="text"
-            placeholder="Enter custom Min CRI"
-            onBlur={(e) => {
-              const newValue = e.target.value.trim();
-              if (newValue) {
-                handleFieldChange("Min CRI", newValue);
-                const existing = JSON.parse(localStorage.getItem("customMinCri") || "[]");
-                if (!existing.includes(newValue)) {
-                  localStorage.setItem("customMinCri", JSON.stringify([...existing, newValue]));
-                }
-              } else {
-                handleFieldChange("Min CRI", "");
-              }
-            }}
-            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-            autoFocus
-          />
-        );
-      }
-
-      return (
-        <select
-          value={minCri}
-          onChange={(e) => handleFieldChange("Min CRI", e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-        >
-          <option value="">Select...</option>
-          {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
-          ))}
-          <option value="Custom">Custom</option>
-        </select>
-      );
-    })()}
-  </div>
-
-  {/* Checkbox */}
-  <input
-    type="checkbox"
-    checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI-check"] ===
-      true
-    }
-    onChange={(e) => handleFieldChange("Min CRI-check", e.target.checked)}
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-  />
-</FormRow>
-
+                                    return (
+                                        <select
+                                        value={minCri}
+                                        onChange={(e) => handleFieldChange("Min CRI", e.target.value)}
+                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+                                        >
+                                        <option value="">Select...</option>
+                                        {options.map((opt, i) => (
+                                            <option key={i} value={opt}>
+                                            {opt}
+                                            </option>
+                                        ))}
+                                        <option value="Custom">Custom</option>
+                                        </select>
+                                    );
+                                    })()}
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI-check"] ===
+                                    true
+                                    }
+                                    onChange={(e) => handleFieldChange("Min CRI-check", e.target.checked)}
+                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+                                />
+                            </FormRow>
 
                             <FormRow label="Life Expectancy" >
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Life Expectancy"] ?? ""} type="text" onChange={(e) => handleFieldChange('Life Expectancy', e.target.value)} style={{ width: '100%' }} />
@@ -1927,7 +1921,7 @@ const renameFixture = (oldRef, newRef) => {
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse-check"] === true} onChange={(e) => handleFieldChange('MacAdam Eclipse-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
 
-                                                           <FormRow label={<strong>Special Considerations /Customization</strong>}><div /></FormRow>
+                            <FormRow label={<strong>Special Considerations /Customization</strong>}><div /></FormRow>
                             <FormRow label="" >
                                 <textarea
                                     onChange={(e) => handleFieldChange('Special Considerations', e.target.value)}
@@ -1935,8 +1929,6 @@ const renameFixture = (oldRef, newRef) => {
                                     placeholder="Enter any special notes..."
                                     style={{ width: '100%', height: '60px' }} />
                             </FormRow>
-
-
 
                             <div style={{ fontSize: '0.75rem', color: '#666', fontStyle: 'italic', paddingTop: '1rem' }}>
                                 parameters highlighted thus must be fulfilled while quoting equivalents
@@ -1953,161 +1945,193 @@ const renameFixture = (oldRef, newRef) => {
                                 <FormRow label="Location" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={formData.location} type="text" onChange={(e) => handleFieldChange('Location', e.target.value)} style={{ width: '100%' }} /></FormRow>
                                 <FormRow label="Area" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={selectedArea} type="text" onChange={(e) => handleFieldChange('Area', e.target.value)} style={{ width: '100%' }} /></FormRow>
                             </fieldset>
-{/* Current fixture dropdown area - Modify this section */}
-<fieldset disabled={canAddFixture === false} style={{ padding: 0, border: "0", backgroundColor: "#9E9E9E", height: "100%", width: "35%", alignContent: "center" }}>
-  <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-    
-    {/* SELECT ALL CHECKBOX */}
-    <div style={{ display: 'flex', alignItems: 'center', padding: '4px 8px', backgroundColor: '#f0f0f0' }}>
-      <input
-        type="checkbox"
-        checked={selectAll}
-        onChange={handleSelectAll}
-        style={{ marginRight: '8px' }}
-      />
-      <span style={{ fontSize: '12px', fontWeight: 'bold' }}>Select All Fixtures</span>
-    </div>
-    
-    <Dropdown
-      key={selectedArea}
-      delete={canEdit && deleteFixture}
-      capital={true}
-      setValue={canEdit && addFixture}
-      data={selectedFixture}
-      showAdd={true}
-      onSelect={setSelectedFixture}
-      values={fixtures}
-      handleChange={(e) => {
-        setSelectedFixture(e.target.value);
-      }}
-    />
-    
-    {/* FIXTURE CHECKBOX LIST */}
-    <div style={{ 
-      maxHeight: '150px', 
-      overflowY: 'auto', 
-      backgroundColor: 'white',
-      borderTop: '1px solid #ccc'
-    }}>
-      {fixtures.map(fixture => (
-        <div 
-          key={fixture} 
-          style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            padding: '4px 8px',
-            backgroundColor: fixture === selectedFixture ? '#e3f2fd' : 'transparent',
-            justifyContent: 'space-between'
-          }}
-          onClick={() => setSelectedFixture(fixture)}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-            <input
-              type="checkbox"
-              checked={!!selectedFixtures[fixture]}
-              onChange={(e) => {
-                e.stopPropagation();
-                handleFixtureSelect(fixture);
-              }}
-              style={{ marginRight: '8px' }}
-            />
-            <span style={{ 
-              fontSize: '12px',
-              cursor: 'pointer',
-              flex: 1
-            }}>
-              {fixture}
-            </span>
-            
-            {/* Selection indicator */}
-            {selectedFixtures[fixture] && (
-              <span style={{ 
-                color: 'green', 
-                fontSize: '10px',
-                marginLeft: '8px'
-              }}>✓</span>
-            )}
-          </div>
-          
-          {/* ✏️ Rename Button */}
-          {canEdit && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                const newName = prompt("Enter new fixture reference:", fixture);
-                if (newName && newName.trim() !== "" && newName !== fixture) {
-                  renameFixture(fixture, newName.trim());
-                }
-              }}
-              style={{
-                padding: '2px 6px',
-                marginLeft: '8px',
-                fontSize: '10px',
-                cursor: 'pointer',
-                backgroundColor: '#4CAF50',
-                color: 'white',
-                border: 'none',
-                borderRadius: '3px',
-              }}
-              title="Rename Fixture"
-            >
-              ✏️
-            </button>
-          )}
-        </div>
-      ))}
-    </div>
-    
-    {/* Selected count */}
-    <div style={{ 
-      padding: '4px 8px', 
-      fontSize: '11px', 
-      color: '#666',
-      backgroundColor: '#f8f8f8',
-      borderTop: '1px solid #ddd',
-      display: 'flex',
-      justifyContent: 'space-between'
-    }}>
-      
-    </div>
-  </div>
-</fieldset>
-
+                            
+                            {/* Current fixture dropdown area */}
+                            <fieldset disabled={canAddFixture === false} style={{ padding: 0, border: "0", backgroundColor: "#9E9E9E", height: "100%", width: "35%", alignContent: "center" }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+                                    
+                                    {/* Source project indicator */}
+                                    {sourceProjectForCheckboxes && (
+                                        <div style={{
+                                            backgroundColor: '#e8f5e8',
+                                            padding: '4px',
+                                            fontSize: '11px',
+                                            textAlign: 'center',
+                                            borderBottom: '1px solid #ccc'
+                                        }}>
+                                            📋 Template: {projects.current[sourceProjectForCheckboxes]?.metadata ? 
+                                                JSON.parse(projects.current[sourceProjectForCheckboxes].metadata).projectName : 
+                                                sourceProjectForCheckboxes}
+                                        </div>
+                                    )}
+                                    
+                                    {/* SELECT ALL CHECKBOX */}
+                                    <div style={{ display: 'flex', alignItems: 'center', padding: '4px 8px', backgroundColor: '#f0f0f0' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={selectAll}
+                                            onChange={handleSelectAll}
+                                            style={{ marginRight: '8px' }}
+                                        />
+                                        <span style={{ fontSize: '12px', fontWeight: 'bold' }}>Select All Fixtures</span>
+                                    </div>
+                                    
+                                    {/* Apply Checkboxes to All Button */}
+                                    {sourceProjectForCheckboxes && (
+                                        <button
+                                            onClick={copyCheckboxesToAllFixtures}
+                                            style={{
+                                                padding: '4px',
+                                                margin: '4px 8px',
+                                                backgroundColor: '#2196F3',
+                                                color: 'white',
+                                                border: 'none',
+                                                borderRadius: '4px',
+                                                cursor: 'pointer',
+                                                fontSize: '11px',
+                                            }}
+                                            title="Apply checkbox marks from template to ALL fixtures in current project"
+                                        >
+                                            ✅ Apply Thick to All
+                                        </button>
+                                    )}
+                                    
+                                    <Dropdown
+                                        key={selectedArea}
+                                        delete={canEdit && deleteFixture}
+                                        capital={true}
+                                        setValue={canEdit && addFixture}
+                                        data={selectedFixture}
+                                        showAdd={true}
+                                        onSelect={setSelectedFixture}
+                                        values={fixtures}
+                                        handleChange={(e) => {
+                                            setSelectedFixture(e.target.value);
+                                        }}
+                                    />
+                                    
+                                    {/* FIXTURE CHECKBOX LIST */}
+                                    <div style={{ 
+                                        maxHeight: '150px', 
+                                        overflowY: 'auto', 
+                                        backgroundColor: 'white',
+                                        borderTop: '1px solid #ccc'
+                                    }}>
+                                        {fixtures.map(fixture => (
+                                            <div 
+                                                key={fixture} 
+                                                style={{ 
+                                                    display: 'flex', 
+                                                    alignItems: 'center', 
+                                                    padding: '4px 8px',
+                                                    backgroundColor: fixture === selectedFixture ? '#e3f2fd' : 'transparent',
+                                                    justifyContent: 'space-between'
+                                                }}
+                                                onClick={() => setSelectedFixture(fixture)}
+                                            >
+                                                <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={!!selectedFixtures[fixture]}
+                                                        onChange={(e) => {
+                                                            e.stopPropagation();
+                                                            handleFixtureSelect(fixture);
+                                                        }}
+                                                        style={{ marginRight: '8px' }}
+                                                    />
+                                                    <span style={{ 
+                                                        fontSize: '12px',
+                                                        cursor: 'pointer',
+                                                        flex: 1
+                                                    }}>
+                                                        {fixture}
+                                                    </span>
+                                                    
+                                                    {selectedFixtures[fixture] && (
+                                                        <span style={{ 
+                                                            color: 'green', 
+                                                            fontSize: '10px',
+                                                            marginLeft: '8px'
+                                                        }}>✓</span>
+                                                    )}
+                                                </div>
+                                                
+                                                {canEdit && (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            const newName = prompt("Enter new fixture reference:", fixture);
+                                                            if (newName && newName.trim() !== "" && newName !== fixture) {
+                                                                renameFixture(fixture, newName.trim());
+                                                            }
+                                                        }}
+                                                        style={{
+                                                            padding: '2px 6px',
+                                                            marginLeft: '8px',
+                                                            fontSize: '10px',
+                                                            cursor: 'pointer',
+                                                            backgroundColor: '#4CAF50',
+                                                            color: 'white',
+                                                            border: 'none',
+                                                            borderRadius: '3px',
+                                                        }}
+                                                        title="Rename Fixture"
+                                                    >
+                                                        ✏️
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    
+                                    {/* Selected count */}
+                                    <div style={{ 
+                                        padding: '4px 8px', 
+                                        fontSize: '11px', 
+                                        color: '#666',
+                                        backgroundColor: '#f8f8f8',
+                                        borderTop: '1px solid #ddd',
+                                        display: 'flex',
+                                        justifyContent: 'space-between'
+                                    }}>
+                                        <span>Selected: {Object.values(selectedFixtures).filter(v => v).length} of {fixtures.length}</span>
+                                    </div>
+                                </div>
+                            </fieldset>
                         </div>
 
+                        <div style={{ fontSize: '0.85rem', marginBottom: '1rem', marginTop: '1rem' }}>
+                            {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Fixture Name"]}
+                        </div>
                         
-                        
-                       {/* 🔥 IMAGE LAYOUT SELECTOR - Updated to use fixture data */}
-<div style={{ marginBottom: "0.5rem" }}>
-  <label style={{ fontWeight: "600", marginRight: "8px" }}>
-    Image Layout:
-  </label>
-  <select
-    value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}
-    onChange={(e) => {
-      const v = e.target.value;
-      console.log("Setting imageLayout to:", v);
-      handleFieldChange('imageLayout', v);
-    }}
-  >
-    <option value="A">A</option>
-    <option value="B">B</option>
-  </select>
-  
-  {/* Debug display - shows current value */}
-  <div style={{ 
-    backgroundColor: '#f0f8ff', 
-    padding: '4px', 
-    marginTop: '4px', 
-    fontSize: '11px',
-    border: '1px solid #ccc',
-    borderRadius: '3px'
-  }}>
-    Image Layout: <strong>{formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}</strong>
-  </div>
-</div>
-
-
+                        {/* IMAGE LAYOUT SELECTOR */}
+                        <div style={{ marginBottom: "0.5rem" }}>
+                            <label style={{ fontWeight: "600", marginRight: "8px" }}>
+                                Image Layout:
+                            </label>
+                            <select
+                                value={formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}
+                                onChange={(e) => {
+                                    const v = e.target.value;
+                                    console.log("Setting imageLayout to:", v);
+                                    handleFieldChange('imageLayout', v);
+                                }}
+                            >
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                            </select>
+                            
+                            <div style={{ 
+                                backgroundColor: '#f0f8ff', 
+                                padding: '4px', 
+                                marginTop: '4px', 
+                                fontSize: '11px',
+                                border: '1px solid #ccc',
+                                borderRadius: '3px'
+                            }}>
+                                Image Layout: <strong>{formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}</strong>
+                            </div>
+                        </div>
 
                         {/* Project Typified + Image */}
                         <fieldset style={{ border: '0px', height: "100%" }}>
@@ -2127,257 +2151,247 @@ const renameFixture = (oldRef, newRef) => {
                                         <FormRow label="Equivalent Makes" >
                                             <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Equivalent Makes"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('Equivalent Makes', e.target.value)} />
                                         </FormRow>
-
                                     </div>
                                     
-                                    {/* 🔥 LAYOUT A - Shows when imageLayout is "A" */}
+                                    {/* LAYOUT A */}
                                     {currentImageLayout === "A" && (
-                                      <>
-                                        <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
-                                          <ImageUploader
-                                            width="8rem"
-                                            disabled={false}
-                                            handleImage={handleImage}
-                                            label="image1"
-                                            onBinary={onBinary}
-                                            onDelete={deleteImage}   // ✅ ADD
-                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]}
-                                            projectName={formData.projectName}
-                                            url={
-                                              formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image1"]
-                                            }
-                                          />
-                                        </div>
-
-                                        <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
-                                          <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                            <ImageUploader
-                                              width="8rem"
-                                              disabled={false}
-                                              handleImage={handleImage}
-                                              label="image2"
-                                              onBinary={onBinary}
-                                              onDelete={deleteImage}   // ✅ ADD
-                                              binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]}
-                                              projectName={formData.projectName}
-                                              url={
-                                                formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image2"]
-                                              }
-                                            />
-                                          </div>
-
-                                          <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                            <ImageUploader
-                                              width="8rem"
-                                              disabled={false}
-                                              handleImage={handleImage}
-                                              label="image3"
-                                              onBinary={onBinary}
-                                              onDelete={deleteImage}   // ✅ ADD
-                                              binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]}
-                                              projectName={formData.projectName}
-                                              url={
-                                                formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image3"]
-                                              }
-                                            />
-                                          </div>
-
-                                          <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                            <ImageUploader
-                                              width="8rem"
-                                              disabled={false}
-                                              handleImage={handleImage}
-                                              label="image4"
-                                              onBinary={onBinary}
-                                               onDelete={deleteImage}   // ✅ ADD
-                                              binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]}
-                                              projectName={formData.projectName}
-                                              url={
-                                                formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image4"]
-                                              }
-                                            />
-                                          </div>
+                                        <>
                                             <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
-                                          <ImageUploader
-                                            width="8rem"
-                                            disabled={false}
-                                            handleImage={handleImage}
-                                            label="image10"
-                                            onBinary={onBinary}
-                                            onDelete={deleteImage}   // ✅ ADD
-                                            binaryData={images[selectedArea]?.[selectedFixture]?.["image10"]}
-                                            projectName={formData.projectName}
-                                            url={
-                                              formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image10"]
-                                            }
-                                          />
-                                        </div>
-                                        </div>
-                                      </>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={false}
+                                                    handleImage={handleImage}
+                                                    label="image1"
+                                                    onBinary={onBinary}
+                                                    onDelete={deleteImage}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image1"]}
+                                                    projectName={formData.projectName}
+                                                    url={
+                                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image1"]
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
+                                                <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                                    <ImageUploader
+                                                        width="8rem"
+                                                        disabled={false}
+                                                        handleImage={handleImage}
+                                                        label="image2"
+                                                        onBinary={onBinary}
+                                                        onDelete={deleteImage}
+                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]}
+                                                        projectName={formData.projectName}
+                                                        url={
+                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image2"]
+                                                        }
+                                                    />
+                                                </div>
+
+                                                <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                                    <ImageUploader
+                                                        width="8rem"
+                                                        disabled={false}
+                                                        handleImage={handleImage}
+                                                        label="image3"
+                                                        onBinary={onBinary}
+                                                        onDelete={deleteImage}
+                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]}
+                                                        projectName={formData.projectName}
+                                                        url={
+                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image3"]
+                                                        }
+                                                    />
+                                                </div>
+
+                                                <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                                    <ImageUploader
+                                                        width="8rem"
+                                                        disabled={false}
+                                                        handleImage={handleImage}
+                                                        label="image4"
+                                                        onBinary={onBinary}
+                                                        onDelete={deleteImage}
+                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]}
+                                                        projectName={formData.projectName}
+                                                        url={
+                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image4"]
+                                                        }
+                                                    />
+                                                </div>
+                                                <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
+                                                    <ImageUploader
+                                                        width="8rem"
+                                                        disabled={false}
+                                                        handleImage={handleImage}
+                                                        label="image10"
+                                                        onBinary={onBinary}
+                                                        onDelete={deleteImage}
+                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image10"]}
+                                                        projectName={formData.projectName}
+                                                        url={
+                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image10"]
+                                                        }
+                                                    />
+                                                </div>
+                                            </div>
+                                        </>
                                     )}
 
                                 </div>
                                 
-                                {/* 🔥 LAYOUT B - Shows when imageLayout is "B" */}
+                                {/* LAYOUT B */}
                                 {currentImageLayout === "B" && ( 
-                                  <>
-                                    <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
-                                      <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                        <ImageUploader
-                                          width="8rem"
-                                          disabled={false}
-                                          handleImage={handleImage}
-                                          label="image7"
-                                          onBinary={onBinary}
-                                          onDelete={deleteImage}   // ✅ ADD
-                                          binaryData={images[selectedArea]?.[selectedFixture]?.["image7"]}
-                                          projectName={formData.projectName}
-                                          url={
-                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image7"]
-                                          }
-                                        />
-                                      </div>
+                                    <>
+                                        <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
+                                            <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={false}
+                                                    handleImage={handleImage}
+                                                    label="image7"
+                                                    onBinary={onBinary}
+                                                    onDelete={deleteImage}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image7"]}
+                                                    projectName={formData.projectName}
+                                                    url={
+                                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image7"]
+                                                    }
+                                                />
+                                            </div>
 
-                                      <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                        <ImageUploader
-                                          width="8rem"
-                                          disabled={false}
-                                          handleImage={handleImage}
-                                          label="image8"
-                                          onBinary={onBinary}
-                                          onDelete={deleteImage}   // ✅ ADD
-                                          binaryData={images[selectedArea]?.[selectedFixture]?.["image8"]}
-                                          projectName={formData.projectName}
-                                          url={
-                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image8"]
-                                          }
-                                        />
-                                      </div>
+                                            <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={false}
+                                                    handleImage={handleImage}
+                                                    label="image8"
+                                                    onBinary={onBinary}
+                                                    onDelete={deleteImage}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image8"]}
+                                                    projectName={formData.projectName}
+                                                    url={
+                                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image8"]
+                                                    }
+                                                />
+                                            </div>
 
-                                      <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                        <ImageUploader
-                                          width="8rem"
-                                          disabled={false}
-                                          handleImage={handleImage}
-                                          label="image9"
-                                          onBinary={onBinary}
-                                           onDelete={deleteImage}   // ✅ ADD
-                                          binaryData={images[selectedArea]?.[selectedFixture]?.["image9"]}
-                                          projectName={formData.projectName}
-                                          url={
-                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image9"]
-                                          }
-                                        />
-                                      </div>
-<div style={{ width: "100%", display: "flex", justifyContent: "center", marginTop: "1rem" }}>
-  <ImageUploader
-    width="12rem"
-    height="6rem"
-    disabled={false}
-    handleImage={handleImage}
-    label="image11"
-    onBinary={onBinary}
-    onDelete={deleteImage}
-    binaryData={images[selectedArea]?.[selectedFixture]?.["image11"]}
-    projectName={formData.projectName}
-    url={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image11"]
-    }
-  />
-</div>
-
-                                    </div>
-                                  </>
+                                            <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={false}
+                                                    handleImage={handleImage}
+                                                    label="image9"
+                                                    onBinary={onBinary}
+                                                    onDelete={deleteImage}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image9"]}
+                                                    projectName={formData.projectName}
+                                                    url={
+                                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image9"]
+                                                    }
+                                                />
+                                            </div>
+                                            <div style={{ width: "100%", display: "flex", justifyContent: "center", marginTop: "1rem" }}>
+                                                <ImageUploader
+                                                    width="12rem"
+                                                    height="6rem"
+                                                    disabled={false}
+                                                    handleImage={handleImage}
+                                                    label="image11"
+                                                    onBinary={onBinary}
+                                                    onDelete={deleteImage}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image11"]}
+                                                    projectName={formData.projectName}
+                                                    url={
+                                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image11"]
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+                                    </>
                                 )}
 
-    
                                 <div style={{ height: "2px", backgroundColor: "black", width: "100%" }} />
                                 <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", margin: "1rem", height: "100%", flex: 1 }}>
                                     <div style={{ height: "100%", alignItems: "center", justifySelf: "center", width: "100%", display: 'flex', flexDirection: "column" }}>
                                         <div
-  contentEditable={canEdit}
-  suppressContentEditableWarning
-  onBlur={(e) =>
-    handleFieldChange(
-      "Application Image Title",
-      e.currentTarget.textContent?.trim()
-    )
-  }
-  style={{
-    fontSize: "0.85rem",
-    fontWeight: 600,
-    marginBottom: "6px",
-    textAlign: "center",
-    cursor: canEdit ? "text" : "not-allowed",
-    opacity: canEdit ? 1 : 0.6,
-  }}
->
-  {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-    "Application Image Title"
-  ] || "APPLICATION IMAGE"}
-</div>
-
+                                            contentEditable={canEdit}
+                                            suppressContentEditableWarning
+                                            onBlur={(e) =>
+                                                handleFieldChange(
+                                                "Application Image Title",
+                                                e.currentTarget.textContent?.trim()
+                                                )
+                                            }
+                                            style={{
+                                                fontSize: "0.85rem",
+                                                fontWeight: 600,
+                                                marginBottom: "6px",
+                                                textAlign: "center",
+                                                cursor: canEdit ? "text" : "not-allowed",
+                                                opacity: canEdit ? 1 : 0.6,
+                                            }}
+                                        >
+                                            {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+                                            "Application Image Title"
+                                            ] || "APPLICATION IMAGE"}
+                                        </div>
 
                                         <div style={{ flex: 1, height: "100%", alignContent: "center" }}>
                                             <ImageUploader
-    width="8rem"
-    height="6rem"
-    disabled={false}
-    handleImage={handleImage}
-    label="image5"
-    onBinary={onBinary}
-     onDelete={deleteImage}   // ✅ ADD
-    binaryData={images[selectedArea]?.[selectedFixture]?.["image5"]}
-    projectName={formData.projectName}
-     url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image5"]}
-/>
-
+                                                width="8rem"
+                                                height="6rem"
+                                                disabled={false}
+                                                handleImage={handleImage}
+                                                label="image5"
+                                                onBinary={onBinary}
+                                                onDelete={deleteImage}
+                                                binaryData={images[selectedArea]?.[selectedFixture]?.["image5"]}
+                                                projectName={formData.projectName}
+                                                url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image5"]}
+                                            />
                                         </div>
                                     </div>
                                     <div style={{ height: "100", width: "2px" }} />
                                     <div style={{ display: "flex", flexDirection: "column" }}>
                                         <div
-  contentEditable={canEdit}
-  suppressContentEditableWarning
-  onBlur={(e) =>
-    handleFieldChange(
-      "MANUFACTURER MOUNTING INSTRUCTIONS",
-      e.currentTarget.textContent?.trim()
-    )
-  }
-  style={{
-    fontSize: "0.85rem",
-    fontWeight: 600,
-    marginBottom: "6px",
-    textAlign: "center",
-    cursor: canEdit ? "text" : "not-allowed",
-    opacity: canEdit ? 1 : 0.6,
-  }}
->
-  {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-    "MANUFACTURER MOUNTING INSTRUCTIONS"
-  ] || "MANUFACTURER MOUNTING INSTRUCTIONS"}
-</div>
-
+                                            contentEditable={canEdit}
+                                            suppressContentEditableWarning
+                                            onBlur={(e) =>
+                                                handleFieldChange(
+                                                "MANUFACTURER MOUNTING INSTRUCTIONS",
+                                                e.currentTarget.textContent?.trim()
+                                                )
+                                            }
+                                            style={{
+                                                fontSize: "0.85rem",
+                                                fontWeight: 600,
+                                                marginBottom: "6px",
+                                                textAlign: "center",
+                                                cursor: canEdit ? "text" : "not-allowed",
+                                                opacity: canEdit ? 1 : 0.6,
+                                            }}
+                                        >
+                                            {formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+                                            "MANUFACTURER MOUNTING INSTRUCTIONS"
+                                            ] || "MANUFACTURER MOUNTING INSTRUCTIONS"}
+                                        </div>
 
                                         <div style={{ display: "grid", gridTemplateColumns: "50% 50%", gridTemplateRows: "50% 50%", alignItems: "center", margin: "1rem", height: "100%", gap: "1rem" }}>
                                             <div style={{ height: "6rem", alignItems: "center", flex: 1, justifySelf: "center" }}>
-                                               <ImageUploader
-    width="8rem"
-    disabled={false}
-    handleImage={handleImage}
-    label="image6"
-    onBinary={onBinary}
-     onDelete={deleteImage}   // ✅ ADD
-    binaryData={images[selectedArea]?.[selectedFixture]?.["image6"]}
-    projectName={formData.projectName}
-     url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image6"]}
-/>
-
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    disabled={false}
+                                                    handleImage={handleImage}
+                                                    label="image6"
+                                                    onBinary={onBinary}
+                                                    onDelete={deleteImage}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image6"]}
+                                                    projectName={formData.projectName}
+                                                    url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image6"]}
+                                                />
                                             </div>
-                                           
-                                            
-
                                         </div>
                                     </div>
                                 </div>

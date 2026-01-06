@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     },
     blackDivider: {
         marginBottom: 2,
-        marginTop: 4,
+        marginTop: 1,
         height: 2,
         width: "100%",
         backgroundColor: "black",
@@ -384,6 +384,45 @@ const hasImage = (props, getImage, imageId) => {
 };
 
 // Helper function for Layout A
+const InfoRow = ({ label, value }) => {
+  if (!value) return null;
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        marginBottom: 4,
+      }}
+    >
+      {/* LEFT LABEL */}
+      <Text
+        style={{
+          width: "40%",
+          fontSize: 9,
+          fontFamily: "Open Sans",
+          color: Colors.PdfSubtitles,
+        }}
+      >
+        {label}
+      </Text>
+
+      {/* RIGHT VALUE */}
+      <Text
+        style={{
+          width: "60%",
+          fontSize: 8,
+          fontFamily: "Open Sans",
+          fontWeight: 100,
+          textTransform: "uppercase",
+          lineHeight: 1.4,
+        }}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+};
+
 const renderLayoutA = (props, getImage) => {
     const hasImage1 = hasImage(props, getImage, "image1");
     const hasImage2 = hasImage(props, getImage, "image2");
@@ -400,7 +439,7 @@ const renderLayoutA = (props, getImage) => {
     return (
         <>
             {/* Top Row: Project Typified On Box + Image 1 (if exists) */}
-            <View style={{width: "100%", flexDirection: "row", marginBottom: hasImage1 ? 8 : 0}}>
+            <View style={{width: "100%", flexDirection: "row", marginBottom: hasImage1 ? 4 : 0}}>
                 {/* Project Typified On Section */}
                 <View
   style={{
@@ -409,39 +448,25 @@ const renderLayoutA = (props, getImage) => {
   }}
 >
 
-                    <View style={{marginBottom: 8}}>
-                        <Text
-  style={{
-    ...styles.titles,
-    textAlign: "left",
-    marginLeft: 4,
-  }}
->
-  Project Typified On
-</Text>
-
-                    </View>
+                   
                     
                     {/* Manufacturer */}
-                   <Text style={{ fontSize: 9, marginBottom: 3 }}>
-  <Text style={styles.subTitles}>Manufacturer: </Text>
-  {manufacturer || "-"}
-</Text>
+                   <View style={{ marginBottom: 8 }}>
+  <Text
+    style={{
+      ...styles.titles,
+      marginBottom: 6,
+    }}
+  >
+    Project Typified On
+  </Text>
 
-<Text style={{ fontSize: 9, marginBottom: 3 }}>
-  <Text style={styles.subTitles}>Catalogue No: </Text>
-  {catalogueNo || "-"}
-</Text>
+  <InfoRow label="Manufacturer" value={manufacturer} />
+  <InfoRow label="Catalogue No." value={catalogueNo} />
+  <InfoRow label="Accessories" value={accessories} />
+  <InfoRow label="Equivalent Makes" value={equivalentMakes} />
+</View>
 
-<Text style={{ fontSize: 9, marginBottom: 3 }}>
-  <Text style={styles.subTitles}>Accessories: </Text>
-  {accessories || "-"}
-</Text>
-
-<Text style={{ fontSize: 9 }}>
-  <Text style={styles.subTitles}>Equivalent Makes: </Text>
-  {equivalentMakes || "-"}
-</Text>
 
                 </View>
                 
@@ -459,8 +484,16 @@ const renderLayoutA = (props, getImage) => {
             
             {/* Horizontal divider between Project Typified On and bottom images */}
             {hasImage1 && (hasImage2 || hasImage3 || hasImage4) && (
-                <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey, marginVertical: 8}}/>
-            )}
+  <View
+    style={{
+      width: "100%",
+      height: 1,
+      backgroundColor: Colors.Grey,
+      marginVertical: 2, // ✅ gap removed
+    }}
+  />
+)}
+
             
 {/* Bottom Row: Images 2, 3, 4 */}
 {(hasImage2 || hasImage3 || hasImage4) && (
@@ -599,39 +632,24 @@ const renderLayoutB = (props, getImage) => {
   }}
 >
 
-                    <View style={{marginBottom: 8}}>
-                        <Text
-  style={{
-    ...styles.titles,
-    textAlign: "left",
-    marginLeft: 4,
-  }}
->
-  Project Typified On
-</Text>
-
-                    </View>
+                   
                     
-                    {/* Manufacturer */}
-                  <Text style={{ fontSize: 9, marginBottom: 3 }}>
-  <Text style={styles.subTitles}>Manufacturer: </Text>
-  {manufacturer || "-"}
-</Text>
+                   <View style={{ marginBottom: 8 }}>
+  <Text
+    style={{
+      ...styles.titles,
+      marginBottom: 6,
+    }}
+  >
+    Project Typified On
+  </Text>
 
-<Text style={{ fontSize: 9, marginBottom: 3 }}>
-  <Text style={styles.subTitles}>Catalogue No: </Text>
-  {catalogueNo || "-"}
-</Text>
+  <InfoRow label="Manufacturer" value={manufacturer} />
+  <InfoRow label="Catalogue No." value={catalogueNo} />
+  <InfoRow label="Accessories" value={accessories} />
+  <InfoRow label="Equivalent Makes" value={equivalentMakes} />
+</View>
 
-<Text style={{ fontSize: 9, marginBottom: 3 }}>
-  <Text style={styles.subTitles}>Accessories: </Text>
-  {accessories || "-"}
-</Text>
-
-<Text style={{ fontSize: 9 }}>
-  <Text style={styles.subTitles}>Equivalent Makes: </Text>
-  {equivalentMakes || "-"}
-</Text>
 
                 </View>
                 
@@ -1093,42 +1111,46 @@ export const MyDocument = (props) => {
                             {props.getValue("projectName")}
                         </Text>
 
-                        <Text style={{width: "45%", fontSize: 20, textAlign: "center"}}>{"dwg.ref"}</Text>
+                        <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 150, }}>{"dwg.ref"}</Text>
                     </View>
 
                     <View style={styles.blackDivider}/>
 
-                    <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
-                        <Text style={{fontSize: 14}}>{`AREA :`}</Text>
-                        <Text
-                            style={{
-                                width: "40%",
-                                fontSize: 14,
-                                marginLeft: 5,
-                                fontFamily: "Open Sans",
-                                fontWeight: 700, marginLeft: 5}}>
-                            {props.getValue("areas")?.keys.join("\n")}
-                        </Text>
-                        <Text style={{width: "45%", fontSize: 16, textAlign: "center"}}>
-                            {props.getValue("dwgRef")
-                                ?.split(" ")
-                                .map((part, index) => (
-                                    <Text key={index}>
-                                        {part}
-                                        {"\n"}
-                                    </Text>
-                                ))}
-                        </Text>
-                    </View>
+                  <View
+  style={{
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    minHeight: 90,
+  }}
+>
+  {/* LEFT SIDE */}
+  <View style={{ width: "55%", marginLeft: 65 }}>
+    <Text style={{ fontSize: 14, marginTop: 1 }}>
+      AREA :{" "}
+      <Text style={{ fontWeight: 700 }}>
+        {props.getValue("areas")?.keys.join(", ")}
+      </Text>
+    </Text>
 
-                    {/* Revision */}
-                    <View style={{marginTop: 4, marginLeft: 120}}>
-                        <Text style={{fontSize: 14}}>
-                            {props.getValue("revision")
-                                ? `(Revision ${props.getValue("revision")})`
-                                : "(Revision -)"}
-                        </Text>
-                    </View>
+    <Text style={{ fontSize: 14, marginTop: 1 }}>
+      {props.getValue("revision")
+        ? `(Revision ${props.getValue("revision")})`
+        : "(Revision -)"}
+    </Text>
+  </View>
+
+  {/* RIGHT SIDE — DWG VALUES */}
+  <View style={{ width: "40%", alignItems: "center" }}>
+    {props.getValue("dwgRef")
+      ?.split(" ")
+      .map((ref, i) => (
+        <Text key={i} style={{ fontSize: 12, textAlign: "center",paddingLeft: 90 }}>
+          {ref}
+        </Text>
+      ))}
+  </View>
+</View>
 
                     {/* Selected Fixtures Summary */}
                     <View style={{ 

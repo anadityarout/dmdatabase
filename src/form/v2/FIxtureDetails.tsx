@@ -2175,7 +2175,7 @@ const renameFixture = (oldRef, newRef) => {
                                             <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
                                                 <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
                                                     <ImageUploader
-                                                        width="8rem"
+                                                        width="6.5rem"
                                                         disabled={false}
                                                         handleImage={handleImage}
                                                         label="image2"
@@ -2191,7 +2191,7 @@ const renameFixture = (oldRef, newRef) => {
 
                                                 <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
                                                     <ImageUploader
-                                                        width="8rem"
+                                                        width="6.5rem"
                                                         disabled={false}
                                                         handleImage={handleImage}
                                                         label="image3"
@@ -2207,7 +2207,7 @@ const renameFixture = (oldRef, newRef) => {
 
                                                 <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
                                                     <ImageUploader
-                                                        width="8rem"
+                                                        width="6.5rem"
                                                         disabled={false}
                                                         handleImage={handleImage}
                                                         label="image4"
@@ -2222,7 +2222,7 @@ const renameFixture = (oldRef, newRef) => {
                                                 </div>
                                                 <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
                                                     <ImageUploader
-                                                        width="8rem"
+                                                        width="6.5rem"
                                                         disabled={false}
                                                         handleImage={handleImage}
                                                         label="image10"
@@ -2232,6 +2232,36 @@ const renameFixture = (oldRef, newRef) => {
                                                         projectName={formData.projectName}
                                                         url={
                                                             formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image10"]
+                                                        }
+                                                    />
+                                                </div>
+                                                <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
+                                                    <ImageUploader
+                                                        width="6.5rem"
+                                                        disabled={false}
+                                                        handleImage={handleImage}
+                                                        label="image14"
+                                                        onBinary={onBinary}
+                                                        onDelete={deleteImage}
+                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image14"]}
+                                                        projectName={formData.projectName}
+                                                        url={
+                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image14"]
+                                                        }
+                                                    />
+                                                </div>
+                                                <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
+                                                    <ImageUploader
+                                                        width="6.5rem"
+                                                        disabled={false}
+                                                        handleImage={handleImage}
+                                                        label="image15"
+                                                        onBinary={onBinary}
+                                                        onDelete={deleteImage}
+                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image15"]}
+                                                        projectName={formData.projectName}
+                                                        url={
+                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image15"]
                                                         }
                                                     />
                                                 </div>
@@ -2247,7 +2277,7 @@ const renameFixture = (oldRef, newRef) => {
                                         <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
                                             <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
                                                 <ImageUploader
-                                                    width="8rem"
+                                                    width="7rem"
                                                     disabled={false}
                                                     handleImage={handleImage}
                                                     label="image7"
@@ -2263,7 +2293,7 @@ const renameFixture = (oldRef, newRef) => {
 
                                             <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
                                                 <ImageUploader
-                                                    width="8rem"
+                                                    width="7rem"
                                                     disabled={false}
                                                     handleImage={handleImage}
                                                     label="image8"
@@ -2279,7 +2309,7 @@ const renameFixture = (oldRef, newRef) => {
 
                                             <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
                                                 <ImageUploader
-                                                    width="8rem"
+                                                    width="7rem"
                                                     disabled={false}
                                                     handleImage={handleImage}
                                                     label="image9"
@@ -2292,9 +2322,9 @@ const renameFixture = (oldRef, newRef) => {
                                                     }
                                                 />
                                             </div>
-                                            <div style={{ width: "100%", display: "flex", justifyContent: "center", marginTop: "1rem" }}>
+                                            <div style={{ width: "20%", display: "flex"}}>
                                                 <ImageUploader
-                                                    width="12rem"
+                                                    width="7rem"
                                                     height="6rem"
                                                     disabled={false}
                                                     handleImage={handleImage}
@@ -2305,6 +2335,38 @@ const renameFixture = (oldRef, newRef) => {
                                                     projectName={formData.projectName}
                                                     url={
                                                         formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image11"]
+                                                    }
+                                                />
+                                            </div>
+                                            <div style={{ width: "30%", display: "flex"}}>
+                                                <ImageUploader
+                                                    width="7rem"
+                                                    height="6rem"
+                                                    disabled={false}
+                                                    handleImage={handleImage}
+                                                    label="image12"
+                                                    onBinary={onBinary}
+                                                    onDelete={deleteImage}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image12"]}
+                                                    projectName={formData.projectName}
+                                                    url={
+                                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image12"]
+                                                    }
+                                                />
+                                            </div>
+                                             <div style={{ width: "100%", display: "flex"}}>
+                                                <ImageUploader
+                                                    width="8rem"
+                                                    height="6rem"
+                                                    disabled={false}
+                                                    handleImage={handleImage}
+                                                    label="image13"
+                                                    onBinary={onBinary}
+                                                    onDelete={deleteImage}
+                                                    binaryData={images[selectedArea]?.[selectedFixture]?.["image13"]}
+                                                    projectName={formData.projectName}
+                                                    url={
+                                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image13"]
                                                     }
                                                 />
                                             </div>

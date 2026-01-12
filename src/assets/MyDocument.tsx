@@ -158,7 +158,6 @@ const DetailPage = (props) => {
     width: "100%",
     textAlign: "center",
     fontFamily: "Open Sans",
-    fontWeight: 700,
   }}
 >
   {props.getValue("LIGHT FIXTURE DESIGN PARAMETERS TITLE") ||
@@ -397,7 +396,7 @@ const InfoRow = ({ label, value }) => {
       {/* LEFT LABEL */}
       <Text
         style={{
-          width: "40%",
+          width: "53%",
           fontSize: 9,
           fontFamily: "Open Sans",
           color: Colors.PdfSubtitles,
@@ -430,6 +429,9 @@ const renderLayoutA = (props, getImage) => {
     const hasImage4 = hasImage(props, getImage, "image4");
     const imageCount = [hasImage2, hasImage3, hasImage4].filter(Boolean).length;
     const hasImage10 = hasImage(props, getImage, "image10");
+    const hasImage14 = hasImage(props, getImage, "image14");
+    const hasImage15 = hasImage(props, getImage, "image15");
+   const bottomCount = [hasImage10, hasImage14, hasImage15].filter(Boolean).length;
 
     const manufacturer = props.getValue("Manufacturer");
     const catalogueNo = props.getValue("Catalogue No.");
@@ -569,40 +571,49 @@ const renderLayoutA = (props, getImage) => {
   </View>
 )}
 
-            {/* IMAGE 10 */}
-{hasImage10 && (
+{bottomCount > 0 && (
   <>
-    <View
-      style={{
-        width: "100%",
-        height: 1,
-        backgroundColor: Colors.Grey,
-        marginVertical: 2,
-      }}
-    />
+    <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey, marginVertical: 4 }} />
 
-    <View
-  style={{
-    width: "100%",
-    maxHeight: 180,          // ✅ REQUIRED
-    justifyContent: "center",
-    alignItems: "center",
-  }}
->
-  <Image
-    style={{
-      maxWidth: "65%",       // ✅ YOUR REQUIREMENT
-    }}
-    src={
-      props.getValue("image10")
-        ? S3BaseUrl + props.getValue("image10")
-        : getImage("image10")
-    }
-  />
-</View>
+    <View style={{
+      width: "100%",
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 20,
+      alignItems: "center"
+    }}>
 
+      {hasImage10 && (
+        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+          <Image
+            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            src={props.getValue("image10") ? S3BaseUrl + props.getValue("image10") : getImage("image10")}
+          />
+        </View>
+      )}
+
+      {hasImage14 && (
+        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+          <Image
+            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            src={props.getValue("image14") ? S3BaseUrl + props.getValue("image14") : getImage("image14")}
+          />
+        </View>
+      )}
+
+      {hasImage15 && (
+        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+          <Image
+            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            src={props.getValue("image15") ? S3BaseUrl + props.getValue("image15") : getImage("image15")}
+          />
+        </View>
+      )}
+
+    </View>
   </>
 )}
+
 
         </>
     );
@@ -614,7 +625,9 @@ const renderLayoutB = (props, getImage) => {
     const hasImage8 = hasImage(props, getImage, "image8");
     const hasImage9 = hasImage(props, getImage, "image9");
     const hasImage11 = hasImage(props, getImage, "image11");
-
+    const hasImage12 = hasImage(props, getImage, "image12");
+    const hasImage13 = hasImage(props, getImage, "image13");
+    const bottomCount = [hasImage11, hasImage12, hasImage13].filter(Boolean).length;
     const manufacturer = props.getValue("Manufacturer");
     const catalogueNo = props.getValue("Catalogue No.");
     const accessories = props.getValue("Accessories");
@@ -661,7 +674,7 @@ const renderLayoutB = (props, getImage) => {
                        <View
   style={{
     width: "50%",
-    height: 260,
+    height: 230,
     justifyContent: "center",
     alignItems: "center",
         marginTop: 3,   // ✅ GAP BETWEEN TEXT & IMAGE
@@ -761,39 +774,49 @@ const renderLayoutB = (props, getImage) => {
   </View>
 )}
 
-            {/* IMAGE 11 */}
-{hasImage11 && (
+           {bottomCount > 0 && (
   <>
-    <View
-      style={{
-        width: "100%",
-        height: 1,
-        backgroundColor: Colors.Grey,
-        marginVertical: 2,
-      }}
-    />
+    <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey, marginVertical: 4 }} />
 
-     <View
-  style={{
-    width: "100%",
-    maxHeight: 180,          // ✅ REQUIRED
-    justifyContent: "center",
-    alignItems: "center",
-  }}
->
-  <Image
-    style={{
-      maxWidth: "65%",       // ✅ YOUR REQUIREMENT
-    }}
-    src={
-      props.getValue("image11")
-        ? S3BaseUrl + props.getValue("image11")
-        : getImage("image11")
-    }
-  />
-</View>
+    <View style={{
+      width: "100%",
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 20,
+      alignItems: "center"
+    }}>
+
+      {hasImage11 && (
+        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+          <Image
+            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            src={props.getValue("image11") ? S3BaseUrl + props.getValue("image11") : getImage("image11")}
+          />
+        </View>
+      )}
+
+      {hasImage12 && (
+        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+          <Image
+            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            src={props.getValue("image12") ? S3BaseUrl + props.getValue("image12") : getImage("image12")}
+          />
+        </View>
+      )}
+
+      {hasImage13 && (
+        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+          <Image
+            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            src={props.getValue("image13") ? S3BaseUrl + props.getValue("image13") : getImage("image13")}
+          />
+        </View>
+      )}
+
+    </View>
   </>
 )}
+ 
 
         </>
     );
@@ -1105,7 +1128,7 @@ export const MyDocument = (props) => {
                                 fontSize: 14,
                                 marginLeft: 5,
                                 fontFamily: "Open Sans",
-                                fontWeight: 700,
+                                fontWeight: 100,
                             }}
                         >
                             {props.getValue("projectName")}

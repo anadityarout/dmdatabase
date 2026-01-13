@@ -493,7 +493,7 @@ const renderLayoutA = (props, getImage) => {
       width: "100%",
       height: 1,
       backgroundColor: Colors.Grey,
-      marginTop: -10,    // ← moves divider UP
+      marginTop: -5,    // ← moves divider UP
       marginBottom: 2,
     }}
   />

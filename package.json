@@ -1,6 +1,6 @@
 {
   "name": "dm-database",
-  "version": "2026-01-11-20-59",
+  "version": "2026-01-13-01-26",
   "private": true,
   "devDependencies": {
     "@babel/plugin-proposal-private-property-in-object": "7.21.11",

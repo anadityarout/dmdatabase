@@ -264,7 +264,9 @@ const DetailPage = (props) => {
                             </View>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Area</Text>
-                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>{props.area}</Text>
+                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>
+                                 {props.area?.toUpperCase()}
+                                 </Text>
                             </View>
                         </View>
                         <View style={{height: height, flexDirection: "row", justifyContent: 'flex-end', width: "30%"}}>
@@ -293,7 +295,7 @@ const DetailPage = (props) => {
                         fontSize: 10,
                         width: "100%",
                         textAlign: "center",
-                        margin: 2
+                        margin: 6.8
                     }}>{}</Text>
                     
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
@@ -491,10 +493,12 @@ const renderLayoutA = (props, getImage) => {
       width: "100%",
       height: 1,
       backgroundColor: Colors.Grey,
-      marginVertical: 2, // ✅ gap removed
+      marginTop: -10,    // ← moves divider UP
+      marginBottom: 2,
     }}
   />
 )}
+
 
             
 {/* Bottom Row: Images 2, 3, 4 */}
@@ -932,7 +936,9 @@ const ImagePage = (props) => {
                             </View>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Area</Text>
-                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>{props.area}</Text>
+                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>
+                                 {props.area?.toUpperCase()}
+                                </Text>
                             </View>
                         </View>
                         <View style={{height: height, flexDirection: "row", justifyContent: 'flex-end', width: "30%"}}>
@@ -1149,12 +1155,13 @@ export const MyDocument = (props) => {
 >
   {/* LEFT SIDE */}
   <View style={{ width: "55%", marginLeft: 65 }}>
-    <Text style={{ fontSize: 14, marginTop: 1 }}>
-      AREA :{" "}
-      <Text style={{ fontWeight: 700 }}>
-        {props.getValue("areas")?.keys.join(", ")}
-      </Text>
-    </Text>
+<Text style={{ fontSize: 14, marginTop: 1 }}>
+  AREA :
+  <Text style={{ fontWeight: 700 }}>
+    {props.getValue("areas")?.keys.map(a => a.toUpperCase()).join(", ")}
+  </Text>
+</Text>
+
 
     <Text style={{ fontSize: 10, marginTop: 1,marginLeft: 50,}}>
       {props.getValue("revision")

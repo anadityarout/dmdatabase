@@ -14,8 +14,8 @@ import { S3BaseUrl, UploadFiles } from "../../network/AwsUploader";
 const DEFAULT_FIXTURE_VALUES = {
   // Mechanical
   "Shape": "CIRCULAR",
-  "Dimensions": "",
-  "Recessing Depth": "",
+  "Dimensions": "600 mm L x 600 mm W ",
+  "Recessing Depth": "69 mm H",
   "Mounting": "RECESSED IN CEILING",
   "Aiming": "Adjustable",
   "Weight (kg)": "",

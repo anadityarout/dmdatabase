@@ -28,6 +28,16 @@ const ProjectsView = ({ projects, addProject, addTask, setWorkspaces }) => {
     const now = new Date();
     return now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
+const computeProjectStatus = (tasks = []) => {
+  if (!tasks.length) return "Pending";
+
+  const statuses = tasks.map(t => t.status);
+
+  if (statuses.every(s => s === "COMPLETED")) return "Completed";
+  if (statuses.some(s => s === "STARTED" || s === "IN_PROGRESS")) return "In Progress";
+
+  return "Pending";
+};
 
   const handleDeleteProject = (wsIndex: number, projIndex: number) => {
     if (!window.confirm("Are you sure you want to delete this project?")) return;
@@ -137,7 +147,7 @@ const ProjectsView = ({ projects, addProject, addTask, setWorkspaces }) => {
                 )}
 
                 {/* Projects List */}
-                <div style={{ marginTop: "8px", display: "flex", flexDirection: "column", gap: "4px" }}>
+                <div style={{ marginTop: "8px", display: "flex", gap: "4px" }}>
                   <div
                     key={projIndex}
                     style={{
@@ -145,15 +155,14 @@ const ProjectsView = ({ projects, addProject, addTask, setWorkspaces }) => {
                       padding: "4px 6px",
                     }}
                   >
-                    <b>Status:</b> {proj.status || "—"} &nbsp; | &nbsp;
-                    <b>Start:</b> {proj.startTimeMs || "—"} &nbsp; | &nbsp;
-                    <b>End:</b> {proj.endTimeMs || "—"} &nbsp; | &nbsp;
-                    <b>Created:</b> {proj.createTimeMs || "—"} &nbsp; | &nbsp;
-                    <b>Director:</b>{" "}
-                    {Array.isArray(proj.directors)
-                      ? proj.directors.join(", ")
-                      : proj.directors || "—"}
-                    &nbsp; | &nbsp;
+                    <b>Status:</b> {computeProjectStatus(proj.tasks)} &nbsp; | &nbsp;
+                    <b>Start:</b> {proj.startTimeMs ? new Date(proj.startTimeMs).toLocaleDateString("en-IN") : "—"} &nbsp; | &nbsp;
+<b>End:</b> {proj.endTimeMs ? new Date(proj.endTimeMs).toLocaleDateString("en-IN") : "—"} &nbsp; | &nbsp;
+<b>Created:</b> {proj.createTimeMs ? new Date(proj.createTimeMs).toLocaleDateString("en-IN") : "—"} &nbsp; | &nbsp;
+<b>Director:</b> {Array.isArray(proj.directors)
+  ? proj.directors.map(d => (typeof d === "string" ? d : d.name)).join(", ")
+  : proj.directors || "—"}
+&nbsp; | &nbsp;
 
                     {/* Buttons */}
                     <button
@@ -241,7 +250,9 @@ const ProjectsView = ({ projects, addProject, addTask, setWorkspaces }) => {
                       <tr key={`${projIndex}-${tIdx}`}>
                         <td style={tdStyle}>{task.title}</td>
                         <td style={tdStyle}>{task.description}</td>
-                        <td style={tdStyle}>{task.dueDate || "—"}</td>
+                        <td style={tdStyle}>
+  {task.dueDate ? new Date(task.dueDate).toLocaleDateString("en-IN") : "—"}
+</td>
                         <td style={tdStyle}>{task.status}</td>
                         <td style={tdStyle}>{task.assignedTo?.join(", ") || "—"}</td>
                         <td style={tdStyle}>{task.hoursWorked || "—"}</td>
@@ -259,4 +270,3 @@ const ProjectsView = ({ projects, addProject, addTask, setWorkspaces }) => {
 };
 
 export default ProjectsView;
-

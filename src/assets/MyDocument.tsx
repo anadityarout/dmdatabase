@@ -479,7 +479,7 @@ const renderLayoutA = (props, getImage) => {
                         <View style={{width: 1, height: 180, backgroundColor: Colors.Grey, marginHorizontal: 8}}/>
                         
                         <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                            <Image style={{maxHeight: 200, maxWidth: "90%", padding: 8}}
+                            <Image style={{maxHeight: 150, maxWidth: "80%", padding: 8}}
                                    src={props.getValue("image1") == null ? getImage("image1") : S3BaseUrl + props.getValue("image1")}/>
                         </View>
                     </>

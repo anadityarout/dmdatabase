@@ -213,21 +213,66 @@ const DetailPage = (props) => {
                             )
                         })];
                     })}
-<View>
-    <View style={{width: "100%", height: 1, marginBottom: 2, backgroundColor: Colors.Grey}}/>
-    <View style={{margin: 0, padding: 0, flexDirection: "row", justifyContent: "flex-end"}}>
-        <Text style={{...styles.titles, height: "100%"}}>
-            {"Special Considerations/\nCustomization"}
-        </Text>
-        <Text style={{
-            width: "55%",
-            fontSize: 9,
-            marginLeft: 12,
-            marginTop: 2,
-            height: "100%"
-        }}>{props.getValue("Special Considerations")}</Text>
-    </View>
+{/* Special Considerations / Customization */}
+<View style={{ marginTop: 6 }}>
+
+  {/* Header full width line */}
+  <View style={{
+    width: "100%",
+    height: 1,
+    backgroundColor: Colors.Grey,
+    marginBottom: 4,
+  }}/>
+
+  {/* Header centered under optical */}
+  <Text style={{
+    fontSize: 10,
+    fontFamily: "Open Sans",
+    fontWeight: 700,
+    marginLeft: -5,   // ← matches your circled value
+    marginBottom: 2,
+    marginTop: -6,
+  }}>
+    Spl Considerations / Customization
+  </Text>
+
+  {/* Notes row */}
+  <View style={{
+    flexDirection: "row",
+    marginLeft: 143,   // ← same alignment as header
+        marginTop: -6
+  }}>
+
+    {/* Notes label */}
+    <Text style={{
+      width: 64,       // ← matches circled 64
+      fontFamily: "Open Sans",
+      fontSize: 9,
+      paddingTop: 2,
+      color: Colors.PdfSubtitles,  
+    }}>
+      Notes
+    </Text>
+
+    {/* Notes paragraph */}
+    <Text style={{
+      width: 468,      // ← matches circled 468
+      fontFamily: "Open Sans",
+      fontSize: 9,
+      fontWeight: 500,
+      lineHeight: 1.3,
+      textAlign: "justify",
+      paddingRight: 4,
+        marginTop: 3,    
+       marginLeft: 8,   
+       color: "#090808",   // ⭐ add this
+    }}>
+      {props.getValue("Special Considerations")}
+    </Text>
+
+  </View>
 </View>
+
                 </View>
 
                 {/* Vertical Divider */}
@@ -764,8 +809,8 @@ const renderLayoutB = (props, getImage) => {
       >
         <Image
           style={{
-            maxHeight: 90,
-            maxWidth: "85%",
+            maxHeight: 100,
+            maxWidth: "65%",
           }}
           src={
             props.getValue("image9")
@@ -875,8 +920,19 @@ const ImagePage = (props) => {
                         </View>
                     </View>
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
+                    {/* Show the title only if user added one */}
+{props.getValue("Application Image Title") && (
+  <Text style={{
+    margin: 3,
+    fontSize: 10,
+    width: "100%",
+    textAlign: "center"
+  }}>
+    {props.getValue("Application Image Title")}
+  </Text>
+)}
 
-                    <Text style={{margin: 3, fontSize: 10, width: "100%", textAlign: "center"}}>{imagesLeft[0]}</Text>
+
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
 
                    {hasImage5 && (
@@ -886,7 +942,7 @@ const ImagePage = (props) => {
       height: 240,
       justifyContent: "center",
       alignItems: "center",
-      marginTop: 4,
+      marginTop: 10,
     }}
   >
     <Image
@@ -961,14 +1017,24 @@ const ImagePage = (props) => {
                     </View>
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
 
-                    <Text style={{margin: 2, fontSize: 10, width: "100%", textAlign: "center"}}>{imagesRight[0]}</Text>
+                 {/* Show the title only if user added one */}
+{props.getValue("MANUFACTURER MOUNTING INSTRUCTIONS") && (
+  <Text style={{
+    margin: 3,
+    fontSize: 10,
+    width: "100%",
+    textAlign: "center"
+  }}>
+    {props.getValue("MANUFACTURER MOUNTING INSTRUCTIONS")}
+  </Text>
+)}
 
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                                     {hasImage6 && (
   <View
     style={{
       width: "100%",
-      height: 400,
+      height: 350,
       justifyContent: "center",
       alignItems: "center",
       marginTop: 10,

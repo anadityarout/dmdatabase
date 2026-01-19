@@ -292,7 +292,7 @@ export default function LightFixtureForm() {
     const [fetching, setFetching] = useState(true);
     const [size, setSize] = useState(0);
     const images = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
-
+    const [fixtureDropdownOpen, setFixtureDropdownOpen] = useState(true);
     const fixtures = formData.areas?.values?.[selectedArea]?.fixtures?.keys ?? [];
     const [selectedFixtures, setSelectedFixtures] = useState<Record<string, boolean>>({});
     const [selectAll, setSelectAll] = useState(false);
@@ -706,7 +706,7 @@ const renameFixture = (oldRef, newRef) => {
     // 🔥 NEW: Function to copy checkboxes to ALL fixtures in current project
     const copyCheckboxesToAllFixtures = () => {
         if (!sourceProjectForCheckboxes || !projects.current[sourceProjectForCheckboxes]) {
-            alert("Please select a source project first by clicking 'Copy Thick' button");
+            alert("Please select a source project first by clicking 'Copy Tick' button");
             return;
         }
         
@@ -829,7 +829,7 @@ const renameFixture = (oldRef, newRef) => {
                                     }}
                                     title="Use this project's checkbox marks as template for new fixtures"
                                 >
-                                    {sourceProjectForCheckboxes === selectedProject ? "✅ Template" : "📋 Copy Thick box"}
+                                    {sourceProjectForCheckboxes === selectedProject ? "✅ Template" : "📋 Copy Tick box"}
                                 </button>
                             )}
                         </div>
@@ -1920,9 +1920,9 @@ const renameFixture = (oldRef, newRef) => {
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse"] ?? ""} type="text" style={{ width: '100%' }} onChange={(e) => handleFieldChange('MacAdam Eclipse', e.target.value)} />
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["MacAdam Eclipse-check"] === true} onChange={(e) => handleFieldChange('MacAdam Eclipse-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
-
+                             
                             <FormRow label={<strong>Special Considerations /Customization</strong>}><div /></FormRow>
-                            <FormRow label="" >
+                            <FormRow label="Notes" >
                                 <textarea
                                     onChange={(e) => handleFieldChange('Special Considerations', e.target.value)}
                                     value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Special Considerations"] ?? ""}
@@ -1992,7 +1992,7 @@ const renameFixture = (oldRef, newRef) => {
                                             }}
                                             title="Apply checkbox marks from template to ALL fixtures in current project"
                                         >
-                                            ✅ Apply Thick to All
+                                            ✅ Apply Tick to All
                                         </button>
                                     )}
                                     
@@ -2010,79 +2010,96 @@ const renameFixture = (oldRef, newRef) => {
                                         }}
                                     />
                                     
-                                    {/* FIXTURE CHECKBOX LIST */}
-                                    <div style={{ 
-                                        maxHeight: '150px', 
-                                        overflowY: 'auto', 
-                                        backgroundColor: 'white',
-                                        borderTop: '1px solid #ccc'
-                                    }}>
-                                        {fixtures.map(fixture => (
-                                            <div 
-                                                key={fixture} 
-                                                style={{ 
-                                                    display: 'flex', 
-                                                    alignItems: 'center', 
-                                                    padding: '4px 8px',
-                                                    backgroundColor: fixture === selectedFixture ? '#e3f2fd' : 'transparent',
-                                                    justifyContent: 'space-between'
-                                                }}
-                                                onClick={() => setSelectedFixture(fixture)}
-                                            >
-                                                <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={!!selectedFixtures[fixture]}
-                                                        onChange={(e) => {
-                                                            e.stopPropagation();
-                                                            handleFixtureSelect(fixture);
-                                                        }}
-                                                        style={{ marginRight: '8px' }}
-                                                    />
-                                                    <span style={{ 
-                                                        fontSize: '12px',
-                                                        cursor: 'pointer',
-                                                        flex: 1
-                                                    }}>
-                                                        {fixture}
-                                                    </span>
-                                                    
-                                                    {selectedFixtures[fixture] && (
-                                                        <span style={{ 
-                                                            color: 'green', 
-                                                            fontSize: '10px',
-                                                            marginLeft: '8px'
-                                                        }}>✓</span>
-                                                    )}
-                                                </div>
-                                                
-                                                {canEdit && (
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            const newName = prompt("Enter new fixture reference:", fixture);
-                                                            if (newName && newName.trim() !== "" && newName !== fixture) {
-                                                                renameFixture(fixture, newName.trim());
-                                                            }
-                                                        }}
-                                                        style={{
-                                                            padding: '2px 6px',
-                                                            marginLeft: '8px',
-                                                            fontSize: '10px',
-                                                            cursor: 'pointer',
-                                                            backgroundColor: '#4CAF50',
-                                                            color: 'white',
-                                                            border: 'none',
-                                                            borderRadius: '3px',
-                                                        }}
-                                                        title="Rename Fixture"
-                                                    >
-                                                        ✏️
-                                                    </button>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
+                                   {/* FIXTURE DROPDOWN */}
+<div style={{ width: "100%", border: "1px solid #ccc", background: "#fff" }}>
+
+    {/* DROPDOWN HEADER */}
+    <div
+        style={{
+            padding: "6px 8px",
+            cursor: "pointer",
+            backgroundColor: "#f1f1f1",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center"
+        }}
+        onClick={() => setFixtureDropdownOpen(o => !o)}
+    >
+        <span style={{ fontSize: "12px", fontWeight: 600 }}>
+            Fixtures ({fixtures.length})
+        </span>
+        <span>
+            {fixtureDropdownOpen ? "▲" : "▼"}
+        </span>
+    </div>
+
+    {/* DROPDOWN CONTENT */}
+    {fixtureDropdownOpen && (
+        <div style={{ 
+            maxHeight: '150px', 
+            overflowY: 'auto', 
+            backgroundColor: 'white',
+            borderTop: '1px solid #ccc'
+        }}>
+            {fixtures.map(fixture => (
+                <div 
+                    key={fixture} 
+                    style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        padding: '4px 8px',
+                        backgroundColor: fixture === selectedFixture ? '#e3f2fd' : 'transparent',
+                        justifyContent: 'space-between'
+                    }}
+                    onClick={() => setSelectedFixture(fixture)}
+                >
+                    <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+                        <input
+                            type="checkbox"
+                            checked={!!selectedFixtures[fixture]}
+                            onChange={(e) => {
+                                e.stopPropagation();
+                                handleFixtureSelect(fixture);
+                            }}
+                            style={{ marginRight: '8px' }}
+                        />
+                        <span style={{ fontSize: '12px', flex: 1 }}>
+                            {fixture}
+                        </span>
+                        {selectedFixtures[fixture] && (
+                            <span style={{ color: 'green', fontSize: '10px', marginLeft: '8px' }}>✓</span>
+                        )}
+                    </div>
+
+                    {canEdit && (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                const newName = prompt("Enter new fixture reference:", fixture);
+                                if (newName && newName.trim() !== "" && newName !== fixture) {
+                                    renameFixture(fixture, newName.trim());
+                                }
+                            }}
+                            style={{
+                                padding: '2px 6px',
+                                marginLeft: '8px',
+                                fontSize: '10px',
+                                backgroundColor: '#4CAF50',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '3px',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            ✏️
+                        </button>
+                    )}
+                </div>
+            ))}
+        </div>
+    )}
+</div>
+
                                     
                                     {/* Selected count */}
                                     <div style={{ 
@@ -2120,17 +2137,6 @@ const renameFixture = (oldRef, newRef) => {
                                 <option value="A">A</option>
                                 <option value="B">B</option>
                             </select>
-                            
-                            <div style={{ 
-                                backgroundColor: '#f0f8ff', 
-                                padding: '4px', 
-                                marginTop: '4px', 
-                                fontSize: '11px',
-                                border: '1px solid #ccc',
-                                borderRadius: '3px'
-                            }}>
-                                Image Layout: <strong>{formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A"}</strong>
-                            </div>
                         </div>
 
                         {/* Project Typified + Image */}

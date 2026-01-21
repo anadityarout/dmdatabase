@@ -296,6 +296,7 @@ export default function LightFixtureForm() {
     const fixtures = formData.areas?.values?.[selectedArea]?.fixtures?.keys ?? [];
     const [selectedFixtures, setSelectedFixtures] = useState<Record<string, boolean>>({});
     const [selectAll, setSelectAll] = useState(false);
+    const [customInputs, setCustomInputs] = useState({});
     
     // 🔥 NEW: Add state to track source project for copying checkboxes
     const [sourceProjectForCheckboxes, setSourceProjectForCheckboxes] = useState("");
@@ -511,54 +512,88 @@ const renameFixture = (oldRef, newRef) => {
         context.setCurrentState(projects.current[selectedProject]);
     };
 
-    // 🔥 MODIFIED: Update addFixture to copy checkbox marks from source project
-    const addFixture = (fixture) => {
-        formData.areas.values[selectedArea].fixtures.keys.push(fixture);
+    // 🔥 UPDATED: Copy previous fixture + images + checkboxes
+const addFixture = (fixture) => {
+    const area = selectedArea;
+    const fixtures = formData.areas.values[area].fixtures;
 
-        const baseFixture = {
-            "Application": Nomenclature.MountingLabels[fixture[0]],
-            "Mounting": Nomenclature.MountingLabels[fixture[1]],
-            "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
-            "Area": selectedArea,
-            "Reference": fixture,
-            "imageLayout": "A",
-            ...DEFAULT_FIXTURE_VALUES
-        };
+    // 1️⃣ create base first
+    const baseFixture = {
+        "Application": Nomenclature.MountingLabels[fixture[0]],
+        "Mounting": Nomenclature.MountingLabels[fixture[1]],
+        "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
+        "Area": area,
+        "Reference": fixture,
+        "imageLayout": "A",
+        ...DEFAULT_FIXTURE_VALUES
+    };
 
-        // 🔥 NEW: Copy checkbox values from source project if exists
-        if (sourceProjectForCheckboxes && projects.current[sourceProjectForCheckboxes]) {
-            const sourceMetadata = JSON.parse(projects.current[sourceProjectForCheckboxes].metadata);
-            
-            // Find a fixture from source project to copy checkboxes from
-            const sourceAreas = sourceMetadata.areas?.values || {};
-            const firstSourceArea = Object.keys(sourceAreas)[0];
-            
-            if (firstSourceArea) {
-                const sourceFixtures = sourceAreas[firstSourceArea]?.fixtures?.values || {};
-                const firstSourceFixture = Object.keys(sourceFixtures)[0];
-                
-                if (firstSourceFixture) {
-                    const sourceFixtureData = sourceFixtures[firstSourceFixture];
-                    
-                    // Copy all checkbox fields (fields ending with "-check")
-                    Object.keys(sourceFixtureData).forEach(key => {
-                        if (key.endsWith("-check") && sourceFixtureData[key] === true) {
-                            baseFixture[key] = true;
-                        }
-                    });
-                }
+    // 2️⃣ clone checkboxes from source project (your original logic)
+    if (sourceProjectForCheckboxes && projects.current[sourceProjectForCheckboxes]) {
+        const sourceMetadata = JSON.parse(projects.current[sourceProjectForCheckboxes].metadata);
+        const sourceAreas = sourceMetadata.areas?.values || {};
+        const firstArea = Object.keys(sourceAreas)[0];
+
+        if (firstArea) {
+            const sourceFixtures = sourceAreas[firstArea]?.fixtures?.values || {};
+            const firstFixture = Object.keys(sourceFixtures)[0];
+
+            if (firstFixture) {
+                const src = sourceFixtures[firstFixture];
+                Object.keys(src).forEach(key => {
+                    if (key.endsWith("-check") && src[key] === true) {
+                        baseFixture[key] = true;
+                    }
+                });
             }
         }
+    }
 
-        formData.areas.values[selectedArea].fixtures.values[fixture] = baseFixture;
+    // 3️⃣ clone fixture from same project (REAL requirement)
+    const keys = fixtures.keys;
+    const values = fixtures.values;
 
-        // Update storage + UI
-        projects.current[selectedProject].metadata = JSON.stringify(formData);
-        setFormData(prev => ({ ...prev, ...formData }));
-        setSelectedFixture(fixture);
-        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-        context.setCurrentState(projects.current[selectedProject]);
-    };
+    let prev = null;
+    if (keys.length > 0) {
+        const lastRef = keys[keys.length - 1];
+        prev = values[lastRef];
+    }
+
+    if (prev) {
+    // copy all previous values except Reference + Area
+    Object.entries(prev).forEach(([k, v]) => {
+        if (k !== "Reference" && k !== "Area") {
+            baseFixture[k] = v;
+        }
+    });
+
+    // copy imageLayout too
+    if (prev.imageLayout) {
+        baseFixture.imageLayout = prev.imageLayout;
+    }
+
+        // 4️⃣ clone images from last fixture
+        const storedImages = JSON.parse(getValueFromStorage(StorageKeys.images, "{}") || "{}");
+        const areaImages = storedImages[area];
+        if (areaImages && areaImages[keys[keys.length - 1]]) {
+            storedImages[area][fixture] = { ...areaImages[keys[keys.length - 1]] };
+            setValueInStorage(StorageKeys.images, JSON.stringify(storedImages));
+        }
+    }
+
+    // 5️⃣ add to internal structure
+    fixtures.keys.push(fixture);
+    fixtures.values[fixture] = baseFixture;
+
+    // 6️⃣ update UI + storage
+    projects.current[selectedProject].metadata = JSON.stringify(formData);
+    setFormData({ ...formData });
+    setSelectedFixture(fixture);
+    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+    context.setCurrentState(projects.current[selectedProject]);
+    setKey(k => k + 1); // force rerender
+};
+
 
     const deleteFixture = (fixture) => {
         formData.areas.values[selectedArea].fixtures.keys = formData.areas.values[selectedArea].fixtures.keys.filter(item => item !== fixture);
@@ -569,6 +604,33 @@ const renameFixture = (oldRef, newRef) => {
         setValueInStorage(StorageKeys.project, JSON.stringify(formData));
         context.setCurrentState(projects.current[selectedProject]);
     };
+
+    const moveFixtureUp = () => {
+  const arr = formData.areas.values[selectedArea].fixtures.keys;
+  const idx = arr.indexOf(selectedFixture);
+  if (idx > 0) {
+    [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+
+    setFormData({ ...formData });
+    projects.current[selectedProject].metadata = JSON.stringify(formData);
+    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+    context.setCurrentState(projects.current[selectedProject]);
+  }
+};
+
+const moveFixtureDown = () => {
+  const arr = formData.areas.values[selectedArea].fixtures.keys;
+  const idx = arr.indexOf(selectedFixture);
+  if (idx < arr.length - 1) {
+    [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+
+    setFormData({ ...formData });
+    projects.current[selectedProject].metadata = JSON.stringify(formData);
+    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+    context.setCurrentState(projects.current[selectedProject]);
+  }
+};
+
 
     const handleImage = (key, imageFile, url) => {
         formData.areas.values[selectedArea].fixtures.values[selectedFixture][key] = url;
@@ -917,7 +979,7 @@ const renameFixture = (oldRef, newRef) => {
                             </button>
                         </div>
                     </FormRow>
-                    <FormRow label="Project Name" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                    <FormRow label="Rename Project" ><input type="text" value={formData.projectName} onChange={(e) => handleProjectChange('projectName', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="Stage">
                         <select
                             disabled={canEdit === false}
@@ -961,6 +1023,10 @@ const renameFixture = (oldRef, newRef) => {
                             />
                         </FormRow>
                     )}
+                    <div style={{ display: 'flex', gap: '4px', marginLeft: '6px' }}>
+    <button onClick={moveFixtureUp} disabled={!selectedFixture}>⬆</button>
+    <button onClick={moveFixtureDown} disabled={!selectedFixture}>⬇</button>
+  </div>
                 </div>
 
                 <div style={{ backgroundColor: '#FFE0B2', display: 'grid', gridTemplateColumns: '50% 50%' }}>
@@ -996,90 +1062,121 @@ const renameFixture = (oldRef, newRef) => {
 
                             <FormRow label={<strong>Mechanical</strong>}><div /></FormRow>
                             <FormRow label="Shape">
-                                {(() => {
-                                const shape =
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape"] ?? "";
+{(() => {
+    const field = "Shape";
 
-                                const savedShapes = JSON.parse(localStorage.getItem("customShapes") || "[]");
+    const shape =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                const options = [
-                                    ...new Set([
-                                    ...Object.keys(Nomenclature.Shape),
-                                    ...savedShapes,
-                                    shape &&
-                                    !Object.keys(Nomenclature.Shape).includes(shape) &&
-                                    !savedShapes.includes(shape)
-                                        ? shape
-                                        : null,
-                                    ].filter(Boolean)),
-                                ];
+    const savedShapes = JSON.parse(localStorage.getItem("customShapes") || "[]");
 
-                                const isCustom = shape === "Custom";
+    const options = [
+        ...new Set([
+            ...Object.keys(Nomenclature.Shape),
+            ...savedShapes,
+            shape &&
+            !Object.keys(Nomenclature.Shape).includes(shape) &&
+            !savedShapes.includes(shape)
+                ? shape
+                : null,
+        ].filter(Boolean)),
+    ];
 
-                                if (isCustom) {
-                                    return (
-                                    <>
-                                        <input
-                                        type="text"
-                                        placeholder="Enter custom Shape"
-                                        defaultValue=""
-                                        onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                            handleFieldChange("Shape", newValue);
+    const isCustom = shape === "Custom";
 
-                                            const existing = JSON.parse(localStorage.getItem("customShapes") || "[]");
-                                            if (!existing.includes(newValue)) {
-                                                localStorage.setItem("customShapes", JSON.stringify([...existing, newValue]));
-                                            }
-                                            } else {
-                                            handleFieldChange("Shape", "");
-                                            }
-                                        }}
-                                        onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                        style={{
-                                            flex: 1,
-                                            padding: "4px 8px",
-                                            border: "1px solid #ccc",
-                                            borderRadius: "6px",
-                                        }}
-                                        autoFocus
-                                        />
+    if (isCustom) {
+        return (
+            <>
+                <input
+                    type="text"
+                    placeholder="Enter custom Shape"
+                    value={customInputs[field] || ""}
+                    onChange={(e) =>
+                        setCustomInputs({
+                            ...customInputs,
+                            [field]: e.target.value,
+                        })
+                    }
+                    style={{
+                        flex: 1,
+                        padding: "4px 8px",
+                        border: "1px solid #ccc",
+                        borderRadius: "6px",
+                    }}
+                    autoFocus
+                />
 
-                                        <input
-                                        type="checkbox"
-                                        checked={
-                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
-                                        }
-                                        onChange={(e) => handleFieldChange("Shape-check", e.target.checked)}
-                                        title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                        style={{ marginLeft: "8px" }}
-                                        />
-                                    </>
-                                    );
-                                }
+                <button
+                    style={{
+                        marginLeft: "6px",
+                        padding: "4px 10px",
+                        borderRadius: "6px",
+                        cursor: "pointer",
+                    }}
+                    onClick={() => {
+                        const newValue = (customInputs[field] || "").trim();
+                        if (!newValue) return;
 
-                                return (
-                                    <>
-                                    <SmallDropdown
-                                        onChange={(e) => handleFieldChange("Shape", e.target.value)}
-                                        selectedValue={shape}
-                                        values={[...options, "Custom"]}
-                                    />
+                        // Save to fixture field
+                        handleFieldChange(field, newValue);
 
-                                    <input
-                                        type="checkbox"
-                                        checked={
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Shape-check"] === true
-                                        }
-                                        onChange={(e) => handleFieldChange("Shape-check", e.target.checked)}
-                                        title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                        style={{ marginLeft: "8px" }}
-                                    />
-                                    </>
-                                );
-                                })()}
-                            </FormRow>
+                        // Save globally to localStorage
+                        const existing = JSON.parse(localStorage.getItem("customShapes") || "[]");
+                        if (!existing.includes(newValue)) {
+                            localStorage.setItem(
+                                "customShapes",
+                                JSON.stringify([...existing, newValue])
+                            );
+                        }
+
+                        // Clear input
+                        setCustomInputs({
+                            ...customInputs,
+                            [field]: "",
+                        });
+                    }}
+                >
+                    OK
+                </button>
+
+                {/* Checkmark checkbox */}
+                <input
+                    type="checkbox"
+                    checked={
+                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[`${field}-check`] === true
+                    }
+                    onChange={(e) =>
+                        handleFieldChange(`${field}-check`, e.target.checked)
+                    }
+                    style={{ marginLeft: "8px" }}
+                />
+            </>
+        );
+    }
+
+    return (
+        <>
+            <SmallDropdown
+                onChange={(e) => handleFieldChange(field, e.target.value)}
+                selectedValue={shape}
+                values={[...options, "Custom"]}
+            />
+
+            <input
+                type="checkbox"
+                checked={
+                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[`${field}-check`] === true
+                }
+                onChange={(e) =>
+                    handleFieldChange(`${field}-check`, e.target.checked)
+                }
+                style={{ marginLeft: "8px" }}
+            />
+        </>
+    );
+})()}
+</FormRow>
+
 
                             <FormRow label="Dimensions | Recessing Depth" >
                                 <input type="text" value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimensions"] ?? ""} onChange={(e) => handleFieldChange('Dimensions', e.target.value)} style={{ width: '100%' }} />
@@ -1088,577 +1185,851 @@ const renameFixture = (oldRef, newRef) => {
                             </FormRow>
 
                             <FormRow label="Mounting | Aiming">
-                                <input
-                                    type="text"
-                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting"] ?? ""}
-                                    onChange={(e) => handleFieldChange("Mounting", e.target.value)}
-                                    style={{ width: "100%", marginBottom: "4px" }}
-                                />
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const aiming =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Aiming"] ?? "";
+  {/* Mounting stays plain text */}
+  <input
+    type="text"
+    value={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting"] ?? ""
+    }
+    onChange={(e) => handleFieldChange("Mounting", e.target.value)}
+    style={{ width: "100%", marginBottom: "4px" }}
+  />
 
-                                    const savedAiming = JSON.parse(localStorage.getItem("customAiming") || "[]");
+  {/* Aiming starts here */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "Aiming";
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Nomenclature.AimingLabels,
-                                        ...savedAiming,
-                                        aiming && !Nomenclature.AimingLabels.includes(aiming) ? aiming : null,
-                                        ].filter(Boolean)),
-                                    ];
+      const aiming =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    const isCustom = aiming === "Custom";
+      const savedAiming = JSON.parse(localStorage.getItem("customAiming") || "[]");
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom Aiming"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("Aiming", newValue);
-                                                const existing = JSON.parse(localStorage.getItem("customAiming") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem("customAiming", JSON.stringify([...existing, newValue]));
-                                                }
-                                            } else {
-                                                handleFieldChange("Aiming", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+      const options = [
+        ...new Set([
+          ...Nomenclature.AimingLabels,
+          ...savedAiming,
+          aiming &&
+          !Nomenclature.AimingLabels.includes(aiming) &&
+          !savedAiming.includes(aiming)
+            ? aiming
+            : null,
+        ].filter(Boolean)),
+      ];
 
-                                    return (
-                                        <select
-                                        value={aiming}
-                                        onChange={(e) => handleFieldChange("Aiming", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-                                        "Mounting | Aiming-check"
-                                    ] === true
-                                    }
-                                    onChange={(e) => handleFieldChange("Mounting | Aiming-check", e.target.checked)}
-                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                />
-                            </FormRow>
+      const isCustom = aiming === "Custom";
+
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom Aiming"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({
+                  ...customInputs,
+                  [field]: e.target.value,
+                })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                // Save to fixture
+                handleFieldChange(field, newValue);
+
+                // Save to localStorage
+                const existing = JSON.parse(localStorage.getItem("customAiming") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customAiming",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                // Clear input
+                setCustomInputs({
+                  ...customInputs,
+                  [field]: "",
+                });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={aiming}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {options.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* Checkbox */}
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+        "Mounting | Aiming-check"
+      ] === true
+    }
+    onChange={(e) => handleFieldChange("Mounting | Aiming-check", e.target.checked)}
+    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+  />
+</FormRow>
+
 
                             <FormRow label="Weight (kg)">
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)"] ?? ""} type="text" onChange={(e) => handleFieldChange('Weight (kg)', e.target.value)} style={{ width: '100%' }} />
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Weight (kg)-check"] === true} onChange={(e) => handleFieldChange('Weight (kg)-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
-                            <FormRow label="Trim Color | Reflector Color">
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const trimColor =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Trim Color"] ?? "";
+                           <FormRow label="Trim Color | Reflector Color">
 
-                                    const colorOptions = [
-                                        ...Object.keys(Nomenclature.Color),
-                                        ...(trimColor && !Object.keys(Nomenclature.Color).includes(trimColor)
-                                        ? [trimColor]
-                                        : []),
-                                    ];
+  {/* TRIM COLOR */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "Trim Color";
 
-                                    const isCustom = trimColor === "Custom";
+      const trimColor =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom Trim Color"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
+      const saved = JSON.parse(localStorage.getItem("customTrimColors") || "[]");
 
-                                            if (newValue) {
-                                                handleFieldChange("Trim Color", newValue);
+      const mergedOptions = [
+        ...new Set([
+          ...Object.keys(Nomenclature.Color),
+          ...saved,
+          trimColor &&
+          !Object.keys(Nomenclature.Color).includes(trimColor) &&
+          !saved.includes(trimColor)
+            ? trimColor
+            : null,
+        ].filter(Boolean)),
+      ];
 
-                                                const saved = JSON.parse(localStorage.getItem("customTrimColors") || "[]");
-                                                if (!saved.includes(newValue)) {
-                                                localStorage.setItem("customTrimColors", JSON.stringify([...saved, newValue]));
-                                                }
-                                            } else {
-                                                handleFieldChange("Trim Color", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => {
-                                            if (e.key === "Enter") e.target.blur();
-                                            }}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+      const isCustom = trimColor === "Custom";
 
-                                    const saved = JSON.parse(localStorage.getItem("customTrimColors") || "[]");
-                                    const mergedOptions = [...new Set([...colorOptions, ...saved])];
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom Trim Color"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
 
-                                    return (
-                                        <select
-                                        value={trimColor}
-                                        onChange={(e) => handleFieldChange("Trim Color", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {mergedOptions.map((color, i) => (
-                                            <option key={i} value={color}>
-                                            {color}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const reflectorColor =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Reflector Color"] ?? "";
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
 
-                                    const colorOptions = [
-                                        ...Object.keys(Nomenclature.Color),
-                                        ...(reflectorColor && !Object.keys(Nomenclature.Color).includes(reflectorColor)
-                                        ? [reflectorColor]
-                                        : []),
-                                    ];
+                // Save to fixture
+                handleFieldChange(field, newValue);
 
-                                    const isCustom = reflectorColor === "Custom";
+                // Save to global list
+                const existing = JSON.parse(localStorage.getItem("customTrimColors") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customTrimColors",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom Reflector Color"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
+                // Clear input
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
 
-                                            if (newValue) {
-                                                handleFieldChange("Reflector Color", newValue);
+      return (
+        <select
+          value={trimColor}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {mergedOptions.map((color, i) => (
+            <option key={i} value={color}>
+              {color}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
 
-                                                const saved = JSON.parse(localStorage.getItem("customReflectorColors") || "[]");
-                                                if (!saved.includes(newValue)) {
-                                                localStorage.setItem("customReflectorColors", JSON.stringify([...saved, newValue]));
-                                                }
-                                            } else {
-                                                handleFieldChange("Reflector Color", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => {
-                                            if (e.key === "Enter") e.target.blur();
-                                            }}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+  {/* REFLECTOR COLOR */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "Reflector Color";
 
-                                    const saved = JSON.parse(localStorage.getItem("customReflectorColors") || "[]");
-                                    const mergedOptions = [...new Set([...colorOptions, ...saved])];
+      const reflectorColor =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    return (
-                                        <select
-                                        value={reflectorColor}
-                                        onChange={(e) => handleFieldChange("Reflector Color", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {mergedOptions.map((color, i) => (
-                                            <option key={i} value={color}>
-                                            {color}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-                                        "Trim Color | Reflector Color-check"
-                                    ] === true
-                                    }
-                                    onChange={(e) =>
-                                    handleFieldChange("Trim Color | Reflector Color-check", e.target.checked)
-                                    }
-                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                />
-                            </FormRow>
+      const saved = JSON.parse(localStorage.getItem("customReflectorColors") || "[]");
+
+      const mergedOptions = [
+        ...new Set([
+          ...Object.keys(Nomenclature.Color),
+          ...saved,
+          reflectorColor &&
+          !Object.keys(Nomenclature.Color).includes(reflectorColor) &&
+          !saved.includes(reflectorColor)
+            ? reflectorColor
+            : null,
+        ].filter(Boolean)),
+      ];
+
+      const isCustom = reflectorColor === "Custom";
+
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom Reflector Color"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                // Save to fixture
+                handleFieldChange(field, newValue);
+
+                // Save to global list
+                const existing = JSON.parse(localStorage.getItem("customReflectorColors") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customReflectorColors",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                // Clear input
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={reflectorColor}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {mergedOptions.map((color, i) => (
+            <option key={i} value={color}>
+              {color}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* CHECKBOX */}
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+        "Trim Color | Reflector Color-check"
+      ] === true
+    }
+    onChange={(e) =>
+      handleFieldChange("Trim Color | Reflector Color-check", e.target.checked)
+    }
+    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+  />
+</FormRow>
+
 
                             <FormRow label="IP Rating | IK Rating">
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const ipRating =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IP Rating"] ?? "";
+  {/* IP RATING */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "IP Rating";
 
-                                    const savedIp = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
+      const ipRating =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Object.keys(Nomenclature.IpRating),
-                                        ...savedIp,
-                                        ipRating && !Object.keys(Nomenclature.IpRating).includes(ipRating) ? ipRating : null,
-                                        ].filter(Boolean)),
-                                    ];
+      const saved = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
 
-                                    const isCustom = ipRating === "Custom";
+      const options = [
+        ...new Set([
+          ...Object.keys(Nomenclature.IpRating),
+          ...saved,
+          ipRating &&
+          !Object.keys(Nomenclature.IpRating).includes(ipRating) &&
+          !saved.includes(ipRating)
+            ? ipRating
+            : null,
+        ].filter(Boolean)),
+      ];
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom IP Rating"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("IP Rating", newValue);
-                                                const existing = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem("customIpRatings", JSON.stringify([...existing, newValue]));
-                                                }
-                                            } else {
-                                                handleFieldChange("IP Rating", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+      const isCustom = ipRating === "Custom";
 
-                                    return (
-                                        <select
-                                        value={ipRating}
-                                        onChange={(e) => handleFieldChange("IP Rating", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const ikRating =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IK Rating"] ?? "";
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom IP Rating"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
 
-                                    const savedIk = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Object.keys(Nomenclature.IkRating),
-                                        ...savedIk,
-                                        ikRating && !Object.keys(Nomenclature.IkRating).includes(ikRating) ? ikRating : null,
-                                        ].filter(Boolean)),
-                                    ];
+                // Save to fixture
+                handleFieldChange(field, newValue);
 
-                                    const isCustom = ikRating === "Custom";
+                // Save globally
+                const existing = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customIpRatings",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom IK Rating"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("IK Rating", newValue);
-                                                const existing = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem("customIkRatings", JSON.stringify([...existing, newValue]));
-                                                }
-                                            } else {
-                                                handleFieldChange("IK Rating", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+                // Clear input
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
 
-                                    return (
-                                        <select
-                                        value={ikRating}
-                                        onChange={(e) => handleFieldChange("IK Rating", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-                                        "IP Rating | IK Rating-check"
-                                    ] === true
-                                    }
-                                    onChange={(e) =>
-                                    handleFieldChange("IP Rating | IK Rating-check", e.target.checked)
-                                    }
-                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                />
-                            </FormRow>
+      return (
+        <select
+          value={ipRating}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {options.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* IK RATING */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "IK Rating";
+
+      const ikRating =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
+
+      const saved = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
+
+      const options = [
+        ...new Set([
+          ...Object.keys(Nomenclature.IkRating),
+          ...saved,
+          ikRating &&
+          !Object.keys(Nomenclature.IkRating).includes(ikRating) &&
+          !saved.includes(ikRating)
+            ? ikRating
+            : null,
+        ].filter(Boolean)),
+      ];
+
+      const isCustom = ikRating === "Custom";
+
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom IK Rating"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                // Save to fixture
+                handleFieldChange(field, newValue);
+
+                // Save globally
+                const existing = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customIkRatings",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                // Clear
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={ikRating}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {options.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* CHECKBOX */}
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+        "IP Rating | IK Rating-check"
+      ] === true
+    }
+    onChange={(e) =>
+      handleFieldChange("IP Rating | IK Rating-check", e.target.checked)
+    }
+    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+  />
+</FormRow>
 
                             <FormRow label={<strong>Electrical</strong>}><div /></FormRow>
                             <FormRow label="System Wattage">
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage"] ?? ""} type="text" onChange={(e) => handleFieldChange('System Wattage', e.target.value)} style={{ width: '100%' }} />
                                 <input type="checkbox" checked={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["System Wattage-check"] === true} onChange={(e) => handleFieldChange('System Wattage-check', e.target.checked)} title="parameters highlighted thus must be fulfilled while quoting equivalents" />
                             </FormRow>
-                            <FormRow label="Driver Type | Driver Tech">
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const driverType =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Type"] ?? "";
+                           <FormRow label="Driver Type | Driver Tech">
+  {/* DRIVER TYPE */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "Driver Type";
 
-                                    const savedDriverTypes = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
+      const driverType =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Object.keys(Nomenclature.DriverType),
-                                        ...savedDriverTypes,
-                                        driverType && !Object.keys(Nomenclature.DriverType).includes(driverType)
-                                            ? driverType
-                                            : null,
-                                        ].filter(Boolean)),
-                                    ];
+      const saved = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
 
-                                    const isCustom = driverType === "Custom";
+      const options = [
+        ...new Set([
+          ...Object.keys(Nomenclature.DriverType),
+          ...saved,
+          driverType &&
+          !Object.keys(Nomenclature.DriverType).includes(driverType) &&
+          !saved.includes(driverType)
+            ? driverType
+            : null,
+        ].filter(Boolean)),
+      ];
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom Driver Type"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("Driver Type", newValue);
-                                                const existing = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem(
-                                                "customDriverTypes",
-                                                JSON.stringify([...existing, newValue])
-                                                );
-                                                }
-                                            } else {
-                                                handleFieldChange("Driver Type", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+      const isCustom = driverType === "Custom";
 
-                                    return (
-                                        <select
-                                        value={driverType}
-                                        onChange={(e) => handleFieldChange("Driver Type", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const driverTech =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Driver Tech"] ?? "";
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom Driver Type"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
 
-                                    const savedDriverTechs = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Object.keys(Nomenclature.DriverTech),
-                                        ...savedDriverTechs,
-                                        driverTech && !Object.keys(Nomenclature.DriverTech).includes(driverTech)
-                                            ? driverTech
-                                            : null,
-                                        ].filter(Boolean)),
-                                    ];
+                handleFieldChange(field, newValue);
 
-                                    const isCustom = driverTech === "Custom";
+                const existing = JSON.parse(localStorage.getItem("customDriverTypes") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customDriverTypes",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom Driver Tech"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("Driver Tech", newValue);
-                                                const existing = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem(
-                                                "customDriverTechs",
-                                                JSON.stringify([...existing, newValue])
-                                                );
-                                                }
-                                            } else {
-                                                handleFieldChange("Driver Tech", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
 
-                                    return (
-                                        <select
-                                        value={driverTech}
-                                        onChange={(e) => handleFieldChange("Driver Tech", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-                                        "Driver Type | Driver Tech-check"
-                                    ] === true
-                                    }
-                                    onChange={(e) =>
-                                    handleFieldChange("Driver Type | Driver Tech-check", e.target.checked)
-                                    }
-                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                />
-                            </FormRow>
+      return (
+        <select
+          value={driverType}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {options.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* DRIVER TECH */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "Driver Tech";
+
+      const driverTech =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
+
+      const saved = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
+
+      const options = [
+        ...new Set([
+          ...Object.keys(Nomenclature.DriverTech),
+          ...saved,
+          driverTech &&
+          !Object.keys(Nomenclature.DriverTech).includes(driverTech) &&
+          !saved.includes(driverTech)
+            ? driverTech
+            : null,
+        ].filter(Boolean)),
+      ];
+
+      const isCustom = driverTech === "Custom";
+
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom Driver Tech"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                handleFieldChange(field, newValue);
+
+                const existing = JSON.parse(localStorage.getItem("customDriverTechs") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customDriverTechs",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={driverTech}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {options.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* CHECKBOX */}
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+        "Driver Type | Driver Tech-check"
+      ] === true
+    }
+    onChange={(e) =>
+      handleFieldChange("Driver Type | Driver Tech-check", e.target.checked)
+    }
+    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+  />
+</FormRow>
 
                             <FormRow label="Dimming Type">
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const dimmingType =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type"] ?? "";
+  {(() => {
+    const field = "Dimming Type";
 
-                                    const savedDimmingTypes = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
+    const dimmingType =
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Object.keys(Nomenclature.DimmingType),
-                                        ...savedDimmingTypes,
-                                        dimmingType && !Object.keys(Nomenclature.DimmingType).includes(dimmingType)
-                                            ? dimmingType
-                                            : null,
-                                        ].filter(Boolean)),
-                                    ];
+    const saved = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
 
-                                    const isCustom = dimmingType === "Custom";
+    const options = [
+      ...new Set([
+        ...Object.keys(Nomenclature.DimmingType),
+        ...saved,
+        dimmingType &&
+        !Object.keys(Nomenclature.DimmingType).includes(dimmingType) &&
+        !saved.includes(dimmingType)
+          ? dimmingType
+          : null,
+      ].filter(Boolean)),
+    ];
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom Dimming Type"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("Dimming Type", newValue);
+    const isCustom = dimmingType === "Custom";
 
-                                                const existing = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem(
-                                                "customDimmingTypes",
-                                                JSON.stringify([...existing, newValue])
-                                                );
-                                                }
-                                            } else {
-                                                handleFieldChange("Dimming Type", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+    if (isCustom) {
+      return (
+        <div style={{ display: "flex", width: "100%" }}>
+          <input
+            type="text"
+            placeholder="Enter custom Dimming Type"
+            value={customInputs[field] || ""}
+            onChange={(e) =>
+              setCustomInputs({ ...customInputs, [field]: e.target.value })
+            }
+            style={{
+              flex: 1,
+              padding: "4px",
+              border: "1px solid #ccc",
+              borderRadius: "6px",
+            }}
+            autoFocus
+          />
 
-                                    return (
-                                        <select
-                                        value={dimmingType}
-                                        onChange={(e) => handleFieldChange("Dimming Type", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Dimming Type-check"] ===
-                                    true
-                                    }
-                                    onChange={(e) => handleFieldChange("Dimming Type-check", e.target.checked)}
-                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                />
-                            </FormRow>
+          <button
+            style={{
+              marginLeft: "6px",
+              padding: "4px 10px",
+              borderRadius: "6px",
+              cursor: "pointer",
+            }}
+            onClick={() => {
+              const newValue = (customInputs[field] || "").trim();
+              if (!newValue) return;
+
+              // Save to fixture
+              handleFieldChange(field, newValue);
+
+              // Save globally
+              const existing = JSON.parse(localStorage.getItem("customDimmingTypes") || "[]");
+              if (!existing.includes(newValue)) {
+                localStorage.setItem(
+                  "customDimmingTypes",
+                  JSON.stringify([...existing, newValue])
+                );
+              }
+
+              // Clear input
+              setCustomInputs({ ...customInputs, [field]: "" });
+            }}
+          >
+            OK
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <select
+        value={dimmingType}
+        onChange={(e) => handleFieldChange(field, e.target.value)}
+        style={{ padding: "4px", width: "100%" }}
+      >
+        <option value="">Select...</option>
+        {options.map((opt, i) => (
+          <option key={i} value={opt}>
+            {opt}
+          </option>
+        ))}
+        <option value="Custom">Custom</option>
+      </select>
+    );
+  })()}
+
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+        "Dimming Type-check"
+      ] === true
+    }
+    onChange={(e) => handleFieldChange("Dimming Type-check", e.target.checked)}
+    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+    style={{ marginLeft: "8px" }}
+  />
+</FormRow>
 
                             <FormRow label="I/O Voltage Range">
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["I/O Voltage Range"] ?? ""} type="text" onChange={(e) => handleFieldChange('I/O Voltage Range', e.target.value)} style={{ width: '100%' }} />
@@ -1683,226 +2054,346 @@ const renameFixture = (oldRef, newRef) => {
                             </FormRow>
 
                             <FormRow label={<strong>Optical</strong>}><div /></FormRow>
-                            <FormRow label="CCT | R9">
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const cct =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["CCT"] ?? "";
+                           <FormRow label="CCT | R9">
+  {/* CCT FIELD */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "CCT";
 
-                                    const savedCCTs = JSON.parse(localStorage.getItem("customCCTs") || "[]");
+      const cct =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Object.keys(Nomenclature.CCT),
-                                        ...savedCCTs,
-                                        cct && !Object.keys(Nomenclature.CCT).includes(cct) ? cct : null,
-                                        ].filter(Boolean)),
-                                    ];
+      const saved = JSON.parse(localStorage.getItem("customCCTs") || "[]");
 
-                                    const isCustom = cct === "Custom";
+      const baseOptions = Object.keys(Nomenclature.CCT);
+      const mergedOptions = [
+        ...new Set([
+          ...baseOptions,
+          ...saved,
+          cct &&
+          !baseOptions.includes(cct) &&
+          !saved.includes(cct)
+            ? cct
+            : null,
+        ].filter(Boolean)),
+      ];
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom CCT"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("CCT", newValue);
-                                                const existing = JSON.parse(localStorage.getItem("customCCTs") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem("customCCTs", JSON.stringify([...existing, newValue]));
-                                                }
-                                            } else {
-                                                handleFieldChange("CCT", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+      const isCustom = cct === "Custom";
 
-                                    return (
-                                        <select
-                                        value={cct}
-                                        onChange={(e) => handleFieldChange("CCT", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <input
-                                    type="text"
-                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["R9"] ?? ""}
-                                    onChange={(e) => handleFieldChange("R9", e.target.value)}
-                                    style={{ width: "100%" }}
-                                />
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["CCT | R9-check"] ===
-                                    true
-                                    }
-                                    onChange={(e) => handleFieldChange("CCT | R9-check", e.target.checked)}
-                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                />
-                            </FormRow>
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom CCT"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                handleFieldChange(field, newValue);
+
+                const existing = JSON.parse(localStorage.getItem("customCCTs") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customCCTs",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={cct}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {mergedOptions.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* R9 FIELD */}
+  <input
+    type="text"
+    value={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["R9"] ?? ""
+    }
+    onChange={(e) => handleFieldChange("R9", e.target.value)}
+    style={{ width: "100%", marginLeft: "6px" }}
+  />
+
+  {/* CHECKBOX */}
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+        "CCT | R9-check"
+      ] === true
+    }
+    onChange={(e) => handleFieldChange("CCT | R9-check", e.target.checked)}
+    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+    style={{ marginLeft: "6px" }}
+  />
+</FormRow>
+
 
                             <FormRow label="Optics | UGR">
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const optics =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Optics"] ?? "";
+  {/* OPTICS FIELD */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "Optics";
 
-                                    const savedOptics = JSON.parse(localStorage.getItem("customOptics") || "[]");
+      const optics =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Object.keys(Nomenclature.Optics),
-                                        ...savedOptics,
-                                        optics && !Object.keys(Nomenclature.Optics).includes(optics) ? optics : null,
-                                        ].filter(Boolean)),
-                                    ];
+      const saved = JSON.parse(localStorage.getItem("customOptics") || "[]");
 
-                                    const isCustom = optics === "Custom";
+      const baseOptions = Object.keys(Nomenclature.Optics);
+      const mergedOptions = [
+        ...new Set([
+          ...baseOptions,
+          ...saved,
+          optics &&
+          !baseOptions.includes(optics) &&
+          !saved.includes(optics)
+            ? optics
+            : null,
+        ].filter(Boolean)),
+      ];
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom Optics"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("Optics", newValue);
-                                                const existing = JSON.parse(localStorage.getItem("customOptics") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem("customOptics", JSON.stringify([...existing, newValue]));
-                                                }
-                                            } else {
-                                                handleFieldChange("Optics", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+      const isCustom = optics === "Custom";
 
-                                    return (
-                                        <select
-                                        value={optics}
-                                        onChange={(e) => handleFieldChange("Optics", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <input
-                                    type="text"
-                                    value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""}
-                                    onChange={(e) => handleFieldChange("UGR", e.target.value)}
-                                    style={{ width: "100%" }}
-                                />
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Optics | UGR-check"] ===
-                                    true
-                                    }
-                                    onChange={(e) => handleFieldChange("Optics | UGR-check", e.target.checked)}
-                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                />
-                            </FormRow>
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom Optics"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                handleFieldChange(field, newValue);
+
+                const existing = JSON.parse(localStorage.getItem("customOptics") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customOptics",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={optics}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {mergedOptions.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* UGR FIELD */}
+  <input
+    type="text"
+    value={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""
+    }
+    onChange={(e) => handleFieldChange("UGR", e.target.value)}
+    style={{ width: "100%", marginLeft: "6px" }}
+  />
+
+  {/* CHECKBOX */}
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+        "Optics | UGR-check"
+      ] === true
+    }
+    onChange={(e) => handleFieldChange("Optics | UGR-check", e.target.checked)}
+    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+    style={{ marginLeft: "6px" }}
+  />
+</FormRow>
+
                             <FormRow label="Min CRI">
-                                <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-                                    {(() => {
-                                    const minCri =
-                                        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI"] ?? "";
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "Min CRI";
 
-                                    const savedCri = JSON.parse(localStorage.getItem("customMinCri") || "[]");
+      const minCri =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
 
-                                    const options = [
-                                        ...new Set([
-                                        ...Object.keys(Nomenclature.MinCri),
-                                        ...savedCri,
-                                        minCri && !Object.keys(Nomenclature.MinCri).includes(minCri) ? minCri : null,
-                                        ].filter(Boolean)),
-                                    ];
+      const saved = JSON.parse(localStorage.getItem("customMinCri") || "[]");
 
-                                    const isCustom = minCri === "Custom";
+      const baseOptions = Object.keys(Nomenclature.MinCri);
+      const mergedOptions = [
+        ...new Set([
+          ...baseOptions,
+          ...saved,
+          minCri &&
+          !baseOptions.includes(minCri) &&
+          !saved.includes(minCri)
+            ? minCri
+            : null,
+        ].filter(Boolean)),
+      ];
 
-                                    if (isCustom) {
-                                        return (
-                                        <input
-                                            type="text"
-                                            placeholder="Enter custom Min CRI"
-                                            onBlur={(e) => {
-                                            const newValue = e.target.value.trim();
-                                            if (newValue) {
-                                                handleFieldChange("Min CRI", newValue);
-                                                const existing = JSON.parse(localStorage.getItem("customMinCri") || "[]");
-                                                if (!existing.includes(newValue)) {
-                                                localStorage.setItem("customMinCri", JSON.stringify([...existing, newValue]));
-                                                }
-                                            } else {
-                                                handleFieldChange("Min CRI", "");
-                                            }
-                                            }}
-                                            onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                                            style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                            autoFocus
-                                        />
-                                        );
-                                    }
+      const isCustom = minCri === "Custom";
 
-                                    return (
-                                        <select
-                                        value={minCri}
-                                        onChange={(e) => handleFieldChange("Min CRI", e.target.value)}
-                                        style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
-                                        >
-                                        <option value="">Select...</option>
-                                        {options.map((opt, i) => (
-                                            <option key={i} value={opt}>
-                                            {opt}
-                                            </option>
-                                        ))}
-                                        <option value="Custom">Custom</option>
-                                        </select>
-                                    );
-                                    })()}
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                    formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Min CRI-check"] ===
-                                    true
-                                    }
-                                    onChange={(e) => handleFieldChange("Min CRI-check", e.target.checked)}
-                                    title="parameters highlighted thus must be fulfilled while quoting equivalents"
-                                />
-                            </FormRow>
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom Min CRI"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                handleFieldChange(field, newValue);
+
+                const existing = JSON.parse(localStorage.getItem("customMinCri") || "[]");
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customMinCri",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={minCri}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+          {mergedOptions.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
+        "Min CRI-check"
+      ] === true
+    }
+    onChange={(e) => handleFieldChange("Min CRI-check", e.target.checked)}
+    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+    style={{ marginLeft: "8px" }}
+  />
+</FormRow>
+
 
                             <FormRow label="Life Expectancy" >
                                 <input value={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Life Expectancy"] ?? ""} type="text" onChange={(e) => handleFieldChange('Life Expectancy', e.target.value)} style={{ width: '100%' }} />

@@ -736,65 +736,49 @@ const renderLayoutB = (props, getImage) => {
 
             
             {/* Bottom Row: Images 8 and 9 (only show if they exist) */}
-{(hasImage8 || hasImage9) && (
-  <View
-    style={{
+{(hasImage8 || hasImage9 ) && (() => {
+  const imgs = [
+    hasImage8 ? (props.getValue("image8") ? S3BaseUrl + props.getValue("image8") : getImage("image8")) : null,
+    hasImage9 ? (props.getValue("image9") ? S3BaseUrl + props.getValue("image9") : getImage("image9")) : null,
+  ].filter(Boolean);
+
+  // case: only one image → do not stretch
+  if (imgs.length === 1) {
+    return (
+      <View style={{
+        width: "100%",
+        alignItems: "center",
+        justifyContent: "center",
+        marginTop: 8
+      }}>
+        <Image
+          style={{
+            width: 140,          // FIXED SIZE NO STRETCH
+            objectFit: "contain"
+          }}
+          src={imgs[0]}
+        />
+      </View>
+    );
+  }
+
+  // case: multiple images → old behavior
+  return (
+    <View style={{
       width: "100%",
       flexDirection: "row",
-      marginTop: 6,
-    }}
-  >
-    {hasImage8 && (
-      <View
-        style={{
-          width: hasImage9 ? "50%" : "100%",
-          minHeight: 100,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <Image
-          style={{
-            maxHeight: 90,
-            maxWidth: "85%",
-          }}
-          src={
-            props.getValue("image8")
-              ? S3BaseUrl + props.getValue("image8")
-              : getImage("image8")
-          }
-        />
-      </View>
-    )}
-
-    {hasImage8 && hasImage9 && (
-      <View style={{ width: 1, backgroundColor: Colors.Grey }} />
-    )}
-
-    {hasImage9 && (
-      <View
-        style={{
-          width: hasImage8 ? "50%" : "100%",
-          minHeight: 100,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <Image
-          style={{
-            maxHeight: 100,
-            maxWidth: "65%",
-          }}
-          src={
-            props.getValue("image9")
-              ? S3BaseUrl + props.getValue("image9")
-              : getImage("image9")
-          }
-        />
-      </View>
-    )}
-  </View>
-)}
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6
+    }}>
+      {imgs.map((src, i) => (
+        <View key={i} style={{ width: `${100 / imgs.length}%`, alignItems: "center" }}>
+          <Image style={{ maxHeight: 90, maxWidth: "85%" }} src={src}/>
+        </View>
+      ))}
+    </View>
+  );
+})()}
 
            {bottomCount > 0 && (
   <>

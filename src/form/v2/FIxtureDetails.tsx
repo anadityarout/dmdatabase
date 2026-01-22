@@ -512,87 +512,55 @@ const renameFixture = (oldRef, newRef) => {
         context.setCurrentState(projects.current[selectedProject]);
     };
 
-    // 🔥 UPDATED: Copy previous fixture + images + checkboxes
-const addFixture = (fixture) => {
-    const area = selectedArea;
-    const fixtures = formData.areas.values[area].fixtures;
+    // 🔥 MODIFIED: Update addFixture to copy checkbox marks from source project
+    const addFixture = (fixture) => {
+        formData.areas.values[selectedArea].fixtures.keys.push(fixture);
 
-    // 1️⃣ create base first
-    const baseFixture = {
-        "Application": Nomenclature.MountingLabels[fixture[0]],
-        "Mounting": Nomenclature.MountingLabels[fixture[1]],
-        "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
-        "Area": area,
-        "Reference": fixture,
-        "imageLayout": "A",
-        ...DEFAULT_FIXTURE_VALUES
-    };
+        const baseFixture = {
+            "Application": Nomenclature.MountingLabels[fixture[0]],
+            "Mounting": Nomenclature.MountingLabels[fixture[1]],
+            "Fixture Name": Nomenclature.Application[fixture[0]] + " " + Nomenclature.MountingLabels[fixture[1]],
+            "Area": selectedArea,
+            "Reference": fixture,
+            "imageLayout": "A",
+            ...DEFAULT_FIXTURE_VALUES
+        };
+        
 
-    // 2️⃣ clone checkboxes from source project (your original logic)
-    if (sourceProjectForCheckboxes && projects.current[sourceProjectForCheckboxes]) {
-        const sourceMetadata = JSON.parse(projects.current[sourceProjectForCheckboxes].metadata);
-        const sourceAreas = sourceMetadata.areas?.values || {};
-        const firstArea = Object.keys(sourceAreas)[0];
-
-        if (firstArea) {
-            const sourceFixtures = sourceAreas[firstArea]?.fixtures?.values || {};
-            const firstFixture = Object.keys(sourceFixtures)[0];
-
-            if (firstFixture) {
-                const src = sourceFixtures[firstFixture];
-                Object.keys(src).forEach(key => {
-                    if (key.endsWith("-check") && src[key] === true) {
-                        baseFixture[key] = true;
-                    }
-                });
+        // 🔥 NEW: Copy checkbox values from source project if exists
+        if (sourceProjectForCheckboxes && projects.current[sourceProjectForCheckboxes]) {
+            const sourceMetadata = JSON.parse(projects.current[sourceProjectForCheckboxes].metadata);
+            
+            // Find a fixture from source project to copy checkboxes from
+            const sourceAreas = sourceMetadata.areas?.values || {};
+            const firstSourceArea = Object.keys(sourceAreas)[0];
+            
+            if (firstSourceArea) {
+                const sourceFixtures = sourceAreas[firstSourceArea]?.fixtures?.values || {};
+                const firstSourceFixture = Object.keys(sourceFixtures)[0];
+                
+                if (firstSourceFixture) {
+                    const sourceFixtureData = sourceFixtures[firstSourceFixture];
+                    
+                    // Copy all checkbox fields (fields ending with "-check")
+                    Object.keys(sourceFixtureData).forEach(key => {
+                        if (key.endsWith("-check") && sourceFixtureData[key] === true) {
+                            baseFixture[key] = true;
+                        }
+                    });
+                }
             }
         }
-    }
 
-    // 3️⃣ clone fixture from same project (REAL requirement)
-    const keys = fixtures.keys;
-    const values = fixtures.values;
+        formData.areas.values[selectedArea].fixtures.values[fixture] = baseFixture;
 
-    let prev = null;
-    if (keys.length > 0) {
-        const lastRef = keys[keys.length - 1];
-        prev = values[lastRef];
-    }
-
-    if (prev) {
-    // copy all previous values except Reference + Area
-    Object.entries(prev).forEach(([k, v]) => {
-        if (k !== "Reference" && k !== "Area") {
-            baseFixture[k] = v;
-        }
-    });
-
-    // copy imageLayout too
-    if (prev.imageLayout) {
-        baseFixture.imageLayout = prev.imageLayout;
-    }
-
-        // 4️⃣ clone images from last fixture
-        const storedImages = JSON.parse(getValueFromStorage(StorageKeys.images, "{}") || "{}");
-        const areaImages = storedImages[area];
-        if (areaImages && areaImages[keys[keys.length - 1]]) {
-            storedImages[area][fixture] = { ...areaImages[keys[keys.length - 1]] };
-            setValueInStorage(StorageKeys.images, JSON.stringify(storedImages));
-        }
-    }
-
-    // 5️⃣ add to internal structure
-    fixtures.keys.push(fixture);
-    fixtures.values[fixture] = baseFixture;
-
-    // 6️⃣ update UI + storage
-    projects.current[selectedProject].metadata = JSON.stringify(formData);
-    setFormData({ ...formData });
-    setSelectedFixture(fixture);
-    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-    context.setCurrentState(projects.current[selectedProject]);
-    setKey(k => k + 1); // force rerender
-};
+        // Update storage + UI
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData(prev => ({ ...prev, ...formData }));
+        setSelectedFixture(fixture);
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+        context.setCurrentState(projects.current[selectedProject]);
+    };
 
 
     const deleteFixture = (fixture) => {

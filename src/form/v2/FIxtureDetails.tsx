@@ -297,7 +297,8 @@ export default function LightFixtureForm() {
     const [selectedFixtures, setSelectedFixtures] = useState<Record<string, boolean>>({});
     const [selectAll, setSelectAll] = useState(false);
     const [customInputs, setCustomInputs] = useState({});
-    
+    const [copiedFixture, setCopiedFixture] = useState(null);
+    const [copiedImages, setCopiedImages] = useState(null);
     // 🔥 NEW: Add state to track source project for copying checkboxes
     const [sourceProjectForCheckboxes, setSourceProjectForCheckboxes] = useState("");
 
@@ -995,6 +996,52 @@ const moveFixtureDown = () => {
     <button onClick={moveFixtureUp} disabled={!selectedFixture}>⬆</button>
     <button onClick={moveFixtureDown} disabled={!selectedFixture}>⬇</button>
   </div>
+  <button
+    onClick={() => {
+        const fixture = formData.areas.values[selectedArea].fixtures.values[selectedFixture];
+        const images = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}")?.[selectedArea]?.[selectedFixture] ?? {};
+
+        setCopiedFixture(JSON.parse(JSON.stringify(fixture))); // deep clone
+        setCopiedImages(JSON.parse(JSON.stringify(images)));
+
+        alert("Fixture copied!");
+    }}
+>
+    Copy
+</button>
+<button
+    disabled={!copiedFixture || !selectedFixture}
+    onClick={() => {
+        if (!copiedFixture) return;
+
+        // Paste fixture fields
+        formData.areas.values[selectedArea].fixtures.values[selectedFixture] = {
+            ...formData.areas.values[selectedArea].fixtures.values[selectedFixture],
+            ...copiedFixture,
+            Reference: selectedFixture,
+            Area: selectedArea
+        };
+
+        // Paste images
+        if (copiedImages) {
+            const allImages = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
+            if (!allImages[selectedArea]) allImages[selectedArea] = {};
+            allImages[selectedArea][selectedFixture] = copiedImages;
+            setValueInStorage(StorageKeys.images, JSON.stringify(allImages));
+        }
+
+        // Save + redraw
+        projects.current[selectedProject].metadata = JSON.stringify(formData);
+        setFormData({ ...formData });
+        context.setCurrentState(projects.current[selectedProject]);
+        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+
+        alert("Fixture pasted!");
+    }}
+>
+    Paste
+</button>
+
                 </div>
 
                 <div style={{ backgroundColor: '#FFE0B2', display: 'grid', gridTemplateColumns: '50% 50%' }}>

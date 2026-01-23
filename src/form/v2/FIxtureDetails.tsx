@@ -297,8 +297,10 @@ export default function LightFixtureForm() {
     const [selectedFixtures, setSelectedFixtures] = useState<Record<string, boolean>>({});
     const [selectAll, setSelectAll] = useState(false);
     const [customInputs, setCustomInputs] = useState({});
+      {/* copy and paste buttons for temporary use and these two */}
     const [copiedFixture, setCopiedFixture] = useState(null);
     const [copiedImages, setCopiedImages] = useState(null);
+      {/* copy and paste buttons for temporary use */}
     // 🔥 NEW: Add state to track source project for copying checkboxes
     const [sourceProjectForCheckboxes, setSourceProjectForCheckboxes] = useState("");
 
@@ -996,6 +998,8 @@ const moveFixtureDown = () => {
     <button onClick={moveFixtureUp} disabled={!selectedFixture}>⬆</button>
     <button onClick={moveFixtureDown} disabled={!selectedFixture}>⬇</button>
   </div>
+
+  {/* copy and paste buttons for temporary use */}
   <button
     onClick={() => {
         const fixture = formData.areas.values[selectedArea].fixtures.values[selectedFixture];
@@ -1041,6 +1045,7 @@ const moveFixtureDown = () => {
 >
     Paste
 </button>
+  {/* copy and paste buttons for temporary use ⬇*/}
 
                 </div>
 

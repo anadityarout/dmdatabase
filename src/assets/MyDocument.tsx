@@ -1141,27 +1141,21 @@ export const MyDocument = (props) => {
 
                     <View style={styles.orangeDivider}/>
 
-                    <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
-                        <Text
-                            style={{
-                                fontSize: 14,
-                                fontFamily: "Open Sans",
-                            }}
-                        >
-                            PROJECT :
-                        </Text>
+                    <View style={{flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start"}}>
+                        <View style={{
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 6,
+    marginLeft: 51, // adjust this value to move more left/right
+}}>
+    <Text style={{ fontSize: 14, fontFamily: "Open Sans" }}>
+        PROJECT:
+    </Text>
+    <Text style={{ fontSize: 14, fontFamily: "Open Sans" }}>
+        {props.getValue("projectName")}
+    </Text>
+</View>
 
-                        <Text
-                            style={{
-                                width: "40%",
-                                fontSize: 14,
-                                marginLeft: 5,
-                                fontFamily: "Open Sans",
-                                fontWeight: 100,
-                            }}
-                        >
-                            {props.getValue("projectName")}
-                        </Text>
 
                         <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 150, }}>{"dwg.ref"}</Text>
                     </View>

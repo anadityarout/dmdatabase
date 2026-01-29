@@ -1015,7 +1015,14 @@ const ImagePage = (props) => {
 
                 </View>
             </View>
-            <View style={{marginTop: 100, padding: 0, flexDirection: "row", display: "flex", width: "100%"}}>
+            <View style={{
+  marginTop: (hasImage5 || hasImage6) ? 100 : 350,
+  padding: 0,
+  flexDirection: "row",
+  display: "flex",
+  width: "100%"
+}}>
+
                 <View style={{flex: 1, justifyContent: "flex-end", marginRight: "2px"}}>
                     <Text style={{fontSize: 9, textAlign: "right"}}>
                         {(() => {

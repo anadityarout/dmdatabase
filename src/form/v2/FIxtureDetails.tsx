@@ -101,7 +101,7 @@ export const getImageFileAsBinary = (file, callback) => {
   reader.readAsDataURL(file);
 };
 
-const ImageUploader  = ({
+const ImageUploader = ({
   label,
   handleImage,
   width,
@@ -116,38 +116,79 @@ const ImageUploader  = ({
   const [image, setImage] = React.useState(null);
   const [isFocused, setIsFocused] = React.useState(false);
 
+  // 🔥 Loading states
+  const [loading, setLoading] = React.useState(false);
+  const [progress, setProgress] = React.useState(0);
+
+  // 🔄 Spinner animation (added once)
+  React.useEffect(() => {
+    if (!document.getElementById("image-uploader-spinner")) {
+      const style = document.createElement("style");
+      style.id = "image-uploader-spinner";
+      style.innerHTML = `
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  }, []);
+
   const handleFile = (file) => {
     if (disabled || !file?.type?.startsWith("image/")) return;
 
-   getImageFileAsBinary(file, async ({ data, file: compressedFile }) => {
-    setImage(data);
+    setLoading(true);
+    setProgress(0);
+    setImage(null);
 
-    const folder = projectName || "UnknownProject";  
-    const uploadKey = `${folder}/${label}.jpg`;
+    // ⏱️ Fake progress: exactly 5 seconds
+    let value = 0;
+    const interval = setInterval(() => {
+      value += 2; // 2% every 100ms → 5 seconds total
 
-    console.log("Uploading to S3:", uploadKey);
-    const url = await UploadFiles(uploadKey, compressedFile);
+      if (value >= 100) {
+        value = 100;
+        clearInterval(interval);
+        setProgress(100);
+      } else {
+        setProgress(value);
+      }
+    }, 100);
 
-    
-    onBinary?.(label, data);
-    handleImage?.(label, compressedFile, url);
-});
+    getImageFileAsBinary(file, async ({ data, file: compressedFile }) => {
+      const folder = projectName || "UnknownProject";
+      const uploadKey = `${folder}/${label}.jpg`;
 
-            console.log("image: " + label)
-            console.log("file: " + file.name)
+      const uploadedUrl = await UploadFiles(uploadKey, compressedFile);
 
+      // 🟢 WAIT until progress is 100%
+      const waitForComplete = setInterval(() => {
+        if (value >= 100) {
+          clearInterval(waitForComplete);
+
+          setImage(data);
+          onBinary?.(label, data);
+          handleImage?.(label, compressedFile, uploadedUrl);
+
+          setLoading(false);
+        }
+      }, 50);
+    });
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
-    if (e.dataTransfer.files.length > 0)
+    if (e.dataTransfer.files.length > 0) {
       handleFile(e.dataTransfer.files[0]);
+    }
   };
 
   const handlePaste = (e) => {
     if (!isFocused) return;
     const items = e.clipboardData?.items;
     if (!items) return;
+
     for (const item of items) {
       if (item.type.startsWith("image/")) {
         handleFile(item.getAsFile());
@@ -162,80 +203,94 @@ const ImageUploader  = ({
 
   return (
     <div
-  onDrop={handleDrop}
-  onDragOver={(e) => e.preventDefault()}
-  onClick={() => setIsFocused(true)}
-  onBlur={() => setIsFocused(false)}
-  tabIndex={0}
-  style={{
-    position: "relative",
-    border: isFocused ? "2px solid #007bff" : "1px solid #ccc",
-    borderRadius: "0.5rem",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#f3f3f3",
-    width,
-    height: height ?? "100%",
-    cursor: disabled ? "not-allowed" : "pointer",
-    overflow: "hidden",
-    outline: "none",
-  }}
->
-  {(binaryData || image || url) && (
-    <div
-      onClick={(e) => {
-        e.stopPropagation();
-        onDelete?.(label);
-        setImage(null);
-      }}
+      onDrop={handleDrop}
+      onDragOver={(e) => e.preventDefault()}
+      onClick={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
+      tabIndex={0}
       style={{
-        position: "absolute",
-        top: 4,
-        right: 4,
-        width: 18,
-        height: 18,
-        borderRadius: "50%",
-        backgroundColor: "#fff",
-        border: "1px solid #999",
+        position: "relative",
+        border: isFocused ? "2px solid #007bff" : "1px solid #ccc",
+        borderRadius: "0.5rem",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontSize: 11,
-        cursor: "pointer",
-        zIndex: 10,
+        backgroundColor: "#f3f3f3",
+        width,
+        height: height ?? "100%",
+        cursor: disabled ? "not-allowed" : "pointer",
+        overflow: "hidden",
+        outline: "none",
       }}
     >
-      ❌
+      {/* ❌ DELETE BUTTON */}
+      {!loading && (binaryData || image || url) && (
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete?.(label);
+            setImage(null);
+          }}
+          style={{
+            position: "absolute",
+            top: 4,
+            right: 4,
+            width: 18,
+            height: 18,
+            borderRadius: "50%",
+            backgroundColor: "#fff",
+            border: "1px solid #999",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 11,
+            cursor: "pointer",
+            zIndex: 10,
+          }}
+        >
+          ❌
+        </div>
+      )}
+
+      {/* 🔄 LOADER */}
+      {loading ? (
+        <div style={{ textAlign: "center" }}>
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              border: "4px solid #ccc",
+              borderTop: "4px solid #007bff",
+              borderRadius: "50%",
+              animation: "spin 1s linear infinite",
+              margin: "0 auto",
+            }}
+          />
+          <div style={{ marginTop: 6, fontSize: 12 }}>{progress}%</div>
+        </div>
+      ) : (binaryData || image || url) ? (
+        <img
+          src={binaryData ?? image ?? S3BaseUrl + url}
+          alt="uploaded"
+          style={{
+            maxWidth: "100%",
+            maxHeight: "100%",
+            objectFit: "contain",
+          }}
+        />
+      ) : (
+        <div style={{ fontSize: "0.9rem", color: "#555", textAlign: "center" }}>
+          {label}
+          <br />
+          <span style={{ fontSize: "0.8rem", color: "#888" }}>
+            Click + Paste / Drag Image
+          </span>
+        </div>
+      )}
     </div>
-  )}
-
-  {(binaryData ?? image ?? url) ? (
-   <img
-  src={binaryData ?? image ?? S3BaseUrl + url}
-  alt="uploaded"
-  style={{
-    maxWidth: "100%",
-    maxHeight: "100%",
-    width: "auto",
-    height: "auto",
-    objectFit: "contain",
-  }}
-/>
-
-  ) : (
-    <div style={{ fontSize: "0.9rem", color: "#555", textAlign: "center" }}>
-      {label}
-      <br />
-      <span style={{ fontSize: "0.8rem", color: "#888" }}>
-        Click + Paste / Drag Image
-      </span>
-    </div>
-  )}
-</div>
-
   );
 };
+
 
 const createProject = (metadata) => {
     if (metadata != null) {
@@ -278,6 +333,23 @@ const SmallDropdown = ({ selectedValue, values, onChange }) => {
         </select>
     )
 }
+const iconBtnStyle = {
+  width: 24,
+  height: 24,
+  minWidth: 24,
+  minHeight: 24,
+  padding: 0,
+  borderRadius: 4,
+  border: "1px solid #777",
+  backgroundColor: "#fff",
+  fontSize: 14,
+  lineHeight: "24px",
+  cursor: "pointer",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+
 
 export default function LightFixtureForm() {
     const context = useContext(Context)
@@ -873,7 +945,7 @@ const moveFixtureDown = () => {
                             disabled={canEdit === false}
                             value={formData.revision || ""}
                             onChange={(e) => handleProjectChange("revision", e.target.value)}
-                            style={{ width: "100%" }}
+                            style={{ width: "95%" }}
                         >
                             <option value="">Select Revision</option>
                             <option value="0">0</option>
@@ -956,7 +1028,7 @@ const moveFixtureDown = () => {
                             disabled={canEdit === false}
                             value={formData.stage || ""}
                             onChange={(e) => handleProjectChange("stage", e.target.value)}
-                            style={{ width: "100%" }}
+                            style={{ width: "95%" }}
                         >
                             <option value="">Select Stage</option>
                             <option value="S1">S1</option>
@@ -994,58 +1066,65 @@ const moveFixtureDown = () => {
                             />
                         </FormRow>
                     )}
-                    <div style={{ display: 'flex', gap: '4px', marginLeft: '6px' }}>
-    <button onClick={moveFixtureUp} disabled={!selectedFixture}>⬆</button>
-    <button onClick={moveFixtureDown} disabled={!selectedFixture}>⬇</button>
-  </div>
+                    {/* ⬆⬇ + COPY / PASTE ICON BUTTONS */}
+<div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+  <button onClick={moveFixtureUp} disabled={!selectedFixture}>⬆</button>
+  <button onClick={moveFixtureDown} disabled={!selectedFixture}>⬇</button>
 
   {/* copy and paste buttons for temporary use */}
+  {/* COPY */}
   <button
+    title="Copy Fixture"
     onClick={() => {
-        const fixture = formData.areas.values[selectedArea].fixtures.values[selectedFixture];
-        const images = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}")?.[selectedArea]?.[selectedFixture] ?? {};
+      const fixture =
+        formData.areas.values[selectedArea].fixtures.values[selectedFixture];
+      const images =
+        JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}")?.[selectedArea]?.[selectedFixture] ?? {};
 
-        setCopiedFixture(JSON.parse(JSON.stringify(fixture))); // deep clone
-        setCopiedImages(JSON.parse(JSON.stringify(images)));
-
-        alert("Fixture copied!");
+      setCopiedFixture(JSON.parse(JSON.stringify(fixture)));
+      setCopiedImages(JSON.parse(JSON.stringify(images)));
     }}
->
-    Copy
-</button>
-<button
+    style={iconBtnStyle}
+  >
+    📋
+  </button>
+
+  {/* PASTE */}
+  <button
+    title="Paste Fixture"
     disabled={!copiedFixture || !selectedFixture}
     onClick={() => {
-        if (!copiedFixture) return;
+      if (!copiedFixture) return;
 
-        // Paste fixture fields
-        formData.areas.values[selectedArea].fixtures.values[selectedFixture] = {
-            ...formData.areas.values[selectedArea].fixtures.values[selectedFixture],
-            ...copiedFixture,
-            Reference: selectedFixture,
-            Area: selectedArea
-        };
+      formData.areas.values[selectedArea].fixtures.values[selectedFixture] = {
+        ...formData.areas.values[selectedArea].fixtures.values[selectedFixture],
+        ...copiedFixture,
+        Reference: selectedFixture,
+        Area: selectedArea,
+      };
 
-        // Paste images
-        if (copiedImages) {
-            const allImages = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
-            if (!allImages[selectedArea]) allImages[selectedArea] = {};
-            allImages[selectedArea][selectedFixture] = copiedImages;
-            setValueInStorage(StorageKeys.images, JSON.stringify(allImages));
-        }
+      if (copiedImages) {
+        const allImages = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
+        if (!allImages[selectedArea]) allImages[selectedArea] = {};
+        allImages[selectedArea][selectedFixture] = copiedImages;
+        setValueInStorage(StorageKeys.images, JSON.stringify(allImages));
+      }
 
-        // Save + redraw
-        projects.current[selectedProject].metadata = JSON.stringify(formData);
-        setFormData({ ...formData });
-        context.setCurrentState(projects.current[selectedProject]);
-        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-
-        alert("Fixture pasted!");
+      projects.current[selectedProject].metadata = JSON.stringify(formData);
+      setFormData({ ...formData });
+      context.setCurrentState(projects.current[selectedProject]);
+      setValueInStorage(StorageKeys.project, JSON.stringify(formData));
     }}
->
-    Paste
-</button>
-  {/* copy and paste buttons for temporary use ⬇*/}
+    style={{
+      ...iconBtnStyle,
+      opacity: copiedFixture ? 1 : 0.4,
+      cursor: copiedFixture ? "pointer" : "not-allowed",
+    }}
+  >
+    📄
+  </button>
+</div>
+{/* copy and paste buttons for temporary use ⬆ */}
 
                 </div>
 

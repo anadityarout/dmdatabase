@@ -64,6 +64,12 @@ export const TopBarView = (props) => {
             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Preview")
             }}>Preview PDF</button>
+            <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
+                context.setPage("Proposal")
+            }}>Proposal</button>
+             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
+                context.setPage("Admin Dashboard")
+            }}>Admin Dashboard</button>
             <button
                 hidden
                 style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden", width: "4rem" }}

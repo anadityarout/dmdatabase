@@ -935,7 +935,6 @@ Unit 24
 Nguyen KPM 2088
 Australia`
 },
-    { type: "text", content: "" },
   ]);
 
   const [selectedImageCategory, setSelectedImageCategory] = useState("");

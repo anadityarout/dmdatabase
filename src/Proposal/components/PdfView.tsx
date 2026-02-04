@@ -172,7 +172,7 @@ function PDFView() {
       lineHeight: 1.4,
     },
     projectAppreciationTitle: {
-      marginTop: 100,
+      marginTop: -50,
       fontSize: 24,
       fontWeight: "bold",
       marginBottom: 20,

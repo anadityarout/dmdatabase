@@ -179,8 +179,8 @@ function PDFView() {
       color: "#000",
     },
     projectAppreciationContent: {
-      fontSize: 16,
-      lineHeight: 1.6,
+      fontSize: 11,
+      lineHeight: 1.4,
       color: "#000",
       whiteSpace: "pre-wrap",
     },

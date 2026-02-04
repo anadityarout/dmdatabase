@@ -915,8 +915,8 @@ company/designmatrix
 studio_designmatrix
 
 Delhi
-3rd floor, bhandi apartment.
-5, loc. roadway, new dollar – 110 062
+3rd floor, bhanot apartment.
+5, lsc, madangir , newd elhi 110 062
 Landline No: +91 11 4182 7115
 
 Bangalore:
@@ -925,14 +925,14 @@ Phase 1, Near Wipro Gate 4
 Bengaluru 560100
 
 Dubai:
-Kushan
-18 Bhabhi Bashid Tower
+Maktabi,
+18 Sheikh Rashid Tower
 Dubai World Trade Centre, United Arab Emirates
 
 Sydney offices:
 Unit 24
-26 Raghav Street
-Nguyen KPM 2088
+26 Raglan Street
+Mosman NSW 2088
 Australia`
 },
   ]);
@@ -1013,15 +1013,19 @@ Australia`
       LIVE SYNC TO PDF
   ----------------------------------------- */
   useEffect(() => {
-    const data = {
-      pages,
-      project: currentProject,
-      images: categoryImages,
-      selectedCategory: selectedImageCategory,
-    };
-    localStorage.setItem("wordDocumentLive", JSON.stringify(data));
-    window.dispatchEvent(new Event("word-update"));
-  }, [pages, categoryImages, currentProject, selectedImageCategory]);
+  const data = {
+    pages,
+    project: currentProject,
+    images: categoryImages,   // ✅ include images again
+    selectedCategory: selectedImageCategory,
+  };
+
+  // ✅ store in memory instead of localStorage
+  window.wordDocumentLive = data;
+
+  window.dispatchEvent(new Event("word-update"));
+}, [pages, categoryImages, currentProject, selectedImageCategory]);
+
 
   /* -----------------------------------------
       helper to update cover/project fields
@@ -1502,18 +1506,19 @@ Australia`
             </h3>
 
             {/* ROW LAYOUT */}
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 20,
-              }}
-            >
+           <div
+  style={{
+    display: "grid",
+    gridTemplateColumns: "repeat(2, 1fr)",  // 2 per row
+    gap: 20,
+  }}
+>
+
               {images.map((img) => (
                 <div
                   key={img.id}
                   style={{
-                    width: "calc(50% - 10px)", // 2 per row
+                   // width: "calc(50% - 10px)", // 2 per row
                     background: "#fafafa",
                     padding: 10,
                     borderRadius: 8,

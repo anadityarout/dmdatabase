@@ -20,23 +20,24 @@ function PDFView() {
   });
 
   useEffect(() => {
-    const load = () => {
-      const saved = JSON.parse(localStorage.getItem("wordDocumentLive") || "{}");
-      if (saved) {
-        // Ensure structure
-        setData({
-          pages: saved.pages || [],
-          project: saved.project || null,
-          images: saved.images || { heritage: [], commercial: [], retail: [] },
-          selectedCategory: saved.selectedCategory || "",
-        });
-      }
-    };
+  const load = () => {
+    const saved = window.wordDocumentLive;  // ✅ read from memory
 
-    load();
-    window.addEventListener("word-update", load);
-    return () => window.removeEventListener("word-update", load);
-  }, []);
+    if (saved) {
+      setData({
+        pages: saved.pages || [],
+        project: saved.project || null,
+        images: saved.images || { heritage: [], commercial: [], retail: [] },
+        selectedCategory: saved.selectedCategory || "",
+      });
+    }
+  };
+
+  load();
+  window.addEventListener("word-update", load);
+  return () => window.removeEventListener("word-update", load);
+}, []);
+
 
   const getPageLogo = (pageIndex) => (pageIndex === 0 ? "/logo.png" : "/dmlogo.png");
 
@@ -3865,8 +3866,8 @@ if (pg.type === "page-33") {
               Delhi:
             </Text>
             <Text style={{ fontSize: 11, lineHeight: 1.4 }}>
-              3rd floor, bhandi apartment.{"\n"}
-              5, loc. roadway, new dollar – 110 062{"\n"}
+              3rd floor, bhanot apartment.{"\n"}
+              5, lsc, madangir , new delhi 110 062{"\n"}
               Landline No: +91 11 4182 7115
             </Text>
           </View>
@@ -3889,8 +3890,8 @@ if (pg.type === "page-33") {
               Dubai:
             </Text>
             <Text style={{ fontSize: 11, lineHeight: 1.4 }}>
-              Kushan{"\n"}
-              18 Bhabhi Bashid Tower{"\n"}
+              Maktabi{"\n"}
+              18 Sheikh Rashid Tower{"\n"}
               Dubai World Trade Centre, United Arab Emirates
             </Text>
           </View>
@@ -3901,9 +3902,9 @@ if (pg.type === "page-33") {
               Sydney:
             </Text>
             <Text style={{ fontSize: 11, lineHeight: 1.4 }}>
-              Unit 24{"\n"}
-              26 Raghav Street{"\n"}
-              Nguyen KPM 2088{"\n"}
+              Unit 25{"\n"}
+              26 Raglan Street{"\n"}
+              Mosman NSW 2088{"\n"}
               Australia
             </Text>
           </View>
@@ -3958,12 +3959,7 @@ if (pg.type === "page-33") {
 
   return (
     <div style={{ padding: 20 }}>
-      <h2>PDF View</h2>
 
-      <button onClick={handleDownload} style={{ marginRight: 10 }}>
-        Download PDF
-      </button>
-      <button onClick={handlePrint}>Print PDF</button>
 
       <div style={{ height: "90vh", marginTop: 20 }}>
         <PDFViewer width="100%" height="100%">

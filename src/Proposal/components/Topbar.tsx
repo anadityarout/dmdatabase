@@ -50,18 +50,7 @@ function Topbar() {
       </div>
 
       {/* RIGHT SIDE — LOGOUT */}
-      <div style={{ width: "33%", display: "flex", justifyContent: "flex-end" }}>
-        <button
-          onClick={handleLogout}
-          style={{
-            ...btn,
-            background: "#ff4d4d",
-            borderColor: "#ff4d4d",
-          }}
-        >
-          LOGOUT
-        </button>
-      </div>
+      
     </div>
   );
 }

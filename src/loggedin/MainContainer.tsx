@@ -9,6 +9,7 @@ import { TestView } from "../test/TestVIew";
 import { UserPage } from "../userpage/UserPage";
 import SpecSheet from "../form/v2/ProjectPage";
 import { PreviewPage } from "../form/v2/PreviewPage";
+import ProposalApp from "../Proposal/App";   // ✅ ADD THIS
 
 export const MainContainerView = (props) => {
     const context = useContext(Context)
@@ -29,8 +30,10 @@ export const MainContainerView = (props) => {
         case "Preview":
             return <PreviewPage />
 
+        case "Proposal":                // ✅ ADD THIS
+            return <ProposalApp />      // ✅ ADD THIS
+
         default:
             return <TasksView />
     }
 }
-

@@ -35,8 +35,6 @@ function WordView() {
     if (proj) {
       setCurrentProject(proj);
       localStorage.setItem("currentProject", JSON.stringify(proj));
-
-      // reset category when switching project
       setSelectedCategory("");
 
       window.dispatchEvent(new Event("project-changed"));
@@ -53,7 +51,6 @@ function WordView() {
       return;
     }
 
-    // Prevent duplicate document numbers
     const alreadyExists = allProjects.some(
       (p) => p.documentNumber === newProject.documentNumber
     );
@@ -80,9 +77,38 @@ function WordView() {
     setNewProject({ name: "", date: "", documentNumber: "" });
   };
 
+  /* -----------------------------
+      DELETE PROJECT
+  ------------------------------ */
+  const handleDeleteProject = () => {
+    if (!currentProject) {
+      alert("Please select a project first.");
+      return;
+    }
+
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete "${currentProject.name}"?`
+    );
+
+    if (!confirmDelete) return;
+
+    const updatedProjects = allProjects.filter(
+      (p) => p.documentNumber !== currentProject.documentNumber
+    );
+
+    localStorage.setItem("allProjects", JSON.stringify(updatedProjects));
+    setAllProjects(updatedProjects);
+
+    localStorage.removeItem("currentProject");
+    setCurrentProject(null);
+    setSelectedCategory("");
+
+    window.dispatchEvent(new Event("project-changed"));
+    window.dispatchEvent(new Event("word-update"));
+  };
+
   return (
-    <div style={{ padding: 20, marginTop: 80 }}>
-      <h2>Word View</h2>
+    <div style={{ width: "100%", padding: 20, marginTop: -60 }}>
 
       {/* CREATE PROJECT BUTTON */}
       <button
@@ -93,6 +119,8 @@ function WordView() {
           color: "white",
           borderRadius: 6,
           marginBottom: 20,
+          border: "none",
+          cursor: "pointer",
         }}
       >
         + Create Project
@@ -131,12 +159,7 @@ function WordView() {
               onChange={(e) =>
                 setNewProject({ ...newProject, name: e.target.value })
               }
-              style={{
-                width: "100%",
-                padding: 8,
-                marginBottom: 12,
-                border: "1px solid #ccc",
-              }}
+              style={{ width: "100%", padding: 8, marginBottom: 12 }}
             />
 
             <label>Date</label>
@@ -146,12 +169,7 @@ function WordView() {
               onChange={(e) =>
                 setNewProject({ ...newProject, date: e.target.value })
               }
-              style={{
-                width: "100%",
-                padding: 8,
-                marginBottom: 12,
-                border: "1px solid #ccc",
-              }}
+              style={{ width: "100%", padding: 8, marginBottom: 12 }}
             />
 
             <label>Document Number</label>
@@ -164,12 +182,7 @@ function WordView() {
                   documentNumber: e.target.value,
                 })
               }
-              style={{
-                width: "100%",
-                padding: 8,
-                marginBottom: 20,
-                border: "1px solid #ccc",
-              }}
+              style={{ width: "100%", padding: 8, marginBottom: 20 }}
             />
 
             <button
@@ -181,6 +194,7 @@ function WordView() {
                 color: "white",
                 borderRadius: 6,
                 marginBottom: 10,
+                border: "none",
               }}
             >
               Save Project
@@ -193,6 +207,7 @@ function WordView() {
                 padding: 10,
                 background: "#ccc",
                 borderRadius: 6,
+                border: "none",
               }}
             >
               Cancel
@@ -214,18 +229,14 @@ function WordView() {
           flexWrap: "wrap",
         }}
       >
-        {/* Project Name Dropdown */}
-        <div style={{ display: "flex", gap: 8 }}>
+        {/* PROJECT SELECT + DELETE */}
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <strong>Project Name:</strong>
 
           <select
             value={currentProject?.documentNumber || ""}
             onChange={handleProjectChange}
-            style={{
-              padding: "5px 10px",
-              border: "1px solid #ccc",
-              borderRadius: 4,
-            }}
+            style={{ padding: "5px 10px", borderRadius: 4 }}
           >
             <option value="">-- Select Project --</option>
             {allProjects.map((p) => (
@@ -234,30 +245,32 @@ function WordView() {
               </option>
             ))}
           </select>
+
+          <button
+            onClick={handleDeleteProject}
+            style={{
+              padding: "5px 10px",
+              background: "#ff4d4f",
+              color: "white",
+              border: "none",
+              borderRadius: 4,
+              cursor: "pointer",
+            }}
+          >
+            Delete
+          </button>
         </div>
 
-        <div style={{ display: "flex", gap: 8 }}>
-          <strong>Date:</strong> {currentProject?.date || "-"}
-        </div>
+        <div><strong>Date:</strong> {currentProject?.date || "-"}</div>
+        <div><strong>Document No:</strong> {currentProject?.documentNumber || "-"}</div>
 
-        <div style={{ display: "flex", gap: 8 }}>
-          <strong>Document No:</strong>{" "}
-          {currentProject?.documentNumber || "-"}
-        </div>
-
-        {/* CATEGORY DROPDOWN */}
+        {/* CATEGORY */}
         <div style={{ display: "flex", gap: 8 }}>
           <strong>Select Category:</strong>
-
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            style={{
-              padding: "5px 10px",
-              borderRadius: 4,
-              border: "1px solid #ccc",
-              width: "180px",
-            }}
+            style={{ padding: "5px 10px", width: "180px" }}
           >
             <option value="">-- Select Category --</option>
             <option value="heritage">Heritage</option>

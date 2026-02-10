@@ -1,11 +1,6 @@
 // @ts-nocheck
 import React, { useEffect, useState } from "react";
 import CreateWord from "./CreateWord";
-import {
-  GetAllProjects,
-  StartEditingItem,
-  DeleteItem
-} from "../../network/AwsDbUpdate";
 
 function WordView() {
   const [currentProject, setCurrentProject] = useState(null);
@@ -19,66 +14,38 @@ function WordView() {
     documentNumber: "",
   });
 
-  /* ==============================
-      LOAD PROJECTS FROM AWS
-  ============================== */
+  /* -----------------------------
+      LOAD SAVED PROJECTS
+  ------------------------------ */
   useEffect(() => {
-    loadProjectsFromAWS();
+    const cur = JSON.parse(localStorage.getItem("currentProject") || "null");
+    const all = JSON.parse(localStorage.getItem("allProjects") || "[]");
+
+    if (cur) setCurrentProject(cur);
+    if (all.length) setAllProjects(all);
   }, []);
 
-  const loadProjectsFromAWS = async () => {
-    try {
-      const projects = await GetAllProjects();
-
-      const formatted = projects.map((item) => {
-        const metadata = JSON.parse(item.metadata || "{}");
-
-        return {
-          name: metadata.name,
-          date: metadata.date,
-          documentNumber: metadata.documentNumber,
-          version: item.version
-        };
-      });
-
-      setAllProjects(formatted);
-
-    } catch (error) {
-      console.error("Failed to load projects:", error);
-    }
-  };
-
-  /* ==============================
-      LOAD SINGLE PROJECT
-  ============================== */
-  const loadSingleProject = async (docNumber) => {
-    try {
-      const projects = await GetAllProjects();
-
-      const project = projects.find((p) => p.id === docNumber);
-      if (!project) return;
-
-      const metadata = JSON.parse(project.metadata || "{}");
-
-      setCurrentProject({
-        ...metadata,
-        version: project.version
-      });
-
-    } catch (error) {
-      console.error("Failed to load project:", error);
-    }
-  };
-
-  const handleProjectChange = async (e) => {
+  /* -----------------------------
+      CHANGE PROJECT
+  ------------------------------ */
+  const handleProjectChange = (e) => {
     const docNum = e.target.value;
-    await loadSingleProject(docNum);
+    const proj = allProjects.find((p) => p.documentNumber === docNum);
+
+    if (proj) {
+      setCurrentProject(proj);
+      localStorage.setItem("currentProject", JSON.stringify(proj));
+      setSelectedCategory("");
+
+      window.dispatchEvent(new Event("project-changed"));
+      window.dispatchEvent(new Event("word-update"));
+    }
   };
 
-  /* ==============================
-      CREATE PROJECT (AWS)
-  ============================== */
-  const handleCreateProject = async () => {
+  /* -----------------------------
+      CREATE NEW PROJECT
+  ------------------------------ */
+  const handleCreateProject = () => {
     if (!newProject.name || !newProject.date || !newProject.documentNumber) {
       alert("Please enter all fields");
       return;
@@ -93,40 +60,27 @@ function WordView() {
       return;
     }
 
-    try {
-      const metadata = {
-        name: newProject.name,
-        date: newProject.date,
-        documentNumber: newProject.documentNumber,
-        pages: [],
-        images: {},
-        createdAt: new Date().toISOString(),
-      };
+    const updatedProjects = [...allProjects, newProject];
 
-      await StartEditingItem(
-        newProject.documentNumber,
-        metadata,
-        1,
-        "create"
-      );
+    localStorage.setItem("allProjects", JSON.stringify(updatedProjects));
+    setAllProjects(updatedProjects);
 
-      await loadProjectsFromAWS();
+    setCurrentProject(newProject);
+    localStorage.setItem("currentProject", JSON.stringify(newProject));
 
-      setShowCreateModal(false);
-      setNewProject({ name: "", date: "", documentNumber: "" });
+    setSelectedCategory("");
 
-      alert("✅ Project created successfully in AWS!");
+    window.dispatchEvent(new Event("project-changed"));
+    window.dispatchEvent(new Event("word-update"));
 
-    } catch (error) {
-      console.error(error);
-      alert("❌ Failed to create project");
-    }
+    setShowCreateModal(false);
+    setNewProject({ name: "", date: "", documentNumber: "" });
   };
 
-  /* ==============================
-      DELETE PROJECT (AWS)
-  ============================== */
-  const handleDeleteProject = async () => {
+  /* -----------------------------
+      DELETE PROJECT
+  ------------------------------ */
+  const handleDeleteProject = () => {
     if (!currentProject) {
       alert("Please select a project first.");
       return;
@@ -138,23 +92,21 @@ function WordView() {
 
     if (!confirmDelete) return;
 
-    try {
-      await DeleteItem(currentProject.documentNumber);
+    const updatedProjects = allProjects.filter(
+      (p) => p.documentNumber !== currentProject.documentNumber
+    );
 
-      setCurrentProject(null);
-      await loadProjectsFromAWS();
+    localStorage.setItem("allProjects", JSON.stringify(updatedProjects));
+    setAllProjects(updatedProjects);
 
-      alert("Project deleted from AWS");
+    localStorage.removeItem("currentProject");
+    setCurrentProject(null);
+    setSelectedCategory("");
 
-    } catch (error) {
-      console.error(error);
-      alert("Failed to delete project");
-    }
+    window.dispatchEvent(new Event("project-changed"));
+    window.dispatchEvent(new Event("word-update"));
   };
 
-  /* ==============================
-      UI
-  ============================== */
   return (
     <div style={{ width: "100%", padding: 20, marginTop: -60 }}>
 
@@ -176,24 +128,28 @@ function WordView() {
 
       {/* CREATE PROJECT MODAL */}
       {showCreateModal && (
-        <div style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100vw",
-          height: "100vh",
-          background: "rgba(0,0,0,0.4)",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          zIndex: 1000,
-        }}>
-          <div style={{
-            background: "white",
-            padding: 30,
-            borderRadius: 10,
-            width: 400,
-          }}>
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            background: "rgba(0,0,0,0.4)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            zIndex: 1000,
+          }}
+        >
+          <div
+            style={{
+              background: "white",
+              padding: 30,
+              borderRadius: 10,
+              width: 400,
+            }}
+          >
             <h3>Create New Project</h3>
 
             <label>Project Name</label>
@@ -261,17 +217,19 @@ function WordView() {
       )}
 
       {/* TOP BAR */}
-      <div style={{
-        display: "flex",
-        gap: 20,
-        padding: "15px",
-        border: "1px solid #ccc",
-        background: "#f9f9f9",
-        borderRadius: 8,
-        marginBottom: 20,
-        flexWrap: "wrap",
-      }}>
-
+      <div
+        style={{
+          display: "flex",
+          gap: 20,
+          padding: "15px",
+          border: "1px solid #ccc",
+          background: "#f9f9f9",
+          borderRadius: 8,
+          marginBottom: 20,
+          flexWrap: "wrap",
+        }}
+      >
+        {/* PROJECT SELECT + DELETE */}
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <strong>Project Name:</strong>
 
@@ -306,6 +264,7 @@ function WordView() {
         <div><strong>Date:</strong> {currentProject?.date || "-"}</div>
         <div><strong>Document No:</strong> {currentProject?.documentNumber || "-"}</div>
 
+        {/* CATEGORY */}
         <div style={{ display: "flex", gap: 8 }}>
           <strong>Select Category:</strong>
           <select
@@ -321,14 +280,8 @@ function WordView() {
         </div>
       </div>
 
-      {/* CREATE WORD COMPONENT */}
-      {currentProject && (
-        <CreateWord
-          currentProject={currentProject}
-          selectedCategory={selectedCategory}
-        />
-      )}
-
+      {/* A4 EDITOR */}
+      <CreateWord selectedCategory={selectedCategory} />
     </div>
   );
 }

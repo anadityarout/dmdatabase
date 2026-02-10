@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { useEffect, useRef, useState } from "react";
+import { S3BaseUrl, UploadFiles } from "../../network/AwsUploader";
 
 function CreateWord({ selectedCategory, activeMode }) {
   const [currentProject, setCurrentProject] = useState(null);
@@ -962,6 +963,14 @@ Australia`
           `${cur.date || ""}\nDocument Number: ${cur.documentNumber || ""}`,
       };
       setCurrentProject(enriched);
+      const savedImages = localStorage.getItem(
+  "projectImages_" + cur.documentNumber
+);
+
+if (savedImages) {
+  setCategoryImages(JSON.parse(savedImages));
+}
+
 
       const live = JSON.parse(localStorage.getItem("wordDocumentLive") || "{}");
       if (live.pages && Array.isArray(live.pages)) {
@@ -1143,40 +1152,55 @@ Australia`
   /* -----------------------------------------
       image handlers (only selected category)
   ----------------------------------------- */
- const handleFiles = (fileList) => {
+ const handleFiles = async (fileList) => {
+  if (!currentProject?.documentNumber) {
+    alert("Please select a project first");
+    return;
+  }
+
   const category = selectedImageCategory?.toLowerCase();
 
   if (!category) {
-    alert("Please select a category first");
+    alert("Please select category first");
     return;
   }
 
-  if (!["heritage", "commercial", "retail"].includes(category)) {
-    console.log("Invalid category:", category);
-    return;
+  for (let file of Array.from(fileList)) {
+    try {
+      const key = `${currentProject.documentNumber}/${category}/${file.name}`;
+
+      const uploadedName = await UploadFiles(key, file);
+
+      const imageUrl = S3BaseUrl + uploadedName;
+
+      const newImage = {
+        id: uploadedName,
+        url: imageUrl,
+        fileName: file.name
+      };
+
+      setCategoryImages((prev) => {
+        const updated = {
+          ...prev,
+          [category]: [...(prev[category] || []), newImage]
+        };
+
+        // ✅ SAVE URLS ONLY (not base64)
+        localStorage.setItem(
+          "projectImages_" + currentProject.documentNumber,
+          JSON.stringify(updated)
+        );
+
+        return updated;
+      });
+
+    } catch (error) {
+      console.error("Upload failed:", error);
+      alert("Upload failed");
+    }
   }
-
-  Array.from(fileList).forEach((file) => {
-    const reader = new FileReader();
-
-    reader.onload = (event) => {
-      const base64 = event.target.result;
-
-      setCategoryImages((prev) => ({
-        ...prev,
-        [category]: [
-          ...(prev[category] || []),
-          {
-            id: base64,
-            fileName: file.name,
-          },
-        ],
-      }));
-    };
-
-    reader.readAsDataURL(file);
-  });
 };
+
 
 
 
@@ -1526,7 +1550,7 @@ Australia`
                   }}
                 >
                   <img
-                    src={img.id}
+                    src={img.url}
                     style={{
                       width: "100%",
                       height: 250,
@@ -7520,7 +7544,7 @@ Adarsh Developer's private residence, Bengaluru`}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
                 {categoryImages[selectedImageCategory]?.map((img) => (
                   <div key={img.id} style={{ width: 120, height: 120, border: "1px solid #ccc", borderRadius: 8, overflow: "hidden", position: "relative" }}>
-                    <img src={img.id} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <img src={img.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     <button onClick={() => removeImage(selectedImageCategory, img.id)} style={{ position: "absolute", top: 6, right: 6, background: "rgba(0,0,0,0.6)", color: "#fff", border: "none", padding: "4px", borderRadius: 4 }}>×</button>
                   </div>
                 ))}

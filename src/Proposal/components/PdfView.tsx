@@ -502,7 +502,7 @@ if (pg.type === "selected-projects") {
                     {r.left && (
                       <>
                         <Image
-                          src={r.left.id}
+                          src={r.left.url}
                           style={{
                             width: "100%",
                             height: 180,   // 🔥 reduced height
@@ -520,7 +520,7 @@ if (pg.type === "selected-projects") {
                     {r.right && (
                       <>
                         <Image
-                          src={r.right.id}
+                          src={r.right.url}
                           style={{
                             width: "100%",
                             height: 180,   // 🔥 reduced height

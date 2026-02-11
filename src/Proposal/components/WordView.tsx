@@ -236,17 +236,21 @@ function WordView() {
 
       {/* TOP BAR */}
       <div
-        style={{
-          display: "flex",
-          gap: 20,
-          padding: "15px",
-          border: "1px solid #ccc",
-          background: "#f9f9f9",
-          borderRadius: 8,
-          marginBottom: 20,
-          flexWrap: "wrap",
-        }}
-      >
+  style={{
+    position: "sticky",
+    top: 70,              // adjust depending on your toggle bar height
+    zIndex: 999,
+    display: "flex",
+    gap: 20,
+    padding: "15px",
+    border: "1px solid #ccc",
+    background: "#f9f9f9",
+    borderRadius: 8,
+    marginBottom: 20,
+    flexWrap: "wrap",
+  }}
+>
+
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <strong>Project Name:</strong>
 

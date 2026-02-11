@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useEffect, useRef, useState } from "react";
-import { S3BaseUrl, UploadFiles } from "../../network/AwsUploader";
+import { S3BaseUrl, UploadFiles,ListProjectImages } from "../../network/AwsUploader";
 
 function CreateWord({ selectedCategory, activeMode }) {
   const [currentProject, setCurrentProject] = useState(null);
@@ -948,58 +948,42 @@ Australia`
   const textareaRef = useRef();
 
   /* ---------- load project + previous state ---------- */
-  const loadProject = () => {
-    const cur = JSON.parse(localStorage.getItem("currentProject") || "null");
-    if (cur) {
-      const enriched = {
-        ...cur,
-        subtitle: cur.subtitle || "Lighting Design & Consultancy Services",
-        preparedFor:
-          cur.preparedFor ||
-          "Prepared For:\nName\nCompany\nPhone\nEmail",
-        footerLeft: cur.footerLeft || cur.name,
-        footerRight:
-          cur.footerRight ||
-          `${cur.date || ""}\nDocument Number: ${cur.documentNumber || ""}`,
-      };
-      setCurrentProject(enriched);
-      const savedImages = localStorage.getItem(
-  "projectImages_" + cur.documentNumber
-);
+const loadProject = async () => {
+  const cur = JSON.parse(localStorage.getItem("currentProject") || "null");
+  if (!cur) return;
 
-if (savedImages) {
-  setCategoryImages(JSON.parse(savedImages));
+  const enriched = {
+    ...cur,
+    subtitle: cur.subtitle || "Lighting Design & Consultancy Services",
+    preparedFor:
+      cur.preparedFor ||
+      "Prepared For:\nName\nCompany\nPhone\nEmail",
+    footerLeft: cur.footerLeft || cur.name,
+    footerRight:
+      cur.footerRight ||
+      `${cur.date || ""}\nDocument Number: ${cur.documentNumber || ""}`,
+  };
+
+  setCurrentProject(enriched);
+
+  if (enriched.documentNumber) {
+  try {
+    const imagesFromS3 = await ListProjectImages(
+      enriched.documentNumber
+    );
+
+    console.log("Images loaded from S3:", imagesFromS3);
+
+    setCategoryImages(imagesFromS3);  // 🔥 THIS WAS MISSING
+
+  } catch (err) {
+    console.error("Failed to load images from S3", err);
+  }
 }
 
 
-      const live = JSON.parse(localStorage.getItem("wordDocumentLive") || "{}");
-      if (live.pages && Array.isArray(live.pages)) {
-        // If pages saved, merge descriptions into pages where needed
-        setPages((prevPages) => {
-          // prefer live.pages but ensure selected-projects exists
-          const livePages = live.pages;
-          // if livePages doesn't have selected-projects, patch with current default
-          const hasSel = (livePages || []).some((p) => p.type === "selected-projects");
-          if (!hasSel) {
-            // append default selected-projects after project-appreciation if possible
-            const idx = (livePages || []).findIndex((p) => p.type === "project-appreciation");
-            const copy = [...(livePages || [])];
-            const selPg = { type: "selected-projects", title: "4. SELECTED PROJECTS", descriptions: {} };
-            if (idx >= 0) {
-              copy.splice(idx + 1, 0, selPg);
-            } else {
-              copy.push(selPg);
-            }
-            return copy;
-          }
-          return livePages;
-        });
-      }
-      if (live.images) {
-        setCategoryImages(live.images);
-      }
-    }
-  };
+};
+
 
   useEffect(() => {
     loadProject();
@@ -1185,11 +1169,7 @@ if (savedImages) {
           [category]: [...(prev[category] || []), newImage]
         };
 
-        // ✅ SAVE URLS ONLY (not base64)
-        localStorage.setItem(
-          "projectImages_" + currentProject.documentNumber,
-          JSON.stringify(updated)
-        );
+        
 
         return updated;
       });

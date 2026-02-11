@@ -142,3 +142,36 @@ export const ListBucketContents = async (prefix = "") => {
         throw err;
     }
 };
+export const ListProjectImages = async (documentNumber) => {
+  const categories = ["heritage", "commercial", "retail"];
+
+  const result = {
+    heritage: [],
+    commercial: [],
+    retail: [],
+  };
+
+  for (let category of categories) {
+    try {
+      const command = new ListObjectsV2Command({
+        Bucket: "fixture-db-files",   // ✅ correct bucket
+        Prefix: `${documentNumber}/${category}/`,
+      });
+
+      const response = await client.send(command); // ✅ use client
+
+      result[category] = (response.Contents || [])
+        .filter((item) => item.Key && !item.Key.endsWith("/"))
+        .map((item) => ({
+          id: item.Key,
+          url: S3BaseUrl + item.Key,
+          fileName: item.Key.split("/").pop(),
+        }));
+
+    } catch (err) {
+      console.error("Error loading category:", category, err);
+    }
+  }
+
+  return result;
+};

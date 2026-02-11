@@ -7,6 +7,13 @@ function WordView() {
   const [allProjects, setAllProjects] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
 
+  // 🔥 MOVED IMAGE STATE HERE (IMPORTANT)
+  const [categoryImages, setCategoryImages] = useState({
+    heritage: [],
+    commercial: [],
+    retail: [],
+  });
+
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newProject, setNewProject] = useState({
     name: "",
@@ -37,8 +44,14 @@ function WordView() {
       localStorage.setItem("currentProject", JSON.stringify(proj));
       setSelectedCategory("");
 
+      // 🔥 Reset images when changing project
+      setCategoryImages({
+        heritage: [],
+        commercial: [],
+        retail: [],
+      });
+
       window.dispatchEvent(new Event("project-changed"));
-      window.dispatchEvent(new Event("word-update"));
     }
   };
 
@@ -70,11 +83,10 @@ function WordView() {
 
     setSelectedCategory("");
 
-    window.dispatchEvent(new Event("project-changed"));
-    window.dispatchEvent(new Event("word-update"));
-
     setShowCreateModal(false);
     setNewProject({ name: "", date: "", documentNumber: "" });
+
+    window.dispatchEvent(new Event("project-changed"));
   };
 
   /* -----------------------------
@@ -103,8 +115,14 @@ function WordView() {
     setCurrentProject(null);
     setSelectedCategory("");
 
+    // 🔥 Clear images
+    setCategoryImages({
+      heritage: [],
+      commercial: [],
+      retail: [],
+    });
+
     window.dispatchEvent(new Event("project-changed"));
-    window.dispatchEvent(new Event("word-update"));
   };
 
   return (
@@ -229,7 +247,6 @@ function WordView() {
           flexWrap: "wrap",
         }}
       >
-        {/* PROJECT SELECT + DELETE */}
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <strong>Project Name:</strong>
 
@@ -264,7 +281,6 @@ function WordView() {
         <div><strong>Date:</strong> {currentProject?.date || "-"}</div>
         <div><strong>Document No:</strong> {currentProject?.documentNumber || "-"}</div>
 
-        {/* CATEGORY */}
         <div style={{ display: "flex", gap: 8 }}>
           <strong>Select Category:</strong>
           <select
@@ -281,7 +297,11 @@ function WordView() {
       </div>
 
       {/* A4 EDITOR */}
-      <CreateWord selectedCategory={selectedCategory} />
+      <CreateWord
+        selectedCategory={selectedCategory}
+        categoryImages={categoryImages}
+        setCategoryImages={setCategoryImages}
+      />
     </div>
   );
 }

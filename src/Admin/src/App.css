@@ -1,0 +1,19 @@
+table thead th {
+  background: #f5f7fa;
+  padding: 14px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+table tbody td {
+  padding: 16px 14px;
+  font-size: 14px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+
+table tbody tr:hover {
+  background-color: #fafafa;
+}

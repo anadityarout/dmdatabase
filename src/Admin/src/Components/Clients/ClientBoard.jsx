@@ -1,0 +1,324 @@
+// @ts-nocheck
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+
+const API =
+  "https://32t7lc1bph.execute-api.ap-south-1.amazonaws.com/client";
+
+export default function ClientBoard() {
+  const [clients, setClients] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+
+  const [form, setForm] = useState({
+    name: "",
+    link: "",
+    category: "",
+    logo: ""
+  });
+
+  const categories = [
+    "brands & corporate",
+    "govt. & nonprofit",
+    "developers",
+    "design partners"
+  ];
+
+  /* ===============================
+     LOAD CLIENTS FROM AWS
+  =============================== */
+  const loadClients = async () => {
+    try {
+      const res = await axios.get(API);
+
+      const formatted = res.data.map((item) => ({
+        _id: item.id,
+        name: item.name,
+        link: item.link,
+        category: item.category,
+        imageUrl: item.imageUrl
+      }));
+
+      setClients(formatted);
+    } catch (err) {
+      console.error("Load error:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadClients();
+  }, []);
+
+  /* ===============================
+     HANDLE IMAGE SELECT
+  =============================== */
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setForm({ ...form, logo: reader.result });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  /* ===============================
+     SUBMIT → UPLOAD TO S3
+  =============================== */
+  const handleSubmit = async () => {
+    if (!form.name || !form.link || !form.category || !form.logo) {
+      alert("Please fill all fields");
+      return;
+    }
+
+    try {
+      await axios.post(API, {
+        name: form.name,
+        link: form.link,
+        category: form.category,
+        base64: form.logo,
+        fileType: "image/jpeg"
+      });
+
+      alert("Client uploaded successfully");
+
+      setForm({
+        name: "",
+        link: "",
+        category: "",
+        logo: ""
+      });
+
+      setShowForm(false);
+      loadClients();
+    } catch (err) {
+      console.error(err);
+      alert("Upload failed");
+    }
+  };
+
+  /* ===============================
+     DELETE CLIENT
+  =============================== */
+  const handleDelete = async (id) => {
+  if (!window.confirm("Delete this client?")) return;
+
+  try {
+    // id already contains full key like:
+    // "clients/1770882011579___name___link___category.jpg"
+
+    const fileName = id.replace("clients/", "");
+
+    const response = await fetch(`${API}/${encodeURIComponent(fileName)}`, {
+      method: "DELETE"
+    });
+
+    if (!response.ok) {
+      throw new Error("Delete failed");
+    }
+
+    loadClients();
+
+  } catch (err) {
+    console.error("Delete error:", err);
+    alert("Delete failed");
+  }
+};
+
+  return (
+    <div style={{ padding: "20px" }}>
+      <h2>Client Board</h2>
+
+      {!showForm && (
+        <button
+          onClick={() => {
+            setShowForm(true);
+            setForm({
+              name: "",
+              link: "",
+              category: "",
+              logo: ""
+            });
+          }}
+          style={styles.addBtn}
+        >
+          + Add Client
+        </button>
+      )}
+
+      {showForm && (
+        <div style={styles.formBox}>
+          <select
+            value={form.category}
+            onChange={(e) =>
+              setForm({ ...form, category: e.target.value })
+            }
+          >
+            <option value="">Select Category</option>
+            {categories.map((cat, i) => (
+              <option key={i} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="text"
+            placeholder="Client Name"
+            value={form.name}
+            onChange={(e) =>
+              setForm({ ...form, name: e.target.value })
+            }
+          />
+
+          <input
+            type="text"
+            placeholder="Website Link"
+            value={form.link}
+            onChange={(e) =>
+              setForm({ ...form, link: e.target.value })
+            }
+          />
+
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleFileUpload}
+          />
+
+          {form.logo && (
+            <img
+              src={form.logo}
+              alt="Preview"
+              style={{ width: "100px", marginTop: "10px" }}
+            />
+          )}
+
+          <button onClick={handleSubmit} style={styles.saveBtn}>
+            Save Client
+          </button>
+        </div>
+      )}
+
+      <div style={{ marginTop: "30px" }}>
+        <table style={styles.table}>
+          <thead>
+            <tr>
+              <th style={styles.th}>SL No</th>
+              <th style={styles.th}>Logo</th>
+              <th style={styles.th}>Client Name</th>
+              <th style={styles.th}>Category</th>
+              <th style={styles.th}>Website</th>
+              <th style={styles.th}>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {clients.length === 0 ? (
+              <tr>
+                <td colSpan="6" style={styles.empty}>
+                  No clients added yet
+                </td>
+              </tr>
+            ) : (
+              clients.map((c, index) => (
+                <tr key={c._id}>
+                  <td style={styles.td}>{index + 1}</td>
+
+                  <td style={styles.td}>
+                    <img
+                      src={c.imageUrl}
+                      alt={c.name}
+                      style={{ width: 60 }}
+                    />
+                  </td>
+
+                  <td style={styles.td}>{c.name}</td>
+                  <td style={styles.td}>{c.category}</td>
+
+                  <td style={styles.td}>
+                    <a
+                      href={c.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#1976d2" }}
+                    >
+                      {c.link}
+                    </a>
+                  </td>
+
+                  <td style={styles.td}>
+                    <button
+                      onClick={() => handleDelete(c._id)}
+                      style={styles.deleteBtn}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* =============================== */
+/* STYLES */
+/* =============================== */
+
+const styles = {
+  addBtn: {
+    background: "#111",
+    color: "#fff",
+    padding: "10px 18px",
+    border: "none",
+    cursor: "pointer",
+    borderRadius: "4px"
+  },
+  formBox: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+    maxWidth: "400px",
+    marginBottom: "20px"
+  },
+  saveBtn: {
+    background: "#2e7d32",
+    color: "#fff",
+    padding: "8px",
+    border: "none",
+    cursor: "pointer",
+    borderRadius: "4px"
+  },
+  table: {
+    width: "100%",
+    borderCollapse: "collapse",
+    background: "#fff",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.08)"
+  },
+  th: {
+    background: "#111",
+    color: "#fff",
+    padding: "12px",
+    textAlign: "left"
+  },
+  td: {
+    padding: "12px",
+    borderBottom: "1px solid #eee"
+  },
+  deleteBtn: {
+    background: "#e53935",
+    color: "#fff",
+    border: "none",
+    padding: "6px 12px",
+    borderRadius: "4px",
+    cursor: "pointer"
+  },
+  empty: {
+    textAlign: "center",
+    padding: "20px"
+  }
+};

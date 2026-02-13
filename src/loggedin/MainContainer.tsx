@@ -10,6 +10,8 @@ import { UserPage } from "../userpage/UserPage";
 import SpecSheet from "../form/v2/ProjectPage";
 import { PreviewPage } from "../form/v2/PreviewPage";
 import ProposalApp from "../Proposal/App";   // ✅ ADD THIS
+import AdminApp from "../Admin/src/AdminApp";
+
 
 export const MainContainerView = (props) => {
     const context = useContext(Context)
@@ -35,5 +37,8 @@ export const MainContainerView = (props) => {
 
         default:
             return <TasksView />
+            case "Admin Dashboard":
+    return <AdminApp />;
+
     }
 }

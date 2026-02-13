@@ -1,6 +1,6 @@
 {
   "name": "dm-database",
-  "version": "2026-02-12-21-36",
+  "version": "2026-02-12-23-18",
   "private": true,
   "devDependencies": {
     "@babel/plugin-proposal-private-property-in-object": "7.21.11",
@@ -17,7 +17,6 @@
     "@types/node": "^20.12.11",
     "@types/react": "^18.3.2",
     "@types/react-dom": "^18.3.0",
-    "axios": "^1.13.5",
     "pdfjs-dist": "5.3.31",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

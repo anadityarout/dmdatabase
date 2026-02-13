@@ -1,6 +1,5 @@
 // @ts-nocheck
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 
 const API =
   "https://32t7lc1bph.execute-api.ap-south-1.amazonaws.com/client";

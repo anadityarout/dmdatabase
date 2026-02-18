@@ -1,207 +1,591 @@
 import React, { useEffect, useState } from "react";
 
-const API_BASE =
-  "https://32t7lc1bph.execute-api.ap-south-1.amazonaws.com";
+import {
+  getHomeSlides,
+  postHomeSlide,
+  deleteHomeSlide,
+  toggleHomeSlide,
+  replaceHomeSlide
+} from "../../../../network/AwsHome";
 
 export default function HomeUpload() {
+
   const [slides, setSlides] = useState([]);
+
   const [showForm, setShowForm] = useState(false);
+
   const [file, setFile] = useState(null);
+
   const [preview, setPreview] = useState(null);
 
-  /* ================================
-     LOAD SLIDES FROM AWS (GET)
-  ================================= */
+  const [replacePreview, setReplacePreview] = useState(null);
+
+  const [replaceKey, setReplaceKey] = useState(null);
+
+  const [replaceFile, setReplaceFile] = useState(null);
+
+
+
+  /* LOAD SLIDES */
+
   const loadSlides = async () => {
+
     try {
-      const res = await fetch(`${API_BASE}/home-slider`);
-      const data = await res.json();
+
+      const data =
+        await getHomeSlides();
+
       setSlides(data);
-    } catch (err) {
-      console.error("Load error:", err);
+
     }
+    catch (err) {
+
+      console.error(err);
+
+    }
+
   };
 
   useEffect(() => {
+
     loadSlides();
+
   }, []);
 
-  /* ================================
-     IMAGE CHANGE → BASE64
-  ================================= */
+
+
+  /* SELECT IMAGE */
+
   const handleImageChange = (e) => {
-    const img = e.target.files[0];
+
+    const img =
+      e.target.files[0];
+
     if (!img) return;
 
-    const reader = new FileReader();
+    const reader =
+      new FileReader();
+
     reader.onloadend = () => {
+
       setPreview(reader.result);
+
       setFile(reader.result);
+
     };
+
     reader.readAsDataURL(img);
+
   };
 
-  /* ================================
-     ADD SLIDE (POST AWS)
-  ================================= */
+
+
+  /* UPLOAD */
+
   const handleAddSlide = async () => {
+
     if (!file) {
-      alert("Please upload an image");
+
+      alert("Upload image");
+
       return;
+
     }
 
-    try {
-      await fetch(`${API_BASE}/home-slider`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          title: "Home Slide",
-          description: "Main slider image",
-          imageBase64: file
-        })
-      });
+    await postHomeSlide(file);
 
-      resetForm();
-      loadSlides();
-    } catch (err) {
-      console.error("Upload error:", err);
-    }
+    alert("Slide uploaded");
+
+    resetForm();
+
+    loadSlides();
+
   };
+
+
+
+  /* DELETE */
+
+  const handleDeleteSlide = async (key) => {
+
+    if (!window.confirm("Delete image?"))
+      return;
+
+    await deleteHomeSlide(key);
+
+    alert("Deleted");
+
+    loadSlides();
+
+  };
+
+
+
+  /* TOGGLE */
+
+  const handleToggleSlide =
+    async (key, status) => {
+
+    const newStatus =
+      status === "show"
+        ? "hide"
+        : "show";
+
+    await toggleHomeSlide(
+      key,
+      newStatus
+    );
+
+    loadSlides();
+
+  };
+
+
+
+  /* OPEN REPLACE */
+
+  const handleReplaceSlide = (key) => {
+
+    const input =
+      document.createElement("input");
+
+    input.type = "file";
+
+    input.accept = "image/*";
+
+    input.onchange = (e) => {
+
+      const file =
+        e.target.files[0];
+
+      const reader =
+        new FileReader();
+
+      reader.onloadend = () => {
+
+        setReplacePreview(
+          reader.result
+        );
+
+        setReplaceFile(
+          reader.result
+        );
+
+        setReplaceKey(key);
+
+      };
+
+      reader.readAsDataURL(file);
+
+    };
+
+    input.click();
+
+  };
+
+
+
+  /* CONFIRM REPLACE */
+
+  const confirmReplace = async () => {
+
+    await replaceHomeSlide(
+      replaceKey,
+      replaceFile
+    );
+
+    alert("Image replaced");
+
+    setReplacePreview(null);
+
+    loadSlides();
+
+  };
+
+
+
+  /* RESET */
 
   const resetForm = () => {
+
     setFile(null);
+
     setPreview(null);
+
     setShowForm(false);
+
   };
 
+
+
   return (
+
     <div>
+
       <div style={styles.header}>
-        <h2>Home Main Slider</h2>
-        <button style={styles.addBtn} onClick={() => setShowForm(true)}>
-          Add New Slide
+
+        <h2>
+          Home Main Slider
+        </h2>
+
+        <button
+          style={styles.addBtn}
+          onClick={() =>
+            setShowForm(true)
+          }
+        >
+          Add Slide
         </button>
+
       </div>
 
+
+
+      {/* ADD FORM */}
+
       {showForm && (
+
         <div style={styles.card}>
-          <h3>Add New Slide</h3>
 
-          <div style={styles.field}>
-            <label>Slider Image</label>
-            <input type="file" accept="image/*" onChange={handleImageChange} />
-            {preview && <img src={preview} alt="" style={styles.preview} />}
-          </div>
+          <input
+            type="file"
+            onChange={
+              handleImageChange
+            }
+          />
 
-          <div style={styles.actions}>
-            <button style={styles.saveBtn} onClick={handleAddSlide}>
-              Save
-            </button>
-            <button style={styles.cancelBtn} onClick={resetForm}>
-              Cancel
-            </button>
-          </div>
+          {preview && (
+
+            <img
+              src={preview}
+              style={
+                styles.preview
+              }
+            />
+
+          )}
+
+          <br />
+
+          <button
+            style={styles.saveBtn}
+            onClick={
+              handleAddSlide
+            }
+          >
+            Upload
+          </button>
+
+          <button
+            style={
+              styles.cancelBtn
+            }
+            onClick={
+              resetForm
+            }
+          >
+            Cancel
+          </button>
+
         </div>
+
       )}
 
+
+
+      {/* REPLACE PREVIEW MODAL */}
+
+      {replacePreview && (
+
+        <div style={styles.modal}>
+
+          <div style={styles.modalBox}>
+
+            <h3>
+              Preview Replace Image
+            </h3>
+
+            <img
+              src={replacePreview}
+              style={{
+                width: 300
+              }}
+            />
+
+            <br /><br />
+
+            <button
+              style={
+                styles.saveBtn
+              }
+              onClick={
+                confirmReplace
+              }
+            >
+              Confirm Replace
+            </button>
+
+            <button
+              style={
+                styles.cancelBtn
+              }
+              onClick={() =>
+                setReplacePreview(null)
+              }
+            >
+              Cancel
+            </button>
+
+          </div>
+
+        </div>
+
+      )}
+
+
+
+      {/* TABLE */}
+
       <table style={styles.table}>
+
         <thead>
+
           <tr>
-            <th style={styles.thTd}>S.No</th>
-            <th style={styles.thTd}>Slider Image</th>
-            <th style={styles.thTd}>Status</th>
-            <th style={styles.thTd}>Created</th>
+
+            <th style={styles.thTd}>
+              No
+            </th>
+
+            <th style={styles.thTd}>
+              Image
+            </th>
+
+            <th style={styles.thTd}>
+              Status
+            </th>
+
+            <th style={styles.thTd}>
+              Created
+            </th>
+
+            <th style={styles.thTd}>
+              Action
+            </th>
+
           </tr>
+
         </thead>
 
+
+
         <tbody>
-          {slides.map((slide, index) => (
+
+          {slides.map(
+            (slide, index) => (
+
             <tr key={slide.id}>
-              <td style={styles.thTd}>{index + 1}</td>
 
               <td style={styles.thTd}>
+                {index + 1}
+              </td>
+
+              <td style={styles.thTd}>
+
                 <img
-                  src={slide.imageUrl}
-                  alt=""
-                  style={styles.tableImage}
+                  src={
+                    slide.imageUrl +
+                    "?t=" +
+                    Date.now()
+                  }
+                  style={
+                    styles.tableImage
+                  }
                 />
+
               </td>
 
-              <td style={styles.thTd}>{slide.status}</td>
+
 
               <td style={styles.thTd}>
-                {new Date(slide.createdAt).toLocaleDateString()}
+
+                <button
+                  style={
+                    slide.status === "show"
+                      ? styles.showBtn
+                      : styles.hideBtn
+                  }
+                  onClick={() =>
+                    handleToggleSlide(
+                      slide.id,
+                      slide.status
+                    )
+                  }
+                >
+                  {slide.status}
+                </button>
+
               </td>
+
+
+
+              <td style={styles.thTd}>
+
+                {new Date(
+                  slide.createdAt
+                ).toLocaleDateString()}
+
+              </td>
+
+
+
+              <td style={styles.thTd}>
+
+                <button
+                  style={
+                    styles.replaceBtn
+                  }
+                  onClick={() =>
+                    handleReplaceSlide(
+                      slide.id
+                    )
+                  }
+                >
+                  Replace
+                </button>
+
+                <button
+                  style={
+                    styles.deleteBtn
+                  }
+                  onClick={() =>
+                    handleDeleteSlide(
+                      slide.id
+                    )
+                  }
+                >
+                  Delete
+                </button>
+
+              </td>
+
             </tr>
+
           ))}
 
-          {slides.length === 0 && (
-            <tr>
-              <td colSpan="4" style={{ ...styles.thTd, textAlign: "center" }}>
-                No slides added
-              </td>
-            </tr>
-          )}
         </tbody>
+
       </table>
+
     </div>
+
   );
+
 }
 
+
+
+/* STYLES */
+
 const styles = {
+
   header: {
     display: "flex",
     justifyContent: "space-between",
     marginBottom: 20
   },
+
   addBtn: {
     background: "#1976d2",
     color: "#fff",
     border: "none",
-    padding: "8px 16px",
-    borderRadius: 4,
+    padding: 10,
     cursor: "pointer"
   },
+
   card: {
-    background: "#fff",
     padding: 20,
-    borderRadius: 6,
-    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-    marginBottom: 25,
-    maxWidth: 500
+    background: "#fff",
+    marginBottom: 20
   },
-  field: { marginBottom: 15 },
-  preview: { marginTop: 10, width: 200, borderRadius: 4 },
-  actions: { display: "flex", gap: 10 },
+
+  preview: {
+    width: 200,
+    marginTop: 10
+  },
+
   saveBtn: {
-    background: "#2e7d32",
+    background: "green",
     color: "#fff",
-    border: "none",
-    padding: "8px 16px",
-    borderRadius: 4,
-    cursor: "pointer"
+    padding: 10,
+    border: "none"
   },
+
   cancelBtn: {
-    background: "#9e9e9e",
+    background: "gray",
     color: "#fff",
+    padding: 10,
     border: "none",
-    padding: "8px 16px",
-    borderRadius: 4,
-    cursor: "pointer"
+    marginLeft: 10
   },
+
   table: {
     width: "100%",
-    borderCollapse: "collapse",
-    marginTop: 20
+    borderCollapse: "collapse"
   },
+
   thTd: {
     border: "1px solid #ddd",
     padding: 10
   },
+
   tableImage: {
-    width: 180,
-    borderRadius: 4
+    width: 180
+  },
+
+  deleteBtn: {
+    background: "red",
+    color: "#fff",
+    padding: 6,
+    border: "none",
+    marginLeft: 5
+  },
+
+  replaceBtn: {
+    background: "#1976d2",
+    color: "#fff",
+    padding: 6,
+    border: "none"
+  },
+
+  showBtn: {
+    background: "green",
+    color: "#fff",
+    border: "none",
+    padding: 6
+  },
+
+  hideBtn: {
+    background: "gray",
+    color: "#fff",
+    border: "none",
+    padding: 6
+  },
+
+  modal: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    background: "rgba(0,0,0,0.5)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center"
+  },
+
+  modalBox: {
+    background: "#fff",
+    padding: 20
   }
+
 };

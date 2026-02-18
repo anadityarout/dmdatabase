@@ -1,0 +1,245 @@
+// AwsExpertise.ts
+
+const API =
+"https://32t7lc1bph.execute-api.ap-south-1.amazonaws.com/expertise-projects";
+
+
+/* ===============================
+   GET PROJECTS
+=============================== */
+export const getExpertiseProjects =
+async () => {
+
+  try {
+
+    const res =
+      await fetch(API);
+
+    if (!res.ok)
+      throw new Error("Failed to fetch projects");
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error(
+      "GET Expertise Error:",
+      err
+    );
+
+    return [];
+
+  }
+
+};
+
+
+
+/* ===============================
+   GET UPLOAD URL
+=============================== */
+export const getUploadUrl =
+async () => {
+
+  try {
+
+    const res =
+      await fetch(API, {
+
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify({
+
+            action:
+              "getUploadUrl"
+
+          })
+
+      });
+
+    if (!res.ok)
+      throw new Error(
+        "Upload URL failed"
+      );
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error(
+      "Upload URL Error:",
+      err
+    );
+
+    throw err;
+
+  }
+
+};
+
+
+
+/* ===============================
+   UPLOAD FILE TO S3
+=============================== */
+export const uploadFileToS3 =
+async (
+  uploadUrl: string,
+  file: File
+) => {
+
+  try {
+
+    const res =
+      await fetch(
+        uploadUrl,
+        {
+
+          method: "PUT",
+
+          headers: {
+            "Content-Type":
+              file.type
+          },
+
+          body: file
+
+        }
+      );
+
+    if (!res.ok)
+      throw new Error(
+        "Upload failed"
+      );
+
+  }
+  catch (err) {
+
+    console.error(
+      "S3 Upload Error:",
+      err
+    );
+
+    throw err;
+
+  }
+
+};
+
+
+
+/* ===============================
+   SAVE PROJECT
+=============================== */
+export const saveExpertiseProject =
+async (
+  project: {
+
+    fileName: string,
+    imageUrl: string,
+    secondaryImages: string[],
+    name: string,
+    category: string,
+    quality: string,
+    status: string
+
+  }
+) => {
+
+  try {
+
+    const res =
+      await fetch(API, {
+
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify({
+
+            action:
+              "saveProject",
+
+            ...project
+
+          })
+
+      });
+
+    if (!res.ok)
+      throw new Error(
+        "Save failed"
+      );
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error(
+      "Save Project Error:",
+      err
+    );
+
+    throw err;
+
+  }
+
+};
+
+
+
+/* ===============================
+   DELETE PROJECT
+=============================== */
+export const deleteExpertiseProject =
+async (
+  id: string
+) => {
+
+  try {
+
+    const encodedId =
+      encodeURIComponent(id);
+
+    const res =
+      await fetch(
+        `${API}/${encodedId}`,
+        {
+          method:
+            "DELETE"
+        }
+      );
+
+    if (!res.ok)
+      throw new Error(
+        "Delete failed"
+      );
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error(
+      "Delete Error:",
+      err
+    );
+
+    throw err;
+
+  }
+
+};

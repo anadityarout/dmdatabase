@@ -1,311 +1,651 @@
 // @ts-nocheck
 import React, { useEffect, useState } from "react";
 
-const API_URL =
-  "https://32t7lc1bph.execute-api.ap-south-1.amazonaws.com/news";
+import {
+  getNews,
+  postNews,
+  deleteNewsById,
+  updateNewsStatus
+} from "../../../../network/AwsNews";
+
 
 export default function HomeNews() {
-  const [news, setNews] = useState([]);
-  const [showForm, setShowForm] = useState(false);
-  const [description, setDescription] = useState("");
 
-  /* ================= LOAD NEWS FROM AWS ================= */
-  const loadNews = async () => {
+  const [news, setNews] =
+    useState([]);
+
+  const [showForm, setShowForm] =
+    useState(false);
+
+  const [description, setDescription] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(false);
+
+
+
+  /* ===============================
+     LOAD NEWS
+  =============================== */
+
+  const loadNews =
+    async () => {
+
     try {
-      const res = await fetch(API_URL);
-      const data = await res.json();
+
+      setLoading(true);
+
+      const data =
+        await getNews();
+
       setNews(data);
-    } catch (err) {
-      console.error("Failed to load news", err);
+
     }
+    catch {
+
+      alert(
+        "Failed to load news"
+      );
+
+    }
+    finally {
+
+      setLoading(false);
+
+    }
+
   };
+
 
   useEffect(() => {
+
     loadNews();
+
   }, []);
 
-  /* ================= ADD NEWS ================= */
-  const submitNews = async () => {
-    if (!description.trim()) {
-      alert("Please enter news description");
+
+
+  /* ===============================
+     ADD NEWS
+  =============================== */
+
+  const submitNews =
+    async () => {
+
+    if (!description.trim())
+    {
+
+      alert(
+        "Enter description"
+      );
+
       return;
+
     }
 
     try {
-      await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          description,
-          date: new Date().toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-          }),
-          status: "Active"
-        })
-      });
+
+      setLoading(true);
+
+      await postNews(
+        description
+      );
+
+      alert(
+        "News added"
+      );
 
       setDescription("");
+
       setShowForm(false);
-      loadNews(); // reload from AWS
-    } catch (err) {
-      console.error(err);
-      alert("Failed to add news");
+
+      loadNews();
+
     }
+    catch {
+
+      alert(
+        "Failed to add news"
+      );
+
+    }
+    finally {
+
+      setLoading(false);
+
+    }
+
   };
 
-  /* ================= DELETE ================= */
-  const deleteNews = async (id) => {
-    if (!window.confirm("Delete this news?")) return;
+
+
+  /* ===============================
+     DELETE NEWS
+  =============================== */
+
+  const deleteNews =
+    async (id) => {
+
+    if (!window.confirm(
+      "Delete this news?"
+    ))
+      return;
 
     try {
-      await fetch(`${API_URL}/${id}`, {
-        method: "DELETE"
-      });
 
-      loadNews(); // reload
-    } catch (err) {
-      console.error(err);
-      alert("Delete failed");
+      await deleteNewsById(
+        id
+      );
+
+      alert(
+        "Deleted successfully"
+      );
+
+      loadNews();
+
     }
+    catch {
+
+      alert(
+        "Delete failed"
+      );
+
+    }
+
   };
 
-  /* ================= TOGGLE STATUS ================= */
-  const toggleStatus = async (item) => {
+
+
+  /* ===============================
+     TOGGLE STATUS
+  =============================== */
+
+  const toggleStatus =
+    async (item) => {
+
     try {
-      await fetch(`${API_URL}/${item._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: item.status === "Active" ? "Hide" : "Active"
-        })
-      });
 
-      loadNews(); // reload
-    } catch (err) {
-      console.error(err);
-      alert("Status update failed");
+      const newStatus =
+        item.status === "Active"
+          ? "Hide"
+          : "Active";
+
+      await updateNewsStatus(
+
+        item._id,
+
+        newStatus
+
+      );
+
+      loadNews();
+
     }
+    catch {
+
+      alert(
+        "Status update failed"
+      );
+
+    }
+
   };
+
+
+
+  /* ===============================
+     UI
+  =============================== */
 
   return (
+
     <div>
+
       {/* HEADER */}
-      <div style={styles.header}>
-        <h2>Home → News</h2>
+
+      <div style={
+        styles.header
+      }>
+
+        <h2>
+          Home → News
+        </h2>
 
         {!showForm && (
-          <button style={styles.addBtn} onClick={() => setShowForm(true)}>
-            Add
+
+          <button
+            style={
+              styles.addBtn
+            }
+            onClick={() =>
+              setShowForm(true)
+            }
+          >
+            Add News
           </button>
+
         )}
+
       </div>
 
+
+
       {/* FORM */}
+
       {showForm && (
-        <div style={styles.formCard}>
+
+        <div style={
+          styles.formCard
+        }>
+
           <textarea
-            placeholder="Enter news description"
+
+            placeholder=
+              "Enter news description"
+
             rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
+
+            value={
+              description
+            }
+
+            onChange={(e) =>
+              setDescription(
+                e.target.value
+              )
+            }
+
           />
 
-          <div style={{ display: "flex", gap: 10 }}>
-            <button style={styles.submitBtn} onClick={submitNews}>
+
+          <div style={{
+            display: "flex",
+            gap: 10
+          }}>
+
+            <button
+              style={
+                styles.submitBtn
+              }
+              onClick={
+                submitNews
+              }
+              disabled={
+                loading
+              }
+            >
               Submit
             </button>
+
+
             <button
-              style={styles.cancelBtn}
-              onClick={() => setShowForm(false)}
+              style={
+                styles.cancelBtn
+              }
+              onClick={() =>
+                setShowForm(false)
+              }
             >
               Cancel
             </button>
+
           </div>
+
         </div>
+
       )}
 
+
+
       {/* TABLE */}
-      <div style={styles.card}>
-        <table style={styles.table}>
-          <colgroup>
-            <col style={{ width: "70px" }} />
-            <col />
-            <col style={{ width: "140px" }} />
-            <col style={{ width: "140px" }} />
-            <col style={{ width: "100px" }} />
-          </colgroup>
+
+      <div style={
+        styles.card
+      }>
+
+        <table style={
+          styles.table
+        }>
 
           <thead>
+
             <tr>
-              <th style={styles.th}>Sr.N.</th>
-              <th style={styles.th}>Description</th>
-              <th style={styles.th}>Date</th>
-              <th style={styles.th}>Status</th>
-              <th style={{ ...styles.th, textAlign: "center" }}>
+
+              <th style={
+                styles.th
+              }>
+                Sr.No
+              </th>
+
+              <th style={
+                styles.th
+              }>
+                Description
+              </th>
+
+              <th style={
+                styles.th
+              }>
+                Date
+              </th>
+
+              <th style={
+                styles.th
+              }>
+                Status
+              </th>
+
+              <th style={
+                styles.th
+              }>
                 Action
               </th>
+
             </tr>
+
           </thead>
 
-          <tbody>
-            {news.length === 0 ? (
-              <tr>
-                <td colSpan="5" style={styles.empty}>
-                  No news added
-                </td>
-              </tr>
-            ) : (
-              news.map((item, i) => (
-                <tr key={item._id}>
-                  <td style={styles.td}>{i + 1}</td>
 
-                  <td style={{ ...styles.td, lineHeight: 1.6 }}>
+
+          <tbody>
+
+            {loading ? (
+
+              <tr>
+
+                <td colSpan="5"
+                  style={
+                    styles.empty
+                  }
+                >
+                  Loading...
+                </td>
+
+              </tr>
+
+            )
+            :
+            news.length === 0
+            ?
+            (
+
+              <tr>
+
+                <td colSpan="5"
+                  style={
+                    styles.empty
+                  }
+                >
+                  No news found
+                </td>
+
+              </tr>
+
+            )
+            :
+            (
+
+              news.map(
+                (item, i) => (
+
+                <tr key={
+                  item._id
+                }>
+
+                  <td style={
+                    styles.td
+                  }>
+                    {i + 1}
+                  </td>
+
+                  <td style={
+                    styles.td
+                  }>
                     {item.description}
                   </td>
 
-                  <td style={styles.td}>{item.date}</td>
+                  <td style={
+                    styles.td
+                  }>
+                    {item.date}
+                  </td>
 
-                  <td style={styles.td}>
+                  <td style={
+                    styles.td
+                  }>
+
                     <button
+
                       style={
+
                         item.status === "Active"
                           ? styles.activeBtn
                           : styles.hideBtn
+
                       }
-                      onClick={() => toggleStatus(item)}
+
+                      onClick={() =>
+                        toggleStatus(
+                          item
+                        )
+                      }
                     >
                       {item.status}
                     </button>
+
                   </td>
 
-                  <td style={{ ...styles.td, textAlign: "center" }}>
+                  <td style={
+                    styles.td
+                  }>
+
                     <button
-                      style={styles.deleteBtn}
-                      onClick={() => deleteNews(item._id)}
+
+                      style={
+                        styles.deleteBtn
+                      }
+
+                      onClick={() =>
+                        deleteNews(
+                          item._id
+                        )
+                      }
                     >
                       Delete
                     </button>
+
                   </td>
+
                 </tr>
+
               ))
+
             )}
+
           </tbody>
+
         </table>
+
       </div>
+
     </div>
+
   );
+
 }
 
-/* ================= STYLES ================= */
+
+
+/* ===============================
+   STYLES
+=============================== */
 
 const styles = {
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    marginBottom: 16
-  },
 
-  addBtn: {
-    background: "#1976d2",
-    color: "#fff",
-    border: "none",
-    padding: "8px 14px",
-    borderRadius: 6,
-    cursor: "pointer"
-  },
+header: {
 
-  formCard: {
-    background: "#fff",
-    padding: 20,
-    borderRadius: 8,
-    marginBottom: 20,
-    maxWidth: 600,
-    display: "grid",
-    gap: 10,
-    boxShadow: "0 4px 12px rgba(0,0,0,0.08)"
-  },
+display: "flex",
 
-  submitBtn: {
-    background: "#2e7d32",
-    color: "#fff",
-    border: "none",
-    padding: "8px 14px",
-    borderRadius: 6,
-    cursor: "pointer"
-  },
+justifyContent:
+"space-between",
 
-  cancelBtn: {
-    background: "#9e9e9e",
-    color: "#fff",
-    border: "none",
-    padding: "8px 14px",
-    borderRadius: 6,
-    cursor: "pointer"
-  },
+marginBottom: 16
 
-  card: {
-    background: "#fff",
-    borderRadius: 8,
-    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-    overflow: "hidden"
-  },
+},
 
-  table: {
-    width: "100%",
-    borderCollapse: "collapse",
-    tableLayout: "fixed"
-  },
+addBtn: {
 
-  th: {
-    background: "#f5f7fa",
-    padding: "14px 16px",
-    textAlign: "left",
-    fontSize: 14,
-    fontWeight: 600,
-    borderBottom: "1px solid #e0e0e0"
-  },
+background:
+"#1976d2",
 
-  td: {
-    padding: "16px",
-    fontSize: 14,
-    borderBottom: "1px solid #eee",
-    verticalAlign: "top"
-  },
+color:
+"#fff",
 
-  activeBtn: {
-    background: "#e8f5e9",
-    color: "#2e7d32",
-    border: "none",
-    padding: "6px 14px",
-    borderRadius: 20,
-    cursor: "pointer",
-    fontSize: 13
-  },
+border:
+"none",
 
-  hideBtn: {
-    background: "#ffebee",
-    color: "#c62828",
-    border: "none",
-    padding: "6px 14px",
-    borderRadius: 20,
-    cursor: "pointer",
-    fontSize: 13
-  },
+padding:
+"8px 14px",
 
-  deleteBtn: {
-    background: "#e53935",
-    color: "#fff",
-    border: "none",
-    padding: "8px 12px",
-    borderRadius: 6,
-    cursor: "pointer"
-  },
+borderRadius: 6
 
-  empty: {
-    textAlign: "center",
-    padding: 32,
-    color: "#777"
-  }
+},
+
+formCard: {
+
+background:
+"#fff",
+
+padding: 20,
+
+borderRadius: 8,
+
+marginBottom: 20,
+
+display:
+"grid",
+
+gap: 10,
+
+maxWidth: 600
+
+},
+
+submitBtn: {
+
+background:
+"green",
+
+color:
+"#fff",
+
+padding: 10,
+
+border:
+"none"
+
+},
+
+cancelBtn: {
+
+background:
+"gray",
+
+color:
+"#fff",
+
+padding: 10,
+
+border:
+"none"
+
+},
+
+card: {
+
+background:
+"#fff"
+
+},
+
+table: {
+
+width:
+"100%",
+
+borderCollapse:
+"collapse"
+
+},
+
+th: {
+
+background:
+"#f5f5f5",
+
+padding: 12
+
+},
+
+td: {
+
+padding: 12
+
+},
+
+activeBtn: {
+
+background:
+"green",
+
+color:
+"#fff",
+
+border:
+"none",
+
+padding: 6
+
+},
+
+hideBtn: {
+
+background:
+"gray",
+
+color:
+"#fff",
+
+border:
+"none",
+
+padding: 6
+
+},
+
+deleteBtn: {
+
+background:
+"red",
+
+color:
+"#fff",
+
+border:
+"none",
+
+padding: 6
+
+},
+
+empty: {
+
+textAlign:
+"center",
+
+padding: 20
+
+}
+
 };

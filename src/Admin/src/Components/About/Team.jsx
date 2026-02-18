@@ -1,308 +1,494 @@
 // @ts-nocheck
-import React, { useEffect, useState } from "react";
+import React,
+{
+  useEffect,
+  useState
+}
+from "react";
 
-// 🔥 YOUR AWS API
-const API =
-  "https://32t7lc1bph.execute-api.ap-south-1.amazonaws.com/team";
+import
+{
+  getTeam,
+  postTeam,
+  deleteTeam
+}
+from "../../../../network/AwsTeam";
 
-export default function Team() {
-  const [team, setTeam] = useState([]);
-  const [showForm, setShowForm] = useState(false);
 
-  const [form, setForm] = useState({
-    name: "",
-    image: ""
-  });
+export default function Team()
+{
 
-  /* ===============================
-     LOAD TEAM FROM S3
-  =============================== */
-  const loadTeam = async () => {
-    try {
-      const res = await axios.get(API);
+  const [team, setTeam] =
+    useState([]);
 
-      const formatted = res.data.map((item, index) => ({
-        _id: item.id,
-        name:
-          item.name?.split("_")[1]?.replace(".jpg", "") ||
-          "Leader",
-        imageUrl: item.imageUrl,
-        position: index + 1
-      }));
+  const [showForm, setShowForm] =
+    useState(false);
 
-      setTeam(formatted);
-    } catch (err) {
-      console.error("Load error:", err);
+  const [form, setForm] =
+    useState({
+      name: "",
+      image: ""
+    });
+
+
+  /* ================= LOAD TEAM ================= */
+
+  const loadTeam =
+  async () =>
+  {
+
+    try
+    {
+
+      const data =
+        await getTeam();
+
+      const formatted =
+        data.map(
+          (item, index) =>
+          ({
+
+            _id:
+              item.id,
+
+            name:
+              item.id
+              ?.split("_")[1]
+              ?.replace(".jpg","")
+              || "Leader",
+
+            imageUrl:
+              item.imageUrl,
+
+            position:
+              index + 1
+
+          })
+        );
+
+      setTeam(
+        formatted
+      );
+
     }
+    catch
+    {
+
+      alert(
+        "Failed to load team"
+      );
+
+    }
+
   };
 
-  useEffect(() => {
+
+  useEffect(() =>
+  {
+
     loadTeam();
+
   }, []);
 
-  /* ===============================
-     HANDLE IMAGE SELECT
-  =============================== */
-  const handleImage = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setForm({ ...form, image: reader.result });
-    };
-    reader.readAsDataURL(file);
-  };
 
-  /* ===============================
-     UPLOAD TO S3
-  =============================== */
-  const submit = async () => {
-    if (!form.name || !form.image) {
-      alert("Please fill all fields");
+  /* ================= IMAGE SELECT ================= */
+
+  const handleImage =
+  (e) =>
+  {
+
+    const file =
+      e.target.files[0];
+
+    if (!file)
       return;
-    }
 
-    try {
-      await axios.post(API, {
-        name: form.name,
-        base64: form.image,
-        fileType: "image/jpeg"
+    const reader =
+      new FileReader();
+
+    reader.onloadend =
+    () =>
+    {
+
+      setForm({
+
+        ...form,
+
+        image:
+          reader.result
+
       });
 
-      alert("Uploaded Successfully");
+    };
 
-      setForm({ name: "", image: "" });
+    reader.readAsDataURL(
+      file
+    );
+
+  };
+
+
+
+  /* ================= UPLOAD ================= */
+
+  const submit =
+  async () =>
+  {
+
+    if (
+      !form.name ||
+      !form.image
+    )
+    {
+
+      alert(
+        "Fill all fields"
+      );
+
+      return;
+
+    }
+
+    try
+    {
+
+      await postTeam(
+
+        form.name,
+
+        form.image
+
+      );
+
+      alert(
+        "Uploaded successfully"
+      );
+
+      setForm({
+
+        name: "",
+        image: ""
+
+      });
+
       setShowForm(false);
 
       loadTeam();
-    } catch (err) {
-      console.error(err);
-      alert("Upload failed");
+
     }
+    catch
+    {
+
+      alert(
+        "Upload failed"
+      );
+
+    }
+
   };
 
-  /* ===============================
-     DELETE FROM S3
-  =============================== */
-  /* ===============================
-   DELETE FROM S3
-================================ */
-const remove = async (id) => {
-  if (!window.confirm("Delete this member?")) return;
 
-  try {
-    // 🔥 Extract only file name
-    const fileName = id.split("/")[1]; // removes "team/"
 
-    await axios.delete(`${API}/${fileName}`);
+  /* ================= DELETE ================= */
 
-    loadTeam();
-  } catch (err) {
-    console.error(err);
-    alert("Delete failed");
-  }
-};
+  const remove =
+  async (id) =>
+  {
 
+    if (!window.confirm(
+      "Delete this member?"
+    ))
+      return;
+
+    try
+    {
+
+      await deleteTeam(id);
+
+      setTeam(prev =>
+        prev.filter(
+          item =>
+          item._id !== id
+        )
+      );
+
+      alert(
+        "Deleted successfully"
+      );
+
+    }
+    catch
+    {
+
+      alert(
+        "Delete failed"
+      );
+
+    }
+
+  };
+
+
+
+  /* ================= UI ================= */
 
   return (
+
     <div>
+
       <div style={styles.header}>
-        <h2>About → Team</h2>
-        {!showForm && (
+
+        <h2>
+          About → Team
+        </h2>
+
+        {!showForm &&
+        (
           <button
             style={styles.addBtn}
-            onClick={() => setShowForm(true)}
+            onClick={() =>
+              setShowForm(true)
+            }
           >
             Add
           </button>
         )}
+
       </div>
 
-      {showForm && (
+
+
+      {showForm &&
+      (
+
         <div style={styles.form}>
+
           <input
             placeholder="Leader Name"
             value={form.name}
             onChange={(e) =>
-              setForm({ ...form, name: e.target.value })
+              setForm({
+
+                ...form,
+
+                name:
+                  e.target.value
+
+              })
             }
           />
 
-          <input type="file" onChange={handleImage} />
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleImage}
+          />
 
-          {form.image && (
-            <img src={form.image} style={styles.preview} />
+          {form.image &&
+          (
+            <img
+              src={form.image}
+              style={styles.preview}
+            />
           )}
 
-          <div style={{ display: "flex", gap: 10 }}>
-            <button style={styles.submit} onClick={submit}>
+          <div style={{
+            display:"flex",
+            gap:10
+          }}>
+
+            <button
+              style={styles.submit}
+              onClick={submit}
+            >
               Submit
             </button>
+
             <button
               style={styles.cancel}
-              onClick={() => setShowForm(false)}
+              onClick={() =>
+                setShowForm(false)
+              }
             >
               Cancel
             </button>
+
           </div>
+
         </div>
+
       )}
 
+
+
       <div style={styles.card}>
+
         <table style={styles.table}>
+
           <thead>
+
             <tr>
-              <th style={styles.th}>#</th>
-              <th style={styles.th}>Leader</th>
-              <th style={styles.th}>Action</th>
+
+              <th style={styles.th}>
+                #
+              </th>
+
+              <th style={styles.th}>
+                Leader
+              </th>
+
+              <th style={styles.th}>
+                Action
+              </th>
+
             </tr>
+
           </thead>
 
+
           <tbody>
-            {team.length === 0 ? (
+
+            {team.length === 0 ?
+
+            (
+
               <tr>
-                <td colSpan="3" style={styles.empty}>
+
+                <td colSpan="3"
+                  style={styles.empty}
+                >
                   No data
                 </td>
+
               </tr>
-            ) : (
-              team.map((t, i) => (
+
+            )
+
+            :
+
+            (
+
+              team.map((t,i)=>
+
+              (
+
                 <tr key={t._id}>
-                  <td style={styles.td}>{i + 1}</td>
 
                   <td style={styles.td}>
+                    {i+1}
+                  </td>
+
+                  <td style={styles.td}>
+
                     <div style={styles.nameCell}>
+
                       <img
                         src={t.imageUrl}
                         style={styles.thumb}
-                        alt={t.name}
                       />
-                      <span>{t.name}</span>
+
+                      <span>
+                        {t.name}
+                      </span>
+
                     </div>
+
                   </td>
 
                   <td style={styles.td}>
+
                     <button
                       style={styles.delete}
-                      onClick={() => remove(t._id)}
+                      onClick={() =>
+                        remove(t._id)
+                      }
                     >
                       Delete
                     </button>
+
                   </td>
+
                 </tr>
+
               ))
+
             )}
+
           </tbody>
+
         </table>
+
       </div>
+
     </div>
+
   );
+
 }
 
-/* ===============================
-   STYLES
-=============================== */
 
-const styles = {
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    marginBottom: 16
+
+/* ================= STYLES ================= */
+
+const styles =
+{
+  header:{
+    display:"flex",
+    justifyContent:"space-between",
+    marginBottom:16
   },
-
-  addBtn: {
-    background: "#1976d2",
-    color: "#fff",
-    border: "none",
-    padding: "8px 14px",
-    borderRadius: 6,
-    cursor: "pointer"
+  addBtn:{
+    background:"#1976d2",
+    color:"#fff",
+    border:"none",
+    padding:"8px 14px"
   },
-
-  form: {
-    background: "#fff",
-    padding: 20,
-    borderRadius: 8,
-    marginBottom: 20,
-    display: "grid",
-    gap: 10,
-    maxWidth: 600
+  form:{
+    background:"#fff",
+    padding:20,
+    marginBottom:20
   },
-
-  preview: {
-    width: 100,
-    borderRadius: 6
+  preview:{
+    width:100
   },
-
-  submit: {
-    background: "#2e7d32",
-    color: "#fff",
-    border: "none",
-    padding: "8px 14px",
-    borderRadius: 6
+  submit:{
+    background:"green",
+    color:"#fff",
+    padding:8
   },
-
-  cancel: {
-    background: "#9e9e9e",
-    color: "#fff",
-    border: "none",
-    padding: "8px 14px",
-    borderRadius: 6
+  cancel:{
+    background:"gray",
+    color:"#fff",
+    padding:8
   },
-
-  card: {
-    background: "#fff",
-    borderRadius: 8,
-    overflow: "hidden"
+  card:{
+    background:"#fff"
   },
-
-  table: {
-    width: "100%",
-    borderCollapse: "collapse"
+  table:{
+    width:"100%"
   },
-
-  th: {
-    background: "#f5f7fa",
-    padding: "14px",
-    textAlign: "left",
-    fontSize: 14,
-    fontWeight: 600,
-    borderBottom: "1px solid #e0e0e0"
+  th:{
+    padding:14
   },
-
-  td: {
-    padding: "14px",
-    fontSize: 14,
-    borderBottom: "1px solid #eee"
+  td:{
+    padding:14
   },
-
-  nameCell: {
-    display: "flex",
-    alignItems: "center",
-    gap: 10
+  nameCell:{
+    display:"flex",
+    gap:10,
+    alignItems:"center"
   },
-
-  thumb: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
-    objectFit: "cover",
-    border: "1px solid #ddd"
+  thumb:{
+    width:40,
+    height:40
   },
-
-  delete: {
-    background: "#e53935",
-    color: "#fff",
-    border: "none",
-    padding: "6px 12px",
-    borderRadius: 6,
-    cursor: "pointer"
+  delete:{
+    background:"red",
+    color:"#fff",
+    padding:6
   },
-
-  empty: {
-    textAlign: "center",
-    padding: 30,
-    color: "#777"
+  empty:{
+    textAlign:"center"
   }
 };

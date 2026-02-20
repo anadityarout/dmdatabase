@@ -16,6 +16,7 @@ import OpenSansRegular from "./fonts/OpenSans-Regular.ttf";
 import {S3BaseUrl} from '../network/AwsUploader';
 import {Images} from "../assets/constants/Images"
 import {getValueFromStorage, StorageKeys} from '../storage/StorageUtils';
+Font.registerHyphenationCallback(word => [word]);
 
 const SIZE = 300
 
@@ -443,7 +444,7 @@ const InfoRow = ({ label, value }) => {
       {/* LEFT LABEL */}
       <Text
         style={{
-          width: "53%",
+          width: "38%",
           fontSize: 9,
           fontFamily: "Open Sans",
           color: Colors.PdfSubtitles,
@@ -454,15 +455,14 @@ const InfoRow = ({ label, value }) => {
 
       {/* RIGHT VALUE */}
       <Text
-        style={{
-          width: "60%",
-          fontSize: 8,
-          fontFamily: "Open Sans",
-          fontWeight: 100,
-          textTransform: "uppercase",
-          lineHeight: 1.4,
-        }}
-      >
+  style={{
+    width: "68%",
+    fontSize: 8,
+    fontFamily: "Open Sans",
+    fontWeight: 400,
+    lineHeight: 1.6,
+  }}
+>
         {value}
       </Text>
     </View>

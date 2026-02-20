@@ -471,6 +471,28 @@ const handleFieldChange = (field, value) => {
         }
     }
 
+    // AUTO CALCULATION
+if (
+  field === "System Wattage" ||
+  field === "System Lumen/Watt"
+) {
+  const watt = parseFloat(
+    (fixture["System Wattage"] || "").replace(/[^0-9.]/g, "")
+  );
+
+  const lumenPerWatt = parseFloat(
+    (fixture["System Lumen/Watt"] || "").replace(/[^0-9.]/g, "")
+  );
+
+  // 🚀 Divide and show in System Lumen
+  if (!isNaN(watt) && watt > 0 && !isNaN(lumenPerWatt) && lumenPerWatt > 0) {
+    fixture["System Lumen"] = (watt / lumenPerWatt).toFixed(2);
+  } else {
+    fixture["System Lumen"] = "";
+  }
+}
+
+
     projects.current[selectedProject].metadata = JSON.stringify(formData);
     setFormData(prev => ({ ...prev, ...formData }));
     context.setCurrentState(projects.current[selectedProject]);

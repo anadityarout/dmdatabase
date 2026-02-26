@@ -257,12 +257,12 @@ const DetailPage = (props) => {
 
     {/* Notes paragraph */}
     <Text style={{
-      width: 468,      // ← matches circled 468
+      width:568,      // ← matches circled 468
       fontFamily: "Open Sans",
       fontSize: 9,
       fontWeight: 500,
       lineHeight: 1.3,
-      textAlign: "justify",
+      textAlign: "left",
       paddingRight: 4,
         marginTop: 3,    
        marginLeft: 8,   
@@ -576,65 +576,130 @@ const renderLayoutA = (props, getImage) => {
 
   // case: multiple images → old behavior
   return (
-    <View style={{
-      width: "100%",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6
-    }}>
+    <View
+  style={{
+    width: "100%",
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 6,
+  }}
+>
       {imgs.map((src, i) => (
-        <View key={i} style={{ width: `${100 / imgs.length}%`, alignItems: "center" }}>
-          <Image style={{ maxHeight: 90, maxWidth: "85%" }} src={src}/>
-        </View>
-      ))}
+  <View
+    key={i}
+    style={{
+      width: 140,          // ⭐ fixed box
+      height: 90,
+      justifyContent: "center",
+      alignItems: "center",
+    }}
+  >
+    <Image
+      style={{
+        width: "100%",
+        height: "100%",
+        objectFit: "contain",
+      }}
+      src={src}
+    />
+  </View>
+))}
     </View>
   );
 })()}
 
 
-{bottomCount > 0 && (
-  <>
-    <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey, marginVertical: 4 }} />
+ {bottomCount > 0 && (() => {
 
-    <View style={{
-      width: "100%",
-      flexDirection: "row",
-      justifyContent: "center",
-      gap: 20,
-      alignItems: "center"
-    }}>
+  const bottomImages = [
+    hasImage10
+      ? (props.getValue("image10")
+          ? S3BaseUrl + props.getValue("image10")
+          : getImage("image10"))
+      : null,
 
-      {hasImage10 && (
-        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+    hasImage14
+      ? (props.getValue("image14")
+          ? S3BaseUrl + props.getValue("image14")
+          : getImage("image14"))
+      : null,
+
+    hasImage15
+      ? (props.getValue("image15")
+          ? S3BaseUrl + props.getValue("image15")
+          : getImage("image15"))
+      : null,
+  ].filter(Boolean);
+
+  return (
+    <>
+      <View
+        style={{
+          width: "100%",
+          height: 1,
+          backgroundColor: Colors.Grey,
+          marginVertical: 4,
+        }}
+      />
+
+      {/* ⭐ SINGLE IMAGE (LANDSCAPE SAFE) */}
+      {bottomImages.length === 1 ? (
+        <View
+          style={{
+            width: "100%",
+            alignItems: "center",
+            justifyContent: "center",
+            marginTop: 6,
+          }}
+        >
           <Image
-            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-            src={props.getValue("image10") ? S3BaseUrl + props.getValue("image10") : getImage("image10")}
+            style={{
+              width: "85%",      // ⭐ landscape look
+              maxHeight: 120,
+              objectFit: "contain",
+            }}
+            src={bottomImages[0]}
           />
         </View>
-      )}
+      ) : (
 
-      {hasImage14 && (
-        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
-          <Image
-            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-            src={props.getValue("image14") ? S3BaseUrl + props.getValue("image14") : getImage("image14")}
-          />
+        /* MULTIPLE IMAGES */
+        <View
+          style={{
+            width: "100%",
+            flexDirection: "row",
+            justifyContent: "center",
+            gap: 20,
+            alignItems: "center",
+          }}
+        >
+          {bottomImages.map((src, i) => (
+            <View
+              key={i}
+              style={{
+                width: 120,
+                height: 80,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Image
+                style={{
+                  maxWidth: "100%",
+                  maxHeight: "100%",
+                  objectFit: "contain",
+                }}
+                src={src}
+              />
+            </View>
+          ))}
         </View>
       )}
-
-      {hasImage15 && (
-        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
-          <Image
-            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-            src={props.getValue("image15") ? S3BaseUrl + props.getValue("image15") : getImage("image15")}
-          />
-        </View>
-      )}
-
-    </View>
-  </>
-)}
+    </>
+  );
+})()}
 
 
         </>
@@ -643,13 +708,16 @@ const renderLayoutA = (props, getImage) => {
 
 // Helper function for Layout B
 const renderLayoutB = (props, getImage) => {
+
     const hasImage7 = hasImage(props, getImage, "image7");
     const hasImage8 = hasImage(props, getImage, "image8");
     const hasImage9 = hasImage(props, getImage, "image9");
     const hasImage11 = hasImage(props, getImage, "image11");
     const hasImage12 = hasImage(props, getImage, "image12");
     const hasImage13 = hasImage(props, getImage, "image13");
+
     const bottomCount = [hasImage11, hasImage12, hasImage13].filter(Boolean).length;
+
     const manufacturer = props.getValue("Manufacturer");
     const catalogueNo = props.getValue("Catalogue No.");
     const accessories = props.getValue("Accessories");
@@ -657,177 +725,156 @@ const renderLayoutB = (props, getImage) => {
 
     return (
         <>
-            {/* Top Row: Project Typified On Box + Image 7 (if exists) */}
-            <View style={{width: "100%", flexDirection: "row", marginBottom: hasImage7 ? 8 : 0}}>
-                {/* Left side: Project Typified On */}
-                <View
-  style={{
-    width: hasImage7 ? "50%" : "100%",
-    paddingRight: 8,
-  }}
->
+            {/* MAIN ROW */}
+            <View style={{ width: "100%", flexDirection: "row" }}>
 
-                   
-                    
-                   <View style={{ marginBottom: 8 }}>
-  <Text
-    style={{
-      ...styles.titles,
-      marginBottom: 6,
-    }}
-  >
-    Project Typified On
-  </Text>
+                {/* ================= LEFT SIDE ================= */}
+                <View style={{ width: "50%", paddingRight: 8 }}>
 
-  <InfoRow label="Manufacturer" value={manufacturer} />
-  <InfoRow label="Catalogue No." value={catalogueNo} />
-  <InfoRow label="Accessories" value={accessories} />
-  <InfoRow label="Equivalent Makes" value={equivalentMakes} />
-</View>
+                    <View style={{ marginBottom: 8 }}>
+                        <Text style={{ ...styles.titles, marginBottom: 6 }}>
+                            Project Typified On
+                        </Text>
 
+                        <InfoRow label="Manufacturer" value={manufacturer} />
+                        <InfoRow label="Catalogue No." value={catalogueNo} />
+                        <InfoRow label="Accessories" value={accessories} />
+                        <InfoRow label="Equivalent Makes" value={equivalentMakes} />
+                    </View>
 
+                    {/* IMAGE 8 BELOW PROJECT TYPO */}
+                    {hasImage8 && (
+                        <>
+                            <View
+                                style={{
+                                    width: "100%",
+                                    height: 1,
+                                    backgroundColor: Colors.Grey,
+                                    marginVertical: 6,
+                                }}
+                            />
+
+                            <View style={{ alignItems: "center", justifyContent: "center" }}>
+                                <Image
+                                    style={{
+                                        maxHeight: 150,
+                                        maxWidth: "105%",
+                                        objectFit: "contain",
+                                    }}
+                                    src={
+                                        props.getValue("image8")
+                                            ? S3BaseUrl + props.getValue("image8")
+                                            : getImage("image8")
+                                    }
+                                />
+                            </View>
+                        </>
+                    )}
                 </View>
-                
-                {hasImage7 && (
-                    <>
-                        <View style={{width: 1, height: 180, backgroundColor: Colors.Grey, marginHorizontal: 8}}/>
-                        
-                        {/* Right side: Image 7 */}
-                       <View
-  style={{
-    width: "50%",
-    height: 230,
-    justifyContent: "center",
-    alignItems: "center",
-        marginTop: 3,   // ✅ GAP BETWEEN TEXT & IMAGE
-  }}
->
-  <Image
-    style={{
-      height: "100%",
-      width: "auto",
-      maxWidth: "95%",
-      objectFit: "contain",
-    }}
-    src={
-      props.getValue("image7")
-        ? S3BaseUrl + props.getValue("image7")
-        : getImage("image7")
-    }
-  />
-</View>
 
-                    </>
+                {/* VERTICAL DIVIDER */}
+                <View style={{ width: 1, backgroundColor: Colors.Grey, marginHorizontal: 8 }} />
+
+                {/* ================= RIGHT SIDE IMAGE 7 ================= */}
+                {hasImage7 && (
+                    <View
+                        style={{
+                            width: "50%",
+                            justifyContent: "center",
+                            alignItems: "center",
+                        }}
+                    >
+                        <Image
+                            style={{
+                                maxHeight: 300,
+                                maxWidth: "95%",
+                                objectFit: "contain",
+                            }}
+                            src={
+                                props.getValue("image7")
+                                    ? S3BaseUrl + props.getValue("image7")
+                                    : getImage("image7")
+                            }
+                        />
+                    </View>
                 )}
             </View>
-            
-            {/* Horizontal divider between Project Typified On and bottom images */}
-            {hasImage7 && (hasImage8 || hasImage9) && (
-    <View
-        style={{
-            width: "100%",
-            height: 1,
-            backgroundColor: Colors.Grey,
-            marginTop: 0,
-            marginBottom: 0,
-        }}
-    />
-)}
 
-            
-            {/* Bottom Row: Images 8 and 9 (only show if they exist) */}
-{(hasImage8 || hasImage9 ) && (() => {
-  const imgs = [
-    hasImage8 ? (props.getValue("image8") ? S3BaseUrl + props.getValue("image8") : getImage("image8")) : null,
-    hasImage9 ? (props.getValue("image9") ? S3BaseUrl + props.getValue("image9") : getImage("image9")) : null,
-  ].filter(Boolean);
+            {/* IMAGE 9 BELOW (OPTIONAL) */}
+            {hasImage9 && (
+                <>
+                    <View
+                        style={{
+                            width: "100%",
+                            height: 1,
+                            backgroundColor: Colors.Grey,
+                            marginVertical: 6,
+                        }}
+                    />
 
-  // case: only one image → do not stretch
-  if (imgs.length === 1) {
-    return (
-      <View style={{
-        width: "100%",
-        alignItems: "center",
-        justifyContent: "center",
-        marginTop: 8
-      }}>
-        <Image
-          style={{
-            width: 140,          // FIXED SIZE NO STRETCH
-            objectFit: "contain"
-          }}
-          src={imgs[0]}
-        />
-      </View>
-    );
-  }
+                    <View style={{ alignItems: "center", justifyContent: "center" }}>
+                        <Image
+                            style={{
+                                maxHeight: 90,
+                                maxWidth: "60%",
+                                objectFit: "contain",
+                            }}
+                            src={
+                                props.getValue("image9")
+                                    ? S3BaseUrl + props.getValue("image9")
+                                    : getImage("image9")
+                            }
+                        />
+                    </View>
+                </>
+            )}
 
-  // case: multiple images → old behavior
-  return (
-    <View style={{
-      width: "100%",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6
-    }}>
-      {imgs.map((src, i) => (
-        <View key={i} style={{ width: `${100 / imgs.length}%`, alignItems: "center" }}>
-          <Image style={{ maxHeight: 90, maxWidth: "85%" }} src={src}/>
-        </View>
-      ))}
-    </View>
-  );
-})()}
+            {/* BOTTOM ICON ROW */}
+            {bottomCount > 0 && (
+                <>
+                    <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey, marginVertical: 4 }} />
 
-           {bottomCount > 0 && (
-  <>
-    <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey, marginVertical: 4 }} />
+                    <View style={{
+                        width: "100%",
+                        flexDirection: "row",
+                        justifyContent: "center",
+                        gap: 20,
+                        alignItems: "center"
+                    }}>
 
-    <View style={{
-      width: "100%",
-      flexDirection: "row",
-      justifyContent: "center",
-      gap: 20,
-      alignItems: "center"
-    }}>
+                        {hasImage11 && (
+                            <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+                                <Image
+                                    style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+                                    src={props.getValue("image11") ? S3BaseUrl + props.getValue("image11") : getImage("image11")}
+                                />
+                            </View>
+                        )}
 
-      {hasImage11 && (
-        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
-          <Image
-            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-            src={props.getValue("image11") ? S3BaseUrl + props.getValue("image11") : getImage("image11")}
-          />
-        </View>
-      )}
+                        {hasImage12 && (
+                            <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+                                <Image
+                                    style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+                                    src={props.getValue("image12") ? S3BaseUrl + props.getValue("image12") : getImage("image12")}
+                                />
+                            </View>
+                        )}
 
-      {hasImage12 && (
-        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
-          <Image
-            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-            src={props.getValue("image12") ? S3BaseUrl + props.getValue("image12") : getImage("image12")}
-          />
-        </View>
-      )}
+                        {hasImage13 && (
+                            <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
+                                <Image
+                                    style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+                                    src={props.getValue("image13") ? S3BaseUrl + props.getValue("image13") : getImage("image13")}
+                                />
+                            </View>
+                        )}
 
-      {hasImage13 && (
-        <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
-          <Image
-            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-            src={props.getValue("image13") ? S3BaseUrl + props.getValue("image13") : getImage("image13")}
-          />
-        </View>
-      )}
-
-    </View>
-  </>
-)}
- 
-
+                    </View>
+                </>
+            )}
         </>
     );
 };
-
 const ImagePage = (props) => {
     const images = JSON.parse(getValueFromStorage(StorageKeys.images, "{}"));
     const getImage = (imageId) => {
@@ -1156,7 +1203,7 @@ export const MyDocument = (props) => {
     marginLeft: 51, // adjust this value to move more left/right
 }}>
     <Text style={{ fontSize: 14, fontFamily: "Open Sans" }}>
-        PROJECT:
+        PROJECT :{" "}
     </Text>
     <Text style={{ fontSize: 14, fontFamily: "Open Sans" }}>
         {props.getValue("projectName")}
@@ -1164,7 +1211,7 @@ export const MyDocument = (props) => {
 </View>
 
 
-                        <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 150, }}>{"dwg.ref"}</Text>
+                        <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 120, }}>{"dwg.ref"}</Text>
                     </View>
 
                     <View style={styles.blackDivider}/>
@@ -1180,7 +1227,7 @@ export const MyDocument = (props) => {
   {/* LEFT SIDE */}
   <View style={{ width: "55%", marginLeft: 65 }}>
 <Text style={{ fontSize: 14, marginTop: 1 }}>
-  AREA :
+  AREA :{" "}
   <Text style={{ fontWeight: 700 }}>
     {props.getValue("areas")?.keys.map(a => a.toUpperCase()).join(", ")}
   </Text>
@@ -1199,7 +1246,7 @@ export const MyDocument = (props) => {
     {props.getValue("dwgRef")
       ?.split(" ")
       .map((ref, i) => (
-        <Text key={i} style={{ fontSize: 12, textAlign: "center",paddingLeft: 90 }}>
+        <Text key={i} style={{ fontSize: 12, textAlign: "center",paddingLeft: 50 }}>
           {ref}
         </Text>
       ))}

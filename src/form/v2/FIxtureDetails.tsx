@@ -276,6 +276,7 @@ const ImageUploader = ({
             maxWidth: "100%",
             maxHeight: "100%",
             objectFit: "contain",
+                display: "block",
           }}
         />
       ) : (
@@ -470,29 +471,6 @@ const handleFieldChange = (field, value) => {
             fixture["System Lumen/Watt"] = "";
         }
     }
-
-    // AUTO CALCULATION
-if (
-  field === "System Wattage" ||
-  field === "System Lumen/Watt"
-) {
-  const watt = parseFloat(
-    (fixture["System Wattage"] || "").replace(/[^0-9.]/g, "")
-  );
-
-  const lumenPerWatt = parseFloat(
-    (fixture["System Lumen/Watt"] || "").replace(/[^0-9.]/g, "")
-  );
-
-  // 🚀 Divide and show in System Lumen
-  if (!isNaN(watt) && watt > 0 && !isNaN(lumenPerWatt) && lumenPerWatt > 0) {
-    fixture["System Lumen"] = (watt / lumenPerWatt).toFixed(2);
-  } else {
-    fixture["System Lumen"] = "";
-  }
-}
-
-
     projects.current[selectedProject].metadata = JSON.stringify(formData);
     setFormData(prev => ({ ...prev, ...formData }));
     context.setCurrentState(projects.current[selectedProject]);
@@ -2293,8 +2271,9 @@ const moveFixtureDown = () => {
 </FormRow>
 
 
-                            <FormRow label="Optics | UGR">
-  {/* OPTICS FIELD */}
+              <FormRow label="Optics | UGR">
+
+  {/* ===== OPTICS FIELD ===== */}
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const field = "Optics";
@@ -2305,6 +2284,7 @@ const moveFixtureDown = () => {
       const saved = JSON.parse(localStorage.getItem("customOptics") || "[]");
 
       const baseOptions = Object.keys(Nomenclature.Optics);
+
       const mergedOptions = [
         ...new Set([
           ...baseOptions,
@@ -2352,6 +2332,7 @@ const moveFixtureDown = () => {
                 handleFieldChange(field, newValue);
 
                 const existing = JSON.parse(localStorage.getItem("customOptics") || "[]");
+
                 if (!existing.includes(newValue)) {
                   localStorage.setItem(
                     "customOptics",
@@ -2375,28 +2356,116 @@ const moveFixtureDown = () => {
           style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
         >
           <option value="">Select...</option>
+
           {mergedOptions.map((opt, i) => (
             <option key={i} value={opt}>
               {opt}
             </option>
           ))}
+
           <option value="Custom">Custom</option>
         </select>
       );
     })()}
   </div>
 
-  {/* UGR FIELD */}
-  <input
-    type="text"
-    value={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["UGR"] ?? ""
-    }
-    onChange={(e) => handleFieldChange("UGR", e.target.value)}
-    style={{ width: "100%", marginLeft: "6px" }}
-  />
+  {/* ===== UGR FIELD ===== */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%", marginLeft: "6px" }}>
+    {(() => {
+      const field = "UGR";
 
-  {/* CHECKBOX */}
+      const ugr =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
+
+      const saved = JSON.parse(localStorage.getItem("customUGR") || "[]");
+
+      const baseOptions = Object.keys(Nomenclature.UGR);
+
+      const mergedOptions = [
+        ...new Set([
+          ...baseOptions,
+          ...saved,
+          ugr &&
+          !baseOptions.includes(ugr) &&
+          !saved.includes(ugr)
+            ? ugr
+            : null,
+        ].filter(Boolean)),
+      ];
+
+      const isCustom = ugr === "Custom";
+
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom UGR"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({ ...customInputs, [field]: e.target.value })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+              autoFocus
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                handleFieldChange(field, newValue);
+
+                const existing = JSON.parse(localStorage.getItem("customUGR") || "[]");
+
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customUGR",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                setCustomInputs({ ...customInputs, [field]: "" });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={ugr}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%" }}
+        >
+          <option value="">Select...</option>
+
+          {mergedOptions.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* ===== CHECKBOX ===== */}
   <input
     type="checkbox"
     checked={
@@ -2408,7 +2477,8 @@ const moveFixtureDown = () => {
     title="parameters highlighted thus must be fulfilled while quoting equivalents"
     style={{ marginLeft: "6px" }}
   />
-</FormRow>
+
+</FormRow>            
 
                             <FormRow label="Min CRI">
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>

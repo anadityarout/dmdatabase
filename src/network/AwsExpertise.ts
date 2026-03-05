@@ -149,6 +149,8 @@ async (
     name: string,
     category: string,
     quality: string,
+      description: string, 
+        address: string, 
     status: string
 
   }

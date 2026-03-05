@@ -1,5 +1,5 @@
 // App.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Sidebar from "./Components/Sidebar/Sidebar";
 import Auth from "./Components/Auth/LoginSignup";
 
@@ -17,22 +17,31 @@ import NewsUpload from "./Components/News/NewsUpload";
 import ClientBoard from "./Components/Clients/ClientBoard";
 import TestimonialUpload from "./Components/Testimonials/TestimonialUpload";
 
-
 /* ---------- ROLE ICONS ---------- */
 const ROLE_ICONS = {
   "Super Admin": "👑",
   "Manager": "🧑‍💼",
-  "Data Entry": "📝"
+  "Data Entry": "📝",
+  "SEO User": "📈"
 };
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(
     localStorage.getItem("adminLoggedIn") === "true"
   );
+
   const [activePage, setActivePage] = useState("");
 
-  // ✅ Get logged user from localStorage
+  // ✅ logged user
   const user = JSON.parse(localStorage.getItem("user"));
+  const isSEO = user?.role === "SEO User";
+
+  // ⭐ AUTO OPEN SEO PAGE FOR SEO USER
+  useEffect(() => {
+    if (isSEO) {
+      setActivePage("seo");
+    }
+  }, [isSEO]);
 
   if (!loggedIn) {
     return <Auth onLogin={() => setLoggedIn(true)} />;
@@ -40,16 +49,13 @@ export default function App() {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
-      {/* LEFT SIDEBAR */}
+      {/* SIDEBAR */}
       <Sidebar onSelect={setActivePage} />
 
       {/* RIGHT AREA */}
       <div style={{ flex: 1, background: "#f5f5f5" }}>
-        
         {/* TOP BAR */}
         <div style={styles.topBar}>
-          
-          {/* ROLE DISPLAY (RIGHT SIDE) */}
           <div style={styles.roleBox}>
             <span style={{ fontSize: "18px" }}>
               {ROLE_ICONS[user?.role]}
@@ -75,21 +81,26 @@ export default function App() {
 
         {/* PAGE CONTENT */}
         <div style={styles.content}>
-          {activePage === "home" && <HomeUpload />}
-          {activePage === "home-about" && <About />}
-          {activePage === "home-news-desc" && <News />}
-          {activePage === "home-news-image" && <NewsImage />}
-          {activePage === "home-address" && <Address />}
-          {activePage === "home-clients-quate" && <ClientQuote />}
-          {activePage === "about-team" && <Team />}
-          {activePage === "expertise-main" && <Expertise />}
-          {activePage === "expertise-categories" && <Category />}
+          {/* ❌ BLOCK ALL PAGES FOR SEO USER */}
+          {!isSEO && (
+            <>
+              {activePage === "home" && <HomeUpload />}
+              {activePage === "home-about" && <About />}
+              {activePage === "home-news-desc" && <News />}
+              {activePage === "home-news-image" && <NewsImage />}
+              {activePage === "home-address" && <Address />}
+              {activePage === "home-clients-quate" && <ClientQuote />}
+              {activePage === "about-team" && <Team />}
+              {activePage === "expertise-main" && <Expertise />}
+              {activePage === "expertise-categories" && <Category />}
+              {activePage === "news-upload" && <NewsUpload />}
+              {activePage === "clients-list" && <ClientBoard />}
+              {activePage === "testimonial-upload" && <TestimonialUpload />}
+            </>
+          )}
+
+          {/* ✅ SEO ALWAYS ALLOWED */}
           {activePage === "seo" && <Seo />}
-          {activePage === "news-upload" && <NewsUpload />}
-          {activePage === "clients-list" && <ClientBoard />}
-          {activePage === "testimonial-upload" && <TestimonialUpload />}
-
-
 
           {!activePage && (
             <h3>Select a section from the sidebar</h3>

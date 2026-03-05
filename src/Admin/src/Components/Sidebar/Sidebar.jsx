@@ -1,8 +1,11 @@
-// admin/Sidebar.jsx
 import React, { useState } from "react";
 
 export default function Sidebar({ onSelect }) {
   const [open, setOpen] = useState(null);
+
+  // ✅ GET USER ROLE
+  const user = JSON.parse(localStorage.getItem("user"));
+  const isSEO = user?.role === "SEO User";
 
   const toggle = (key) => {
     setOpen(open === key ? null : key);
@@ -12,90 +15,92 @@ export default function Sidebar({ onSelect }) {
     <div style={styles.sidebar}>
       <h2 style={styles.title}>Admin Panel</h2>
 
-      {/* SEO */}
-      <div
-  style={styles.menuItem}
-  onClick={() => onSelect("seo")}
->
-  SEO
-</div>
+      {/* ===== SEO USER ===== */}
+      {isSEO ? (
+        <div
+          style={styles.menuItem}
+          onClick={() => onSelect("seo")}
+        >
+          SEO
+        </div>
+      ) : (
+        <>
+          {/* HOME */}
+          <MenuDropdown
+            label="Home"
+            isOpen={open === "home"}
+            onClick={() => toggle("home")}
+            items={[
+              { label: "Home Slider", value: "home" },
+              { label: "About", value: "home-about" },
+              { label: "News Description", value: "home-news-desc" },
+              { label: "News Image", value: "home-news-image" },
+              { label: "Clients Quate", value: "home-clients-quate" },
+              { label: "Address", value: "home-address" }
+            ]}
+            onSelect={onSelect}
+          />
 
-      {/* HOME DROPDOWN */}
-      <MenuDropdown
-        label="Home"
-        isOpen={open === "home"}
-        onClick={() => toggle("home")}
-        items={[
-          { label: "Home Slider", value: "home" },
-          { label: "About", value: "home-about" },
-          { label: "News Description", value: "home-news-desc" },
-          { label: "News Image", value: "home-news-image" },
-          { label: "Clients Quate", value: "home-clients-quate" },
-          { label: "Address", value: "home-address" }
-        ]}
-        onSelect={onSelect}
-      />
+          {/* ABOUT */}
+          <MenuDropdown
+            label="About"
+            isOpen={open === "about"}
+            onClick={() => toggle("about")}
+            items={[
+              { label: "Team", value: "about-team" }
+            ]}
+            onSelect={onSelect}
+          />
 
-      {/* ABOUT */}
-      <MenuDropdown
-        label="About"
-        isOpen={open === "about"}
-        onClick={() => toggle("about")}
-        items={[
-          { label: "Team", value: "about-team" },
-          { label: "About Us", value: "about-us" }
-        ]}
-        onSelect={onSelect}
-      />
+          {/* EXPERTISE */}
+          <MenuDropdown
+            label="Expertise"
+            isOpen={open === "expertise"}
+            onClick={() => toggle("expertise")}
+            items={[
+              { label: "Categories", value: "expertise-categories" },
+              { label: "Expertise", value: "expertise-main" }
+            ]}
+            onSelect={onSelect}
+          />
 
-      {/* EXPERTISE */}
-      <MenuDropdown
-        label="Expertise"
-        isOpen={open === "expertise"}
-        onClick={() => toggle("expertise")}
-        items={[
-          { label: "Categories", value: "expertise-categories" },
-          { label: "Expertise", value: "expertise-main" }
-        ]}
-        onSelect={onSelect}
-      />
+          {/* NEWS */}
+          <MenuDropdown
+            label="News"
+            isOpen={open === "news"}
+            onClick={() => toggle("news")}
+            items={[
+              { label: "Upload News", value: "news-upload" }
+            ]}
+            onSelect={onSelect}
+          />
 
-      <MenuDropdown
-  label="News"
-  isOpen={open === "news"}
-  onClick={() => toggle("news")}
-  items={[
-    { label: "Upload News", value: "news-upload" }
-  ]}
-  onSelect={onSelect}
-/>
+          {/* CLIENTS */}
+          <MenuDropdown
+            label="Clients"
+            isOpen={open === "clients"}
+            onClick={() => toggle("clients")}
+            items={[
+              { label: "Manage Clients", value: "clients-list" }
+            ]}
+            onSelect={onSelect}
+          />
 
+          {/* TESTIMONIALS */}
+          <MenuDropdown
+            label="Testimonials"
+            isOpen={open === "testimonials"}
+            onClick={() => toggle("testimonials")}
+            items={[
+              { label: "Upload Testimonial", value: "testimonial-upload" }
+            ]}
+            onSelect={onSelect}
+          />
 
-      {/* CLIENTS */}
-      <MenuDropdown
-        label="Clients"
-        isOpen={open === "clients"}
-        onClick={() => toggle("clients")}
-        items={[
-  { label: "Manage Clients", value: "clients-list" }
-]}
-
-        onSelect={onSelect}
-      />
-      {/* TESTIMONIALS */}
-<MenuDropdown
-  label="Testimonials"
-  isOpen={open === "testimonials"}
-  onClick={() => toggle("testimonials")}
-  items={[
-    { label: "Upload Testimonial", value: "testimonial-upload" }
-  ]}
-  onSelect={onSelect}
-/>
-
-
-      {/* SITE SETTINGS */}
-      <MenuItem label="Site Settings" />
+          {/* SITE SETTINGS */}
+          <MenuItem label="Site Settings" />
+        </>
+      )}
     </div>
   );
 }

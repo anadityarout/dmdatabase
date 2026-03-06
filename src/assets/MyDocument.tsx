@@ -1211,7 +1211,7 @@ export const MyDocument = (props) => {
 </View>
 
 
-                        <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 120, }}>{"dwg.ref"}</Text>
+                        <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 80, }}>{"dwg.ref"}</Text>
                     </View>
 
                     <View style={styles.blackDivider}/>
@@ -1242,15 +1242,17 @@ export const MyDocument = (props) => {
   </View>
 
   {/* RIGHT SIDE — DWG VALUES */}
-  <View style={{ width: "40%", alignItems: "center" }}>
-    {props.getValue("dwgRef")
-      ?.split(" ")
-      .map((ref, i) => (
-        <Text key={i} style={{ fontSize: 12, textAlign: "center",paddingLeft: 50 }}>
-          {ref}
-        </Text>
-      ))}
-  </View>
+  <View style={{ width: "60%", alignItems: "center" }}>
+  <Text
+    wrap={false}
+    style={{
+      fontSize: 12,
+      textAlign: "center"
+    }}
+  >
+    {(props.getValue("dwgRef") || "").replace(/\n/g, " ")}
+  </Text>
+</View>
 </View>
 
                     {/* Selected Fixtures Summary */}

@@ -1,4 +1,4 @@
-// AwsNews.ts
+// AwsNewsUpload.ts
 
 const API =
   "https://32t7lc1bph.execute-api.ap-south-1.amazonaws.com/newspage";
@@ -12,13 +12,14 @@ export const getNews = async () => {
 
   try {
 
-    const res =
-      await fetch(API);
+    const res = await fetch(API);
 
     if (!res.ok)
       throw new Error("Failed to fetch news");
 
-    return await res.json();
+    const data = await res.json();
+
+    return data;
 
   }
   catch (err) {
@@ -44,6 +45,7 @@ export const addNews = async (
     date: string,
     category: string,
     description: string,
+    link?: string,
     base64: string
   }
 
@@ -51,33 +53,36 @@ export const addNews = async (
 
   try {
 
-    const res =
-      await fetch(API, {
+    const res = await fetch(API, {
 
-        method: "POST",
+      method: "POST",
 
-        headers: {
-          "Content-Type":
-            "application/json"
-        },
+      headers: {
+        "Content-Type": "application/json"
+      },
 
-        body:
-          JSON.stringify({
+      body: JSON.stringify({
 
-            title: news.title,
-            date: news.date,
-            category: news.category,
-            description: news.description,
-            base64: news.base64
+        title: news.title,
+        date: news.date,
+        category: news.category,
+        description: news.description,
 
-          })
+        // NEW FIELD
+        link: news.link || "",
 
-      });
+        base64: news.base64
+
+      })
+
+    });
 
     if (!res.ok)
       throw new Error("Upload failed");
 
-    return await res.json();
+    const data = await res.json();
+
+    return data;
 
   }
   catch (err) {
@@ -116,7 +121,9 @@ export const deleteNews = async (
     if (!res.ok)
       throw new Error("Delete failed");
 
-    return await res.json();
+    const data = await res.json();
+
+    return data;
 
   }
   catch (err) {

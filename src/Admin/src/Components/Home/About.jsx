@@ -7,42 +7,32 @@ import {
   deleteAboutLeader
 } from "../../../../network/AwsAbout";
 
-
 export default function About() {
 
-  const [leaders, setLeaders] =
-    useState([]);
+  const [leaders, setLeaders] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const [showForm, setShowForm] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [form, setForm] =
-    useState({
-
-      image: "",
-      name: "",
-      description: "",
-      designation: ""
-
-    });
+  const [form, setForm] = useState({
+    image: "",
+    name: "",
+    description: "",
+    designation: "",
+    linkedin: ""
+  });
 
 
   /* ===============================
      LOAD LEADERS
   =============================== */
 
-  const loadLeaders =
-    async () => {
+  const loadLeaders = async () => {
 
     try {
 
       setLoading(true);
 
-      const data =
-        await getAboutLeaders();
+      const data = await getAboutLeaders();
 
       setLeaders(data);
 
@@ -50,10 +40,7 @@ export default function About() {
     catch (err) {
 
       console.error(err);
-
-      alert(
-        "Failed to load leaders"
-      );
+      alert("Failed to load leaders");
 
     }
     finally {
@@ -77,34 +64,26 @@ export default function About() {
      IMAGE SELECT
   =============================== */
 
-  const handleImage =
-    (e) => {
+  const handleImage = (e) => {
 
-    const file =
-      e.target.files[0];
+    const file = e.target.files[0];
 
     if (!file) return;
 
-    const reader =
-      new FileReader();
+    const reader = new FileReader();
 
-    reader.onloadend =
-      () => {
+    reader.onloadend = () => {
 
-        setForm({
+      setForm({
 
-          ...form,
+        ...form,
+        image: reader.result
 
-          image:
-            reader.result
+      });
 
-        });
+    };
 
-      };
-
-    reader.readAsDataURL(
-      file
-    );
+    reader.readAsDataURL(file);
 
   };
 
@@ -114,21 +93,18 @@ export default function About() {
      SUBMIT LEADER
   =============================== */
 
-  const submitLeader =
-    async () => {
+  const submitLeader = async () => {
 
     if (
       !form.image ||
       !form.name ||
       !form.description ||
       !form.designation
-    )
-    {
-      alert(
-        "Fill all fields"
-      );
+    ) {
 
+      alert("Fill all fields");
       return;
+
     }
 
     try {
@@ -140,20 +116,20 @@ export default function About() {
         form.image,
         form.name,
         form.description,
-        form.designation
+        form.designation,
+        form.linkedin
 
       );
 
-      alert(
-        "Leader saved"
-      );
+      alert("Leader saved");
 
       setForm({
 
         image: "",
         name: "",
         description: "",
-        designation: ""
+        designation: "",
+        linkedin: ""
 
       });
 
@@ -164,9 +140,7 @@ export default function About() {
     }
     catch {
 
-      alert(
-        "Save failed"
-      );
+      alert("Save failed");
 
     }
     finally {
@@ -183,30 +157,23 @@ export default function About() {
      DELETE LEADER
   =============================== */
 
-  const deleteLeader =
-    async (id) => {
+  const deleteLeader = async (id) => {
 
-    if (!window.confirm(
-      "Delete this leader?"
-    ))
+    if (!window.confirm("Delete this leader?"))
       return;
 
     try {
 
       await deleteAboutLeader(id);
 
-      alert(
-        "Leader deleted"
-      );
+      alert("Leader deleted");
 
       loadLeaders();
 
     }
     catch {
 
-      alert(
-        "Delete failed"
-      );
+      alert("Delete failed");
 
     }
 
@@ -222,12 +189,9 @@ export default function About() {
 
     <div>
 
-      <h2 style={{
-        marginBottom: 16
-      }}>
+      <h2 style={{ marginBottom: 16 }}>
         Home → About Leaders
       </h2>
-
 
 
       {/* ADD BUTTON */}
@@ -236,9 +200,7 @@ export default function About() {
 
         <button
           style={styles.addBtn}
-          onClick={() =>
-            setShowForm(true)
-          }
+          onClick={() => setShowForm(true)}
         >
           + Add Leader
         </button>
@@ -251,25 +213,19 @@ export default function About() {
 
       {showForm && (
 
-        <div style={
-          styles.formCard
-        }>
+        <div style={styles.formCard}>
 
           <input
             type="file"
             accept="image/*"
-            onChange={
-              handleImage
-            }
+            onChange={handleImage}
           />
 
           {form.image && (
 
             <img
               src={form.image}
-              style={
-                styles.preview
-              }
+              style={styles.preview}
             />
 
           )}
@@ -279,12 +235,8 @@ export default function About() {
             value={form.name}
             onChange={(e) =>
               setForm({
-
                 ...form,
-
-                name:
-                  e.target.value
-
+                name: e.target.value
               })
             }
           />
@@ -292,34 +244,35 @@ export default function About() {
           <textarea
             placeholder="Description"
             rows={3}
-            value={
-              form.description
-            }
+            value={form.description}
             onChange={(e) =>
               setForm({
-
                 ...form,
-
-                description:
-                  e.target.value
-
+                description: e.target.value
               })
             }
           />
 
           <input
             placeholder="Designation"
-            value={
-              form.designation
-            }
+            value={form.designation}
             onChange={(e) =>
               setForm({
-
                 ...form,
+                designation: e.target.value
+              })
+            }
+          />
 
-                designation:
-                  e.target.value
+          {/* LINKEDIN FIELD */}
 
+          <input
+            placeholder="LinkedIn URL"
+            value={form.linkedin}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                linkedin: e.target.value
               })
             }
           />
@@ -328,29 +281,16 @@ export default function About() {
           <div>
 
             <button
-              style={
-                styles.submitBtn
-              }
-              onClick={
-                submitLeader
-              }
-              disabled={
-                loading
-              }
+              style={styles.submitBtn}
+              onClick={submitLeader}
+              disabled={loading}
             >
-              {loading
-                ? "Saving..."
-                : "Submit"}
+              {loading ? "Saving..." : "Submit"}
             </button>
 
-
             <button
-              style={
-                styles.cancelBtn
-              }
-              onClick={() =>
-                setShowForm(false)
-              }
+              style={styles.cancelBtn}
+              onClick={() => setShowForm(false)}
             >
               Cancel
             </button>
@@ -365,58 +305,25 @@ export default function About() {
 
       {/* TABLE */}
 
-      <div style={
-        styles.card
-      }>
+      <div style={styles.card}>
 
-        <table style={
-          styles.table
-        }>
+        <table style={styles.table}>
 
           <thead>
 
             <tr>
 
-              <th style={
-                styles.th
-              }>
-                No
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Image
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Name
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Description
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Designation
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Action
-              </th>
+              <th style={styles.th}>No</th>
+              <th style={styles.th}>Image</th>
+              <th style={styles.th}>Name</th>
+              <th style={styles.th}>Description</th>
+              <th style={styles.th}>Designation</th>
+              <th style={styles.th}>LinkedIn</th>
+              <th style={styles.th}>Action</th>
 
             </tr>
 
           </thead>
-
 
 
           <tbody>
@@ -424,11 +331,7 @@ export default function About() {
             {loading ? (
 
               <tr>
-                <td colSpan="6"
-                  style={
-                    styles.empty
-                  }
-                >
+                <td colSpan="7" style={styles.empty}>
                   Loading...
                 </td>
               </tr>
@@ -440,11 +343,7 @@ export default function About() {
             (
 
               <tr>
-                <td colSpan="6"
-                  style={
-                    styles.empty
-                  }
-                >
+                <td colSpan="7" style={styles.empty}>
                   No data found
                 </td>
               </tr>
@@ -453,64 +352,55 @@ export default function About() {
             :
             (
 
-              leaders.map(
-                (item, i) => (
+              leaders.map((item, i) => (
 
-                <tr key={
-                  item.id
-                }>
+                <tr key={item.id}>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
                     {i + 1}
                   </td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
 
                     <img
-                      src={
-                        item.imageUrl
-                      }
-                      style={
-                        styles.thumb
-                      }
+                      src={item.imageUrl}
+                      style={styles.thumb}
                     />
 
                   </td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
                     {item.name}
                   </td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
                     {item.description}
                   </td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
                     {item.designation}
                   </td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
+                    {item.linkedin ? (
+                      <a
+                        href={item.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open
+                      </a>
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+
+                  <td style={styles.td}>
 
                     <button
-                      style={
-                        styles.deleteBtn
-                      }
+                      style={styles.deleteBtn}
                       onClick={() =>
-                        deleteLeader(
-                          item.id
-                        )
+                        deleteLeader(item.id)
                       }
                     >
                       Delete
@@ -545,168 +435,78 @@ export default function About() {
 const styles = {
 
   addBtn: {
-
-    background:
-      "#1976d2",
-
-    color:
-      "#fff",
-
-    border:
-      "none",
-
-    padding:
-      "10px 16px",
-
+    background: "#1976d2",
+    color: "#fff",
+    border: "none",
+    padding: "10px 16px",
     borderRadius: 6,
-
-    cursor:
-      "pointer",
-
+    cursor: "pointer",
     marginBottom: 20
-
   },
-
 
   formCard: {
-
-    background:
-      "#fff",
-
+    background: "#fff",
     padding: 20,
-
     borderRadius: 8,
-
     marginBottom: 20,
-
     maxWidth: 500,
-
-    display:
-      "grid",
-
+    display: "grid",
     gap: 10
-
   },
-
 
   preview: {
-
     width: 120,
-
     borderRadius: 6
-
   },
-
 
   submitBtn: {
-
-    background:
-      "green",
-
-    color:
-      "#fff",
-
-    padding:
-      10,
-
-    border:
-      "none",
-
-    marginRight:
-      10
-
+    background: "green",
+    color: "#fff",
+    padding: 10,
+    border: "none",
+    marginRight: 10
   },
-
 
   cancelBtn: {
-
-    background:
-      "gray",
-
-    color:
-      "#fff",
-
-    padding:
-      10,
-
-    border:
-      "none"
-
+    background: "gray",
+    color: "#fff",
+    padding: 10,
+    border: "none"
   },
-
 
   card: {
-
-    background:
-      "#fff",
-
+    background: "#fff",
     padding: 10
-
   },
-
 
   table: {
-
-    width:
-      "100%",
-
-    borderCollapse:
-      "collapse"
-
+    width: "100%",
+    borderCollapse: "collapse"
   },
-
 
   th: {
-
-    background:
-      "#f5f5f5",
-
-    padding:
-      12
-
+    background: "#f5f5f5",
+    padding: 12
   },
-
 
   td: {
-
-    padding:
-      12
-
+    padding: 12
   },
-
 
   thumb: {
-
     width: 60
-
   },
-
 
   deleteBtn: {
-
-    background:
-      "red",
-
-    color:
-      "#fff",
-
-    padding:
-      6,
-
-    border:
-      "none"
-
+    background: "red",
+    color: "#fff",
+    padding: 6,
+    border: "none"
   },
 
-
   empty: {
-
-    textAlign:
-      "center",
-
-    padding:
-      20
-
+    textAlign: "center",
+    padding: 20
   }
 
 };

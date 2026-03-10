@@ -8,60 +8,43 @@ import {
   updateNewsStatus
 } from "../../../../network/AwsNews";
 
-
 export default function HomeNews() {
 
-  const [news, setNews] =
-    useState([]);
+  const [news, setNews] = useState([]);
+  const [showForm, setShowForm] = useState(false);
 
-  const [showForm, setShowForm] =
-    useState(false);
+  const [description, setDescription] = useState("");
+  const [link, setLink] = useState("");
 
-  const [description, setDescription] =
-    useState("");
-
-  const [loading, setLoading] =
-    useState(false);
-
+  const [loading, setLoading] = useState(false);
 
 
   /* ===============================
      LOAD NEWS
   =============================== */
 
-  const loadNews =
-    async () => {
-
+  const loadNews = async () => {
     try {
 
       setLoading(true);
 
-      const data =
-        await getNews();
+      const data = await getNews();
 
       setNews(data);
 
-    }
-    catch {
+    } catch {
 
-      alert(
-        "Failed to load news"
-      );
+      alert("Failed to load news");
 
-    }
-    finally {
+    } finally {
 
       setLoading(false);
 
     }
-
   };
 
-
   useEffect(() => {
-
     loadNews();
-
   }, []);
 
 
@@ -70,18 +53,11 @@ export default function HomeNews() {
      ADD NEWS
   =============================== */
 
-  const submitNews =
-    async () => {
+  const submitNews = async () => {
 
-    if (!description.trim())
-    {
-
-      alert(
-        "Enter description"
-      );
-
+    if (!description.trim()) {
+      alert("Enter description");
       return;
-
     }
 
     try {
@@ -89,33 +65,28 @@ export default function HomeNews() {
       setLoading(true);
 
       await postNews(
-        description
+        description,
+        link
       );
 
-      alert(
-        "News added"
-      );
+      alert("News added");
 
       setDescription("");
+      setLink("");
 
       setShowForm(false);
 
       loadNews();
 
-    }
-    catch {
+    } catch {
 
-      alert(
-        "Failed to add news"
-      );
+      alert("Failed to add news");
 
-    }
-    finally {
+    } finally {
 
       setLoading(false);
 
     }
-
   };
 
 
@@ -124,35 +95,24 @@ export default function HomeNews() {
      DELETE NEWS
   =============================== */
 
-  const deleteNews =
-    async (id) => {
+  const deleteNews = async (id) => {
 
-    if (!window.confirm(
-      "Delete this news?"
-    ))
+    if (!window.confirm("Delete this news?"))
       return;
 
     try {
 
-      await deleteNewsById(
-        id
-      );
+      await deleteNewsById(id);
 
-      alert(
-        "Deleted successfully"
-      );
+      alert("Deleted successfully");
 
       loadNews();
 
-    }
-    catch {
+    } catch {
 
-      alert(
-        "Delete failed"
-      );
+      alert("Delete failed");
 
     }
-
   };
 
 
@@ -161,8 +121,7 @@ export default function HomeNews() {
      TOGGLE STATUS
   =============================== */
 
-  const toggleStatus =
-    async (item) => {
+  const toggleStatus = async (item) => {
 
     try {
 
@@ -172,24 +131,17 @@ export default function HomeNews() {
           : "Active";
 
       await updateNewsStatus(
-
         item._id,
-
         newStatus
-
       );
 
       loadNews();
 
-    }
-    catch {
+    } catch {
 
-      alert(
-        "Status update failed"
-      );
+      alert("Status update failed");
 
     }
-
   };
 
 
@@ -204,27 +156,17 @@ export default function HomeNews() {
 
       {/* HEADER */}
 
-      <div style={
-        styles.header
-      }>
+      <div style={styles.header}>
 
-        <h2>
-          Home → News
-        </h2>
+        <h2>Home → News</h2>
 
         {!showForm && (
-
           <button
-            style={
-              styles.addBtn
-            }
-            onClick={() =>
-              setShowForm(true)
-            }
+            style={styles.addBtn}
+            onClick={() => setShowForm(true)}
           >
             Add News
           </button>
-
         )}
 
       </div>
@@ -235,57 +177,39 @@ export default function HomeNews() {
 
       {showForm && (
 
-        <div style={
-          styles.formCard
-        }>
+        <div style={styles.formCard}>
 
           <textarea
-
-            placeholder=
-              "Enter news description"
-
+            placeholder="Enter news description"
             rows={4}
-
-            value={
-              description
-            }
-
+            value={description}
             onChange={(e) =>
-              setDescription(
-                e.target.value
-              )
+              setDescription(e.target.value)
             }
-
           />
 
+          <input
+            type="text"
+            placeholder="Enter link (optional)"
+            value={link}
+            onChange={(e) =>
+              setLink(e.target.value)
+            }
+          />
 
-          <div style={{
-            display: "flex",
-            gap: 10
-          }}>
+          <div style={{ display: "flex", gap: 10 }}>
 
             <button
-              style={
-                styles.submitBtn
-              }
-              onClick={
-                submitNews
-              }
-              disabled={
-                loading
-              }
+              style={styles.submitBtn}
+              onClick={submitNews}
+              disabled={loading}
             >
               Submit
             </button>
 
-
             <button
-              style={
-                styles.cancelBtn
-              }
-              onClick={() =>
-                setShowForm(false)
-              }
+              style={styles.cancelBtn}
+              onClick={() => setShowForm(false)}
             >
               Cancel
             </button>
@@ -300,135 +224,81 @@ export default function HomeNews() {
 
       {/* TABLE */}
 
-      <div style={
-        styles.card
-      }>
+      <div style={styles.card}>
 
-        <table style={
-          styles.table
-        }>
+        <table style={styles.table}>
 
           <thead>
 
             <tr>
 
-              <th style={
-                styles.th
-              }>
-                Sr.No
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Description
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Date
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Status
-              </th>
-
-              <th style={
-                styles.th
-              }>
-                Action
-              </th>
+              <th style={styles.th}>Sr.No</th>
+              <th style={styles.th}>Description</th>
+              <th style={styles.th}>Date</th>
+              <th style={styles.th}>Status</th>
+              <th style={styles.th}>Action</th>
 
             </tr>
 
           </thead>
-
-
 
           <tbody>
 
             {loading ? (
 
               <tr>
-
-                <td colSpan="5"
-                  style={
-                    styles.empty
-                  }
-                >
+                <td colSpan="5" style={styles.empty}>
                   Loading...
                 </td>
-
               </tr>
 
-            )
-            :
-            news.length === 0
-            ?
-            (
+            ) : news.length === 0 ? (
 
               <tr>
-
-                <td colSpan="5"
-                  style={
-                    styles.empty
-                  }
-                >
+                <td colSpan="5" style={styles.empty}>
                   No news found
                 </td>
-
               </tr>
 
-            )
-            :
-            (
+            ) : (
 
-              news.map(
-                (item, i) => (
+              news.map((item, i) => (
 
-                <tr key={
-                  item._id
-                }>
+                <tr key={item._id}>
 
-                  <td style={
-                    styles.td
-                  }>
-                    {i + 1}
-                  </td>
+                  <td style={styles.td}>{i + 1}</td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
                     {item.description}
+
+                    {item.link && (
+                      <div>
+                        <a
+                          href={item.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          View Link
+                        </a>
+                      </div>
+                    )}
+
                   </td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
                     {item.date}
                   </td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
 
                     <button
-
                       style={
-
                         item.status === "Active"
                           ? styles.activeBtn
                           : styles.hideBtn
-
                       }
-
                       onClick={() =>
-                        toggleStatus(
-                          item
-                        )
+                        toggleStatus(item)
                       }
                     >
                       {item.status}
@@ -436,20 +306,12 @@ export default function HomeNews() {
 
                   </td>
 
-                  <td style={
-                    styles.td
-                  }>
+                  <td style={styles.td}>
 
                     <button
-
-                      style={
-                        styles.deleteBtn
-                      }
-
+                      style={styles.deleteBtn}
                       onClick={() =>
-                        deleteNews(
-                          item._id
-                        )
+                        deleteNews(item._id)
                       }
                     >
                       Delete
@@ -484,168 +346,85 @@ export default function HomeNews() {
 const styles = {
 
 header: {
-
 display: "flex",
-
-justifyContent:
-"space-between",
-
+justifyContent: "space-between",
 marginBottom: 16
-
 },
 
 addBtn: {
-
-background:
-"#1976d2",
-
-color:
-"#fff",
-
-border:
-"none",
-
-padding:
-"8px 14px",
-
+background: "#1976d2",
+color: "#fff",
+border: "none",
+padding: "8px 14px",
 borderRadius: 6
-
 },
 
 formCard: {
-
-background:
-"#fff",
-
+background: "#fff",
 padding: 20,
-
 borderRadius: 8,
-
 marginBottom: 20,
-
-display:
-"grid",
-
+display: "grid",
 gap: 10,
-
 maxWidth: 600
-
 },
 
 submitBtn: {
-
-background:
-"green",
-
-color:
-"#fff",
-
+background: "green",
+color: "#fff",
 padding: 10,
-
-border:
-"none"
-
+border: "none"
 },
 
 cancelBtn: {
-
-background:
-"gray",
-
-color:
-"#fff",
-
+background: "gray",
+color: "#fff",
 padding: 10,
-
-border:
-"none"
-
+border: "none"
 },
 
 card: {
-
-background:
-"#fff"
-
+background: "#fff"
 },
 
 table: {
-
-width:
-"100%",
-
-borderCollapse:
-"collapse"
-
+width: "100%",
+borderCollapse: "collapse"
 },
 
 th: {
-
-background:
-"#f5f5f5",
-
+background: "#f5f5f5",
 padding: 12
-
 },
 
 td: {
-
 padding: 12
-
 },
 
 activeBtn: {
-
-background:
-"green",
-
-color:
-"#fff",
-
-border:
-"none",
-
+background: "green",
+color: "#fff",
+border: "none",
 padding: 6
-
 },
 
 hideBtn: {
-
-background:
-"gray",
-
-color:
-"#fff",
-
-border:
-"none",
-
+background: "gray",
+color: "#fff",
+border: "none",
 padding: 6
-
 },
 
 deleteBtn: {
-
-background:
-"red",
-
-color:
-"#fff",
-
-border:
-"none",
-
+background: "red",
+color: "#fff",
+border: "none",
 padding: 6
-
 },
 
 empty: {
-
-textAlign:
-"center",
-
+textAlign: "center",
 padding: 20
-
 }
 
 };

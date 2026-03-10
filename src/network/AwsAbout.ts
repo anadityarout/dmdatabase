@@ -23,6 +23,7 @@ export const getAboutLeaders =
 };
 
 
+
 /* ===============================
    POST LEADER
 =============================== */
@@ -31,7 +32,8 @@ export const postAboutLeader =
     imageBase64: string,
     name: string,
     description: string,
-    designation: string
+    designation: string,
+    linkedin: string
   ) => {
 
   const res =
@@ -49,7 +51,8 @@ export const postAboutLeader =
         imageBase64,
         name,
         description,
-        designation
+        designation,
+        linkedin
 
       })
 
@@ -63,6 +66,7 @@ export const postAboutLeader =
   return await res.json();
 
 };
+
 
 
 /* ===============================

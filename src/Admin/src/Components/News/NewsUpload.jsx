@@ -18,6 +18,7 @@ export default function NewsUpload() {
     date: "",
     category: "awards",
     description: "",
+    link: "",
     image: ""
   });
 
@@ -29,8 +30,7 @@ export default function NewsUpload() {
 
       setLoading(true);
 
-      const data =
-        await getNews();
+      const data = await getNews();
 
       setNews(data);
 
@@ -57,34 +57,27 @@ export default function NewsUpload() {
 
   const onImageChange = (e) => {
 
-    const file =
-      e.target.files[0];
+    const file = e.target.files[0];
 
     if (!file) return;
 
-    const reader =
-      new FileReader();
+    const reader = new FileReader();
 
     reader.onload = (event) => {
 
-      const img =
-        new Image();
+      const img = new Image();
 
       img.onload = () => {
 
-        const canvas =
-          document.createElement("canvas");
+        const canvas = document.createElement("canvas");
 
         const MAX_WIDTH = 1200;
-        const scale =
-          MAX_WIDTH / img.width;
+        const scale = MAX_WIDTH / img.width;
 
         canvas.width = MAX_WIDTH;
-        canvas.height =
-          img.height * scale;
+        canvas.height = img.height * scale;
 
-        const ctx =
-          canvas.getContext("2d");
+        const ctx = canvas.getContext("2d");
 
         ctx.drawImage(
           img,
@@ -140,6 +133,7 @@ export default function NewsUpload() {
         date: form.date,
         category: form.category,
         description: form.description,
+        link: form.link || "",
         base64: form.image
 
       });
@@ -151,6 +145,7 @@ export default function NewsUpload() {
         date: "",
         category: "awards",
         description: "",
+        link: "",
         image: ""
       });
 
@@ -386,6 +381,18 @@ export default function NewsUpload() {
               setForm({
                 ...form,
                 description:e.target.value
+              })
+            }
+          />
+
+          <input
+            style={styles.input}
+            placeholder="Optional Link (https://...)"
+            value={form.link}
+            onChange={(e)=>
+              setForm({
+                ...form,
+                link:e.target.value
               })
             }
           />

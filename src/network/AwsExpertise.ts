@@ -151,6 +151,8 @@ async (
     quality: string,
       description: string, 
         address: string, 
+        metaTitle: string,      // ⭐ ADD
+    metaKeywords: string,   // ⭐ ADD
     status: string
 
   }

@@ -302,7 +302,9 @@ const DetailPage = (props) => {
                         <View style={{justifyContent: "center", width: "70%", marginLeft: 8}}>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Project</Text>
-                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>{props.project}</Text>
+                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>
+  {(props.project || "").toUpperCase()}
+</Text>
                             </View>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Location</Text>
@@ -988,7 +990,9 @@ const ImagePage = (props) => {
                         <View style={{justifyContent: "center", width: "70%", marginLeft: 8}}>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Project</Text>
-                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>{props.project}</Text>
+                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>
+  {(props.project || "").toUpperCase()}
+</Text>
                             </View>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Location</Text>
@@ -1196,22 +1200,24 @@ export const MyDocument = (props) => {
                     <View style={styles.orangeDivider}/>
 
                     <View style={{flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start"}}>
-                        <View style={{
+                       <View
+  style={{
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 6,
-    marginLeft: 51, // adjust this value to move more left/right
-}}>
-    <Text style={{ fontSize: 14, fontFamily: "Open Sans" }}>
-        PROJECT :{" "}
+    marginLeft: 38,
+  }}
+>
+  <Text style={{ fontSize: 14 }}>
+    PROJECT :{" "}
+    <Text style={{ fontWeight: 700 }}>
+      {(props.getValue("projectName") || "").toUpperCase()}
     </Text>
-    <Text style={{ fontSize: 14, fontFamily: "Open Sans" }}>
-        {props.getValue("projectName")}
-    </Text>
+  </Text>
 </View>
 
 
-                        <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 80, }}>{"dwg.ref"}</Text>
+                        <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 50, }}>{"dwg.ref"}</Text>
                     </View>
 
                     <View style={styles.blackDivider}/>
@@ -1242,7 +1248,7 @@ export const MyDocument = (props) => {
   </View>
 
   {/* RIGHT SIDE — DWG VALUES */}
-  <View style={{ width: "60%", alignItems: "center" }}>
+  <View style={{ width: "50%", alignItems: "center" }}>
   <Text
     wrap={false}
     style={{

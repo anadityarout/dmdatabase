@@ -43,7 +43,8 @@ async () => {
 =============================== */
 export const postNews =
 async (
-  description: string
+  description: string,
+  link: string
 ) => {
 
   try {
@@ -62,6 +63,8 @@ async (
           JSON.stringify({
 
             description,
+
+            link,
 
             date:
               new Date()
@@ -116,13 +119,10 @@ async (
 
     const res =
       await fetch(
-
         `${API}/${id}`,
-
         {
           method: "DELETE"
         }
-
       );
 
     if (!res.ok)

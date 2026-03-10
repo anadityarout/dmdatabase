@@ -3,130 +3,125 @@
 const API =
 "https://32t7lc1bph.execute-api.ap-south-1.amazonaws.com/seo";
 
+export interface SeoItem {
+
+title: string
+link: string
+pageName: string
+pageTitle: string
+pageURL: string
+status: string
+
+metaTitle: string
+metaKeywords: string
+metaDescription: string
+
+created?: string
+
+}
 
 /* ===============================
-   GET SEO DATA
+GET SEO DATA
 =============================== */
 
 export const getSeoPages =
-async () => {
+async (): Promise<SeoItem[]> => {
 
-  try {
+try {
 
-    const res =
-      await fetch(API);
+const res =
+await fetch(API);
 
-    if (!res.ok)
-      throw new Error(
-        "Failed to fetch SEO"
-      );
+if (!res.ok)
+throw new Error("Failed to fetch SEO");
 
-    return await res.json();
+return await res.json();
 
-  }
-  catch (err) {
+}
+catch (err) {
 
-    console.error(
-      "GET SEO Error:",
-      err
-    );
+console.error("GET SEO Error:",err);
 
-    return [];
+return [];
 
-  }
+}
 
 };
 
 
 /* ===============================
-   SAVE SEO DATA
+SAVE SEO DATA
 =============================== */
 
 export const saveSeoPages =
-async (data:any[]) => {
+async (data: SeoItem | SeoItem[]) => {
 
-  try {
+try {
 
-    const res =
-      await fetch(API, {
+const res =
+await fetch(API,{
 
-        method: "POST",
+method:"POST",
 
-        headers: {
-          "Content-Type":
-            "application/json"
-        },
+headers:{
+"Content-Type":"application/json"
+},
 
-        body:
-          JSON.stringify(data)
+body:JSON.stringify(data)
 
-      });
+});
 
-    if (!res.ok)
-      throw new Error(
-        "Save SEO failed"
-      );
+if (!res.ok)
+throw new Error("Save SEO failed");
 
-    return await res.json();
+return await res.json();
 
-  }
-  catch (err) {
+}
+catch (err) {
 
-    console.error(
-      "Save SEO Error:",
-      err
-    );
+console.error("Save SEO Error:",err);
 
-    throw err;
+throw err;
 
-  }
+}
 
 };
 
 
 /* ===============================
-   DELETE SEO
+DELETE SEO
 =============================== */
 
 export const deleteSeoPage =
 async (index:number) => {
 
-  try {
+try {
 
-    const res =
-      await fetch(API, {
+const res =
+await fetch(API,{
 
-        method: "DELETE",
+method:"DELETE",
 
-        headers: {
-          "Content-Type":
-            "application/json"
-        },
+headers:{
+"Content-Type":"application/json"
+},
 
-        body:
-          JSON.stringify({
-            index
-          })
+body:JSON.stringify({ index })
 
-      });
+});
 
-    if (!res.ok)
-      throw new Error(
-        "Delete failed"
-      );
+if (!res.ok)
+throw new Error("Delete failed");
 
-    return await res.json();
+return await res.json();
 
-  }
-  catch (err) {
+}
+catch (err) {
 
-    console.error(
-      "Delete SEO Error:",
-      err
-    );
+console.error("Delete SEO Error:",err);
 
-    throw err;
+throw err;
 
-  }
+}
 
 };

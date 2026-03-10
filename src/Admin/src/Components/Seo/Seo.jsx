@@ -7,6 +7,10 @@ import {
   deleteSeoPage
 } from "../../../../network/AwsSeo";
 
+import {
+  getExpertiseProjects
+} from "../../../../network/AwsExpertise";
+
 export default function SEO() {
 
   const [items, setItems] = useState([]);
@@ -49,9 +53,54 @@ export default function SEO() {
 
     const loadSeo = async () => {
 
-      const data = await getSeoPages();
+      const manualSeoRaw = await getSeoPages();
 
-      setItems(data);
+const manualSeo =
+  manualSeoRaw.filter(
+    m =>
+      m.metaTitle &&
+      m.metaTitle.trim() !== ""
+  );
+
+      const expertiseProjects = await getExpertiseProjects();
+
+      /* ONLY PROJECTS WITH META DATA */
+
+      const expertiseSeo =
+  expertiseProjects
+    .filter(
+      p =>
+        p.metaTitle &&
+        p.metaTitle.trim() !== ""
+    )
+          .map(p => ({
+            title:
+              p.metaTitle || p.name,
+            link:
+              "/expertise",
+            pageName:
+              p.name,
+            status:
+              "Yes",
+            fromExpertise:
+              true
+          }));
+
+      /* REMOVE PROJECT DUPLICATES */
+
+const manualFiltered =
+  manualSeo.filter(
+    m =>
+      !expertiseSeo.some(
+        e =>
+          e.pageName === m.pageName
+      )
+  );
+
+setItems([
+  ...manualFiltered,
+  ...expertiseSeo
+]);
 
     };
 
@@ -59,19 +108,15 @@ export default function SEO() {
 
   }, []);
 
-
   /* ================= SLUG ================= */
 
   const generateSlug = (value) =>
-
     "/" +
-
     value
       .toLowerCase()
       .trim()
       .replace(/[^\w\s-]/g, "")
       .replace(/\s+/g, "-");
-
 
   /* ================= SUBMIT ================= */
 
@@ -89,30 +134,37 @@ export default function SEO() {
 
       ...form,
 
-      created: new Date().toLocaleDateString()
+      created:
+        new Date()
+          .toLocaleDateString()
 
     };
 
-    let updated = [...items];
+    let updated =
+      [...items];
 
     if (editIndex !== null) {
 
-      updated[editIndex] = newItem;
+      updated[editIndex] =
+        newItem;
 
     } else {
 
-      updated.push(newItem);
+      updated.push(
+        newItem
+      );
 
     }
 
     setItems(updated);
 
-    await saveSeoPages(updated);
+    await saveSeoPages(
+      updated
+    );
 
     resetForm();
 
   };
-
 
   /* ================= RESET ================= */
 
@@ -136,34 +188,45 @@ export default function SEO() {
 
   };
 
-
   /* ================= DELETE ================= */
 
-  const remove = async (index) => {
+  const remove =
+    async (index) => {
 
-    if (!window.confirm("Delete this SEO entry?")) return;
+      if (!window.confirm(
+        "Delete this SEO entry?"
+      )) return;
 
-    await deleteSeoPage(index);
+      await deleteSeoPage(
+        index
+      );
 
-    const updated = items.filter((_, i) => i !== index);
+      const updated =
+        items.filter(
+          (_, i) =>
+            i !== index
+        );
 
-    setItems(updated);
+      setItems(updated);
 
-  };
-
+    };
 
   /* ================= EDIT ================= */
 
-  const editItem = (index) => {
+  const editItem =
+    (index) => {
 
-    setForm(items[index]);
+      setForm(
+        items[index]
+      );
 
-    setEditIndex(index);
+      setEditIndex(
+        index
+      );
 
-    setShowForm(true);
+      setShowForm(true);
 
-  };
-
+    };
 
   return (
 
@@ -173,16 +236,17 @@ export default function SEO() {
 
       <div style={styles.header}>
 
-        <h2>SEO Panel</h2>
+        <h2>
+          SEO Panel
+        </h2>
 
         {!showForm && (
 
           <button
-
             style={styles.addBtn}
-
-            onClick={() => setShowForm(true)}
-
+            onClick={() =>
+              setShowForm(true)
+            }
           >
 
             Add New
@@ -193,236 +257,201 @@ export default function SEO() {
 
       </div>
 
-
       {/* FORM */}
 
       {showForm && (
 
         <div style={styles.form}>
 
-
           <input
-
             placeholder="SEO Title"
-
             value={form.title}
-
             onChange={(e) =>
-
               setForm({
-
                 ...form,
-
-                title: e.target.value,
-
-                pageURL: generateSlug(e.target.value)
-
+                title:
+                  e.target.value,
+                pageURL:
+                  generateSlug(
+                    e.target.value
+                  )
               })
-
             }
-
           />
 
-
           <select
-
             value={form.link}
-
             onChange={(e) =>
-
               setForm({
-
                 ...form,
-
-                link: e.target.value
-
+                link:
+                  e.target.value
               })
-
             }
-
           >
 
-            <option value="">Link to Page</option>
+            <option value="">
+              Link to Page
+            </option>
 
-            {linkOptions.map((l) => (
-
-              <option key={l}>{l}</option>
-
-            ))}
+            {linkOptions.map(
+              (l) => (
+                <option
+                  key={l}
+                >
+                  {l}
+                </option>
+              )
+            )}
 
           </select>
-
 
           <select
-
-            value={form.pageName}
-
-            onChange={(e) =>
-
-              setForm({
-
-                ...form,
-
-                pageName: e.target.value
-
-              })
-
+            value={
+              form.pageName
             }
-
+            onChange={(e) =>
+              setForm({
+                ...form,
+                pageName:
+                  e.target.value
+              })
+            }
           >
 
-            <option value="">Page Name</option>
+            <option value="">
+              Page Name
+            </option>
 
-            {pageNames.map((p) => (
-
-              <option key={p}>{p}</option>
-
-            ))}
+            {pageNames.map(
+              (p) => (
+                <option
+                  key={p}
+                >
+                  {p}
+                </option>
+              )
+            )}
 
           </select>
 
-
           <input
-
             placeholder="Page Title"
-
-            value={form.pageTitle}
-
-            onChange={(e) =>
-
-              setForm({
-
-                ...form,
-
-                pageTitle: e.target.value
-
-              })
-
+            value={
+              form.pageTitle
             }
-
+            onChange={(e) =>
+              setForm({
+                ...form,
+                pageTitle:
+                  e.target.value
+              })
+            }
           />
-
 
           <input
-
             placeholder="Page URL"
-
-            value={form.pageURL}
-
+            value={
+              form.pageURL
+            }
             readOnly
-
           />
 
-
           <select
-
-            value={form.status}
-
-            onChange={(e) =>
-
-              setForm({
-
-                ...form,
-
-                status: e.target.value
-
-              })
-
+            value={
+              form.status
             }
-
+            onChange={(e) =>
+              setForm({
+                ...form,
+                status:
+                  e.target.value
+              })
+            }
           >
 
-            <option>No</option>
+            <option>
+              No
+            </option>
 
-            <option>Yes</option>
+            <option>
+              Yes
+            </option>
 
           </select>
 
-
           <textarea
-
             placeholder="Meta Title"
-
-            value={form.metaTitle}
-
-            onChange={(e) =>
-
-              setForm({
-
-                ...form,
-
-                metaTitle: e.target.value
-
-              })
-
+            value={
+              form.metaTitle
             }
-
+            onChange={(e) =>
+              setForm({
+                ...form,
+                metaTitle:
+                  e.target.value
+              })
+            }
           />
 
-
           <textarea
-
             placeholder="Meta Keywords"
-
-            value={form.metaKeywords}
-
-            onChange={(e) =>
-
-              setForm({
-
-                ...form,
-
-                metaKeywords: e.target.value
-
-              })
-
+            value={
+              form.metaKeywords
             }
-
+            onChange={(e) =>
+              setForm({
+                ...form,
+                metaKeywords:
+                  e.target.value
+              })
+            }
           />
-
 
           <textarea
-
             placeholder="Meta Description"
-
-            value={form.metaDescription}
-
-            onChange={(e) =>
-
-              setForm({
-
-                ...form,
-
-                metaDescription: e.target.value
-
-              })
-
+            value={
+              form.metaDescription
             }
-
+            onChange={(e) =>
+              setForm({
+                ...form,
+                metaDescription:
+                  e.target.value
+              })
+            }
           />
 
-
-          <div style={{ display: "flex", gap: 10 }}>
+          <div
+            style={{
+              display:
+                "flex",
+              gap:10
+            }}
+          >
 
             <button
-
-              style={styles.submit}
-
-              onClick={submit}
-
+              style={
+                styles.submit
+              }
+              onClick={
+                submit
+              }
             >
 
-              {editIndex !== null ? "Update" : "Submit"}
+              {editIndex !== null
+                ? "Update"
+                : "Submit"}
 
             </button>
 
-
             <button
-
-              style={styles.cancel}
-
-              onClick={resetForm}
-
+              style={
+                styles.cancel
+              }
+              onClick={
+                resetForm
+              }
             >
 
               Cancel
@@ -435,27 +464,29 @@ export default function SEO() {
 
       )}
 
-
       {/* TABLE */}
 
-      <div style={styles.card}>
+      <div
+        style={
+          styles.card
+        }
+      >
 
-        <table style={styles.table}>
+        <table
+          style={
+            styles.table
+          }
+        >
 
           <thead>
 
             <tr>
 
               <th style={styles.th}>S.No</th>
-
               <th style={styles.th}>SEO Title</th>
-
               <th style={styles.th}>Link</th>
-
               <th style={styles.th}>Page Name</th>
-
               <th style={styles.th}>Status</th>
-
               <th style={styles.th}>Action</th>
 
             </tr>
@@ -468,7 +499,10 @@ export default function SEO() {
 
               <tr>
 
-                <td colSpan="6" style={styles.empty}>
+                <td
+                  colSpan="6"
+                  style={styles.empty}
+                >
 
                   No SEO pages added
 
@@ -478,51 +512,55 @@ export default function SEO() {
 
             ) : (
 
-              items.map((item, i) => (
+              items.map(
+                (item,i)=>(
+                  <tr key={i}>
 
-                <tr key={i}>
+                    <td style={styles.td}>
+                      {i+1}
+                    </td>
 
-                  <td style={styles.td}>{i + 1}</td>
+                    <td style={styles.td}>
+                      {item.title}
+                    </td>
 
-                  <td style={styles.td}>{item.title}</td>
+                    <td style={styles.td}>
+                      {item.link}
+                    </td>
 
-                  <td style={styles.td}>{item.link}</td>
+                    <td style={styles.td}>
+                      {item.pageName}
+                    </td>
 
-                  <td style={styles.td}>{item.pageName}</td>
+                    <td style={styles.td}>
+                      {item.status}
+                    </td>
 
-                  <td style={styles.td}>{item.status}</td>
+                    <td style={styles.td}>
 
-                  <td style={styles.td}>
+                      {!item.fromExpertise && (
+                        <>
+                          <button
+                            style={styles.edit}
+                            onClick={()=>editItem(i)}
+                          >
+                            Edit
+                          </button>
 
-                    <button
+                          <button
+                            style={styles.delete}
+                            onClick={()=>remove(i)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
 
-                      style={styles.edit}
+                    </td>
 
-                      onClick={() => editItem(i)}
-
-                    >
-
-                      Edit
-
-                    </button>
-
-                    <button
-
-                      style={styles.delete}
-
-                      onClick={() => remove(i)}
-
-                    >
-
-                      Delete
-
-                    </button>
-
-                  </td>
-
-                </tr>
-
-              ))
+                  </tr>
+                )
+              )
 
             )}
 
@@ -538,87 +576,19 @@ export default function SEO() {
 
 }
 
-
 /* ================= STYLES ================= */
 
 const styles = {
-
-header:{
-display:"flex",
-justifyContent:"space-between",
-marginBottom:16
-},
-
-addBtn:{
-background:"#1976d2",
-color:"#fff",
-border:"none",
-padding:"8px 14px",
-borderRadius:6
-},
-
-form:{
-background:"#fff",
-padding:20,
-borderRadius:8,
-display:"grid",
-gap:10,
-maxWidth:700
-},
-
-submit:{
-background:"#2e7d32",
-color:"#fff",
-border:"none",
-padding:"8px 14px"
-},
-
-cancel:{
-background:"#9e9e9e",
-color:"#fff",
-border:"none",
-padding:"8px 14px"
-},
-
-card:{
-background:"#fff",
-marginTop:20
-},
-
-table:{
-width:"100%",
-borderCollapse:"collapse"
-},
-
-th:{
-background:"#4c8fbf",
-color:"#fff",
-padding:12
-},
-
-td:{
-padding:12,
-borderBottom:"1px solid #eee"
-},
-
-edit:{
-background:"#fb8c00",
-color:"#fff",
-border:"none",
-padding:"6px 10px",
-marginRight:6
-},
-
-delete:{
-background:"#e53935",
-color:"#fff",
-border:"none",
-padding:"6px 10px"
-},
-
-empty:{
-textAlign:"center",
-padding:20
-}
-
+header:{display:"flex",justifyContent:"space-between",marginBottom:16},
+addBtn:{background:"#1976d2",color:"#fff",border:"none",padding:"8px 14px",borderRadius:6},
+form:{background:"#fff",padding:20,borderRadius:8,display:"grid",gap:10,maxWidth:700},
+submit:{background:"#2e7d32",color:"#fff",border:"none",padding:"8px 14px"},
+cancel:{background:"#9e9e9e",color:"#fff",border:"none",padding:"8px 14px"},
+card:{background:"#fff",marginTop:20},
+table:{width:"100%",borderCollapse:"collapse"},
+th:{background:"#4c8fbf",color:"#fff",padding:12},
+td:{padding:12,borderBottom:"1px solid #eee"},
+edit:{background:"#fb8c00",color:"#fff",border:"none",padding:"6px 10px",marginRight:6},
+delete:{background:"#e53935",color:"#fff",border:"none",padding:"6px 10px"},
+empty:{textAlign:"center",padding:20}
 };

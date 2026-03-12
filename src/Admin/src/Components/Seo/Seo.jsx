@@ -120,51 +120,43 @@ setItems([
 
   /* ================= SUBMIT ================= */
 
-  const submit = async () => {
+const submit = async () => {
 
-    if (!form.title || !form.link || !form.pageName) {
+  if (!form.title || !form.link || !form.pageName) {
 
-      alert("Fill required fields");
+    alert("Fill required fields");
+    return;
 
-      return;
+  }
 
-    }
+  const newItem = {
 
-    const newItem = {
+    ...form,
 
-      ...form,
-
-      created:
-        new Date()
-          .toLocaleDateString()
-
-    };
-
-    let updated =
-      [...items];
-
-    if (editIndex !== null) {
-
-      updated[editIndex] =
-        newItem;
-
-    } else {
-
-      updated.push(
-        newItem
-      );
-
-    }
-
-    setItems(updated);
-
-    await saveSeoPages(
-      updated
-    );
-
-    resetForm();
+    created: new Date().toLocaleDateString()
 
   };
+
+  /* SAVE TO AWS */
+  await saveSeoPages(newItem);
+
+  let updated = [...items];
+
+  if (editIndex !== null) {
+
+    updated[editIndex] = newItem;
+
+  } else {
+
+    updated.push(newItem);
+
+  }
+
+  setItems(updated);
+
+  resetForm();
+
+};
 
   /* ================= RESET ================= */
 
@@ -190,26 +182,19 @@ setItems([
 
   /* ================= DELETE ================= */
 
-  const remove =
-    async (index) => {
+const remove = async (index) => {
 
-      if (!window.confirm(
-        "Delete this SEO entry?"
-      )) return;
+  if (!window.confirm("Delete this SEO entry?")) return;
 
-      await deleteSeoPage(
-        index
-      );
+  const pageName = items[index].pageName;
 
-      const updated =
-        items.filter(
-          (_, i) =>
-            i !== index
-        );
+  await deleteSeoPage(pageName);
 
-      setItems(updated);
+  const updated = items.filter((_, i) => i !== index);
 
-    };
+  setItems(updated);
+
+};
 
   /* ================= EDIT ================= */
 

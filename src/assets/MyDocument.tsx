@@ -227,12 +227,12 @@ const DetailPage = (props) => {
 
   {/* Header centered under optical */}
   <Text style={{
-    fontSize: 10,
+    fontSize: 9,
     fontFamily: "Open Sans",
-    fontWeight: 700,
-    marginLeft: -5,   // ← matches your circled value
+    marginLeft: 22,   // ← matches your circled value
     marginBottom: 2,
     marginTop: -6,
+    color: Colors.PdfSubtitles,  
   }}>
     Spl Considerations / Customization
   </Text>
@@ -1248,12 +1248,19 @@ export const MyDocument = (props) => {
   </View>
 
   {/* RIGHT SIDE — DWG VALUES */}
-  <View style={{ width: "50%", alignItems: "center" }}>
+  <View
+  style={{
+    width: "50%",
+    alignItems: "center",
+    justifyContent: "center"
+  }}
+>
   <Text
-    wrap={false}
     style={{
       fontSize: 12,
-      textAlign: "center"
+      textAlign: "center",
+      width: "100%",
+      flexWrap: "wrap",
     }}
   >
     {(props.getValue("dwgRef") || "").replace(/\n/g, " ")}

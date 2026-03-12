@@ -27,7 +27,8 @@ export default function Team()
   const [form, setForm] =
     useState({
       name: "",
-      image: ""
+      image: "",
+      link: ""   // 🔥 NEW
     });
 
 
@@ -55,6 +56,7 @@ export default function Team()
               item.id
               ?.split("_")[1]
               ?.replace(".jpg","")
+              ?.replace(/-/g," ")
               || "Leader",
 
             imageUrl:
@@ -136,6 +138,7 @@ export default function Team()
   async () =>
   {
 
+    // 🔥 LINK IS OPTIONAL
     if (
       !form.name ||
       !form.image
@@ -143,7 +146,7 @@ export default function Team()
     {
 
       alert(
-        "Fill all fields"
+        "Please enter name and image"
       );
 
       return;
@@ -156,8 +159,8 @@ export default function Team()
       await postTeam(
 
         form.name,
-
-        form.image
+        form.image,
+        form.link || ""   // 🔥 send empty if no link
 
       );
 
@@ -168,7 +171,8 @@ export default function Team()
       setForm({
 
         name: "",
-        image: ""
+        image: "",
+        link: ""
 
       });
 
@@ -264,6 +268,7 @@ export default function Team()
 
         <div style={styles.form}>
 
+          {/* NAME */}
           <input
             placeholder="Leader Name"
             value={form.name}
@@ -279,6 +284,23 @@ export default function Team()
             }
           />
 
+          {/* 🔥 LINK INPUT */}
+          <input
+            placeholder="Leader Link (optional)"
+            value={form.link}
+            onChange={(e) =>
+              setForm({
+
+                ...form,
+
+                link:
+                  e.target.value
+
+              })
+            }
+          />
+
+          {/* IMAGE */}
           <input
             type="file"
             accept="image/*"
@@ -447,7 +469,10 @@ const styles =
   form:{
     background:"#fff",
     padding:20,
-    marginBottom:20
+    marginBottom:20,
+    display:"flex",
+    flexDirection:"column",
+    gap:10
   },
   preview:{
     width:100
@@ -481,7 +506,8 @@ const styles =
   },
   thumb:{
     width:40,
-    height:40
+    height:40,
+    objectFit:"cover"
   },
   delete:{
     background:"red",

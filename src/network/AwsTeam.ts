@@ -39,7 +39,8 @@ async () => {
 export const postTeam =
 async (
   name: string,
-  base64: string
+  base64: string,
+  link?: string        // 🔥 NEW OPTIONAL LINK
 ) => {
 
   try {
@@ -59,6 +60,7 @@ async (
 
             name,
             base64,
+            link: link || "",   // 🔥 send empty if no link
             fileType:
               "image/jpeg"
 

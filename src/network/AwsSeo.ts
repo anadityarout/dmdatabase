@@ -92,8 +92,12 @@ throw err;
 DELETE SEO
 =============================== */
 
+/* ===============================
+DELETE SEO
+=============================== */
+
 export const deleteSeoPage =
-async (index:number) => {
+async (pageName:string) => {
 
 try {
 
@@ -106,7 +110,7 @@ headers:{
 "Content-Type":"application/json"
 },
 
-body:JSON.stringify({ index })
+body:JSON.stringify({ pageName })
 
 });
 

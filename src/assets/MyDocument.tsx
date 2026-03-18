@@ -128,7 +128,7 @@ const DetailPage = (props) => {
                 {/* Left Panel - Design Parameters */}
                 <View style={{width: "60%", flexDirection: "column", height: "100%"}}>
                     <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
-                    <View style={{height: height, justifyContent: "center", gap: 15}}>
+                   <View style={{justifyContent: "flex-start", gap: 10}}>
                         <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
                             <Text style={styles.titles}>{"Design Intent"}</Text>
                             <Text style={{
@@ -905,7 +905,7 @@ const ImagePage = (props) => {
             <View style={{flexDirection: "row"}}>
                 <View style={{width: "60%", flexDirection: "column", height: "100%"}}>
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
-                    <View style={{height: height + 6, justifyContent: "center", gap: 20}}>
+                    <View style={{height: height, justifyContent: "flex-start", gap: 10}}>
                         <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
                             <Text style={{...styles.titles}}>Design Intent</Text>
                             <Text style={{
@@ -1038,11 +1038,12 @@ const ImagePage = (props) => {
 )}
 
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
-                                    {hasImage6 && (
+                  {hasImage6 && (
   <View
     style={{
       width: "100%",
-      height: 350,
+      minHeight: 240,   // small images become 240
+      maxHeight: 350,   // tall images stop at 350
       justifyContent: "center",
       alignItems: "center",
       marginTop: 10,
@@ -1051,7 +1052,7 @@ const ImagePage = (props) => {
     <Image
       style={{
         maxWidth: "100%",
-        maxHeight: "100%",
+        maxHeight: 350,
         objectFit: "contain",
       }}
       src={
@@ -1061,7 +1062,7 @@ const ImagePage = (props) => {
       }
     />
   </View>
-)}
+)}                 
    
 
                 </View>

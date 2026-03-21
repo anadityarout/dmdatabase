@@ -2869,6 +2869,7 @@ const moveFixtureDown = () => {
       <ImageUploader
         width="100px"
         height="100px"
+        disabled={false}
         handleImage={handleImage}
         label="image2"
         onBinary={onBinary}
@@ -2883,6 +2884,7 @@ const moveFixtureDown = () => {
       <ImageUploader
         width="100px"
         height="100px"
+        disabled={false}
         handleImage={handleImage}
         label="image3"
         onBinary={onBinary}
@@ -2897,6 +2899,7 @@ const moveFixtureDown = () => {
       <ImageUploader
         width="100px"
         height="100px"
+        disabled={false}
         handleImage={handleImage}
         label="image4"
         onBinary={onBinary}
@@ -2916,6 +2919,7 @@ const moveFixtureDown = () => {
       <ImageUploader
         width="100px"
         height="100px"
+        disabled={false}
         handleImage={handleImage}
         label="image10"
         onBinary={onBinary}
@@ -2930,6 +2934,7 @@ const moveFixtureDown = () => {
       <ImageUploader
         width="100px"
         height="100px"
+        disabled={false}
         handleImage={handleImage}
         label="image14"
         onBinary={onBinary}
@@ -2944,6 +2949,7 @@ const moveFixtureDown = () => {
       <ImageUploader
         width="100px"
         height="100px"
+        disabled={false}
         handleImage={handleImage}
         label="image15"
         onBinary={onBinary}

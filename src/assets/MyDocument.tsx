@@ -236,6 +236,13 @@ const DetailPage = (props) => {
   }}>
     Spl Considerations / Customization
   </Text>
+  <View style={{
+  width: "100%",
+  height: 1,
+  backgroundColor: Colors.Grey,
+  marginTop: -2,
+  marginBottom: 2,
+}}/>
 
   {/* Notes row */}
   <View style={{

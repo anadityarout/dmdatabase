@@ -16,17 +16,18 @@ export default function Expertise() {
   const [showForm, setShowForm] = useState(false);
 
   const [form, setForm] = useState({
-    name: "",
-    image: "",
-    secondaryImages: [],
-    category: "",
-    quality: "",
-    description: "",
-    address: "",
-    metaTitle: "",
-    metaKeywords: "",
-    status: "Active"
-  });
+  name: "",
+  image: "",
+  secondaryImages: [],
+  category: "",
+  quality: "",
+  description: "",
+  address: "",
+  metaTitle: "",
+  metaKeywords: "",
+  metaDescription: "",   // ⭐ ADD THIS
+  status: "Active"
+});
 
   const categories = [
     "Hospitality",
@@ -215,6 +216,8 @@ export default function Expertise() {
 
         metaKeywords: form.metaKeywords,
 
+        metaDescription: form.metaDescription,   // ⭐ ADD
+
         status: form.status
 
       });
@@ -222,6 +225,7 @@ export default function Expertise() {
       /* SAVE SEO DATA TO S3 */
 
   const newSeoItem = {
+
 title: form.metaTitle || form.name,
 link: "/expertise",
 pageName: form.name,
@@ -230,8 +234,9 @@ pageURL: "/expertise",
 status: "Yes",
 metaTitle: form.metaTitle,
 metaKeywords: form.metaKeywords,
-metaDescription: form.description,
+metaDescription: form.metaDescription,
 created: new Date().toLocaleDateString()
+
 };
 
 /* GET CURRENT SEO DATA */
@@ -276,6 +281,7 @@ await saveSeoPages(seoList);
         address: "",
         metaTitle: "",
         metaKeywords: "",
+        metaDescription: "",   // ⭐ ADD
         status: "Active"
       });
 
@@ -427,6 +433,15 @@ await saveSeoPages(seoList);
               setForm({ ...form, metaKeywords: e.target.value })
             }
           />
+
+          <textarea
+  style={{ ...styles.input, minHeight: 80 }}
+  placeholder="Meta Description"
+  value={form.metaDescription}
+  onChange={(e) =>
+    setForm({ ...form, metaDescription: e.target.value })
+  }
+/>
 
           <button
             style={styles.submitBtn}

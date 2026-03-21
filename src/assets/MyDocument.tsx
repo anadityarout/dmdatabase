@@ -136,7 +136,7 @@ const DetailPage = (props) => {
                                 marginLeft: 12,
                                 fontSize: 9,
                                 verticalAlign: "sub"
-                            }}>{props.getValue(designParamsLeftTitle[0])}</Text>
+                            }}>{(props.getValue(designParamsLeftTitle[0]) || "").toUpperCase()}</Text>
                         </View>
                         <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
                             <Text style={styles.titles}>For</Text>
@@ -145,7 +145,7 @@ const DetailPage = (props) => {
                                 marginLeft: 12,
                                 fontSize: 9,
                                 verticalAlign: "sub"
-                            }}>{props.getValue(designParamsLeftTitle[1])}</Text>
+                            }}>{(props.getValue(designParamsLeftTitle[1]) || "").toUpperCase()}</Text>
                         </View>
                     </View>
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
@@ -257,19 +257,19 @@ const DetailPage = (props) => {
 
     {/* Notes paragraph */}
     <Text style={{
-      width:568,      // ← matches circled 468
-      fontFamily: "Open Sans",
-      fontSize: 9,
-      fontWeight: 500,
-      lineHeight: 1.3,
-      textAlign: "left",
-      paddingRight: 4,
-        marginTop: 3,    
-       marginLeft: 8,   
-       color: "#090808",   // ⭐ add this
-    }}>
-      {props.getValue("Special Considerations")}
-    </Text>
+  width:568,
+  fontFamily: "Open Sans",
+  fontSize: 9,
+  fontWeight: 500,
+  lineHeight: 1.3,
+  textAlign: "left",
+  paddingRight: 4,
+  marginTop: 3,    
+  marginLeft: 8,   
+  color: "#090808",
+}}>
+  {(props.getValue("Special Considerations") || "").toUpperCase()}
+</Text>
 
   </View>
 </View>
@@ -308,7 +308,9 @@ const DetailPage = (props) => {
                             </View>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Location</Text>
-                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>{props.location}</Text>
+                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>
+  {(props.location || "").toUpperCase()}
+</Text>
                             </View>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Area</Text>
@@ -465,7 +467,7 @@ const InfoRow = ({ label, value }) => {
     lineHeight: 1.6,
   }}
 >
-        {value}
+        {(value || "").toUpperCase()}
       </Text>
     </View>
   );
@@ -803,33 +805,58 @@ const renderLayoutB = (props, getImage) => {
             </View>
 
             {/* IMAGE 9 BELOW (OPTIONAL) */}
-            {hasImage9 && (
-                <>
-                    <View
-                        style={{
-                            width: "100%",
-                            height: 1,
-                            backgroundColor: Colors.Grey,
-                            marginVertical: 6,
-                        }}
-                    />
+            {(hasImage9 || hasImage11) && (
+  <>
+    <View
+      style={{
+        width: "100%",
+        height: 1,
+        backgroundColor: Colors.Grey,
+        marginVertical: 6,
+      }}
+    />
 
-                    <View style={{ alignItems: "center", justifyContent: "center" }}>
-                        <Image
-                            style={{
-                                maxHeight: 90,
-                                maxWidth: "60%",
-                                objectFit: "contain",
-                            }}
-                            src={
-                                props.getValue("image9")
-                                    ? S3BaseUrl + props.getValue("image9")
-                                    : getImage("image9")
-                            }
-                        />
-                    </View>
-                </>
-            )}
+    <View
+      style={{
+        width: "100%",
+        flexDirection: "row",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 20,
+      }}
+    >
+      {hasImage9 && (
+        <Image
+          style={{
+            maxHeight: 90,
+            maxWidth: "40%",
+            objectFit: "contain",
+          }}
+          src={
+            props.getValue("image9")
+              ? S3BaseUrl + props.getValue("image9")
+              : getImage("image9")
+          }
+        />
+      )}
+
+      {hasImage11 && (
+        <Image
+          style={{
+            maxHeight: 90,
+            maxWidth: "40%",
+            objectFit: "contain",
+          }}
+          src={
+            props.getValue("image11")
+              ? S3BaseUrl + props.getValue("image11")
+              : getImage("image11")
+          }
+        />
+      )}
+    </View>
+  </>
+)}
 
             {/* BOTTOM ICON ROW */}
             {bottomCount > 0 && (
@@ -844,14 +871,7 @@ const renderLayoutB = (props, getImage) => {
                         alignItems: "center"
                     }}>
 
-                        {hasImage11 && (
-                            <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
-                                <Image
-                                    style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-                                    src={props.getValue("image11") ? S3BaseUrl + props.getValue("image11") : getImage("image11")}
-                                />
-                            </View>
-                        )}
+                        
 
                         {hasImage12 && (
                             <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
@@ -913,7 +933,7 @@ const ImagePage = (props) => {
                                 marginLeft: 12,
                                 fontSize: 9,
                                 verticalAlign: "sub"
-                            }}>{props.getValue(designParamsLeftTitle[0])}</Text>
+                            }}>{(props.getValue(designParamsLeftTitle[0]) || "").toUpperCase()}</Text>
                         </View>
                         <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
                             <Text style={{...styles.titles}}>For</Text>
@@ -922,7 +942,7 @@ const ImagePage = (props) => {
                                 marginLeft: 12,
                                 fontSize: 9,
                                 verticalAlign: "sub"
-                            }}>{props.getValue(designParamsLeftTitle[1])}</Text>
+                            }}>{(props.getValue(designParamsLeftTitle[1]) || "").toUpperCase()}</Text>
                         </View>
                     </View>
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
@@ -945,7 +965,7 @@ const ImagePage = (props) => {
   <View
     style={{
       width: "100%",
-      height: 240,
+      height: 300,
       justifyContent: "center",
       alignItems: "center",
       marginTop: 10,
@@ -996,7 +1016,9 @@ const ImagePage = (props) => {
                             </View>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Location</Text>
-                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>{props.location}</Text>
+                                <Text style={{fontSize: 9, verticalAlign: "sub"}}>
+  {(props.location || "").toUpperCase()}
+</Text>
                             </View>
                             <View style={{flexDirection: "row", justifyContent: "flex-start"}}>
                                 <Text style={{...styles.titles, width: "25%"}}>Area</Text>
@@ -1210,11 +1232,13 @@ export const MyDocument = (props) => {
   }}
 >
   <Text style={{ fontSize: 14 }}>
-    PROJECT :{" "}
-    <Text style={{ fontWeight: 700 }}>
-      {(props.getValue("projectName") || "").toUpperCase()}
-    </Text>
+  PROJECT :{" "}
+  <Text style={{ fontWeight: 700 }}>
+    {(props.getValue("projectName") || "").toUpperCase()}
+    {" "}
+    {(props.getValue("location") || "").toUpperCase()}
   </Text>
+</Text>
 </View>
 
 

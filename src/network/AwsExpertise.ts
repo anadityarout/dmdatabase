@@ -149,10 +149,13 @@ async (
     name: string,
     category: string,
     quality: string,
-      description: string, 
-        address: string, 
-        metaTitle: string,      // ⭐ ADD
-    metaKeywords: string,   // ⭐ ADD
+    description: string,
+    address: string,
+
+    metaTitle: string,
+    metaKeywords: string,
+    metaDescription: string,   // ⭐ ADD THIS LINE
+
     status: string
 
   }

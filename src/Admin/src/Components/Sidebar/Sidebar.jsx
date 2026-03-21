@@ -31,13 +31,15 @@ export default function Sidebar({ onSelect }) {
             isOpen={open === "home"}
             onClick={() => toggle("home")}
             items={[
-              { label: "Home Slider", value: "home" },
-              { label: "About", value: "home-about" },
-              { label: "News Description", value: "home-news-desc" },
-              { label: "News Image", value: "home-news-image" },
-              { label: "Clients Quate", value: "home-clients-quate" },
-              { label: "Address", value: "home-address" }
-            ]}
+  { label: "Home Slider", value: "home" },
+  { label: "About", value: "home-about" },
+  { label: "News Description", value: "home-news-desc" },
+  { label: "News Image", value: "home-news-image" },
+  { label: "Address", value: "home-address" },
+
+  { label: "Category", value: "expertise-categories" },
+  { label: "Upload Testimonial", value: "testimonial-upload" }
+]}
             onSelect={onSelect}
           />
 
@@ -58,7 +60,6 @@ export default function Sidebar({ onSelect }) {
             isOpen={open === "expertise"}
             onClick={() => toggle("expertise")}
             items={[
-              { label: "Categories", value: "expertise-categories" },
               { label: "Expertise", value: "expertise-main" }
             ]}
             onSelect={onSelect}
@@ -82,17 +83,6 @@ export default function Sidebar({ onSelect }) {
             onClick={() => toggle("clients")}
             items={[
               { label: "Manage Clients", value: "clients-list" }
-            ]}
-            onSelect={onSelect}
-          />
-
-          {/* TESTIMONIALS */}
-          <MenuDropdown
-            label="Testimonials"
-            isOpen={open === "testimonials"}
-            onClick={() => toggle("testimonials")}
-            items={[
-              { label: "Upload Testimonial", value: "testimonial-upload" }
             ]}
             onSelect={onSelect}
           />

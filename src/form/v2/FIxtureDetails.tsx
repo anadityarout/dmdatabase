@@ -2860,100 +2860,103 @@ const moveFixtureDown = () => {
                                                 />
                                             </div>
 
-                                            <div style={{ display: "flex", width: "100%", alignItems: "center", margin: "1rem" }}>
-                                                <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                                    <ImageUploader
-                                                        width="6.5rem"
-                                                        disabled={false}
-                                                        handleImage={handleImage}
-                                                        label="image2"
-                                                        onBinary={onBinary}
-                                                        onDelete={deleteImage}
-                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]}
-                                                        projectName={formData.projectName}
-                                                        url={
-                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image2"]
-                                                        }
-                                                    />
-                                                </div>
+                                           <div style={{ margin: "1rem" }}>
 
-                                                <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                                    <ImageUploader
-                                                        width="6.5rem"
-                                                        disabled={false}
-                                                        handleImage={handleImage}
-                                                        label="image3"
-                                                        onBinary={onBinary}
-                                                        onDelete={deleteImage}
-                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]}
-                                                        projectName={formData.projectName}
-                                                        url={
-                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image3"]
-                                                        }
-                                                    />
-                                                </div>
+  {/* 🔻 TOP ROW */}
+  <div style={{ display: "flex", width: "100%", gap: "10px" }}>
+    
+    <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+      <ImageUploader
+        width="100px"
+        height="100px"
+        handleImage={handleImage}
+        label="image2"
+        onBinary={onBinary}
+        onDelete={deleteImage}
+        binaryData={images[selectedArea]?.[selectedFixture]?.["image2"]}
+        projectName={formData.projectName}
+        url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image2"]}
+      />
+    </div>
 
-                                                <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
-                                                    <ImageUploader
-                                                        width="6.5rem"
-                                                        disabled={false}
-                                                        handleImage={handleImage}
-                                                        label="image4"
-                                                        onBinary={onBinary}
-                                                        onDelete={deleteImage}
-                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]}
-                                                        projectName={formData.projectName}
-                                                        url={
-                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image4"]
-                                                        }
-                                                    />
-                                                </div>
-                                                <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
-                                                    <ImageUploader
-                                                        width="6.5rem"
-                                                        disabled={false}
-                                                        handleImage={handleImage}
-                                                        label="image10"
-                                                        onBinary={onBinary}
-                                                        onDelete={deleteImage}
-                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image10"]}
-                                                        projectName={formData.projectName}
-                                                        url={
-                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image10"]
-                                                        }
-                                                    />
-                                                </div>
-                                                <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
-                                                    <ImageUploader
-                                                        width="6.5rem"
-                                                        disabled={false}
-                                                        handleImage={handleImage}
-                                                        label="image14"
-                                                        onBinary={onBinary}
-                                                        onDelete={deleteImage}
-                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image14"]}
-                                                        projectName={formData.projectName}
-                                                        url={
-                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image14"]
-                                                        }
-                                                    />
-                                                </div>
-                                                <div style={{ flex: 1, height: "6rem", alignContent: "center", justifySelf: "center" }}>
-                                                    <ImageUploader
-                                                        width="6.5rem"
-                                                        disabled={false}
-                                                        handleImage={handleImage}
-                                                        label="image15"
-                                                        onBinary={onBinary}
-                                                        onDelete={deleteImage}
-                                                        binaryData={images[selectedArea]?.[selectedFixture]?.["image15"]}
-                                                        projectName={formData.projectName}
-                                                        url={
-                                                            formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image15"]
-                                                        }
-                                                    />
-                                                </div>
-                                            </div>
+    <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+      <ImageUploader
+        width="100px"
+        height="100px"
+        handleImage={handleImage}
+        label="image3"
+        onBinary={onBinary}
+        onDelete={deleteImage}
+        binaryData={images[selectedArea]?.[selectedFixture]?.["image3"]}
+        projectName={formData.projectName}
+        url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image3"]}
+      />
+    </div>
+
+    <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+      <ImageUploader
+        width="100px"
+        height="100px"
+        handleImage={handleImage}
+        label="image4"
+        onBinary={onBinary}
+        onDelete={deleteImage}
+        binaryData={images[selectedArea]?.[selectedFixture]?.["image4"]}
+        projectName={formData.projectName}
+        url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image4"]}
+      />
+    </div>
+
+  </div>
+
+  {/* 🔻 BOTTOM ROW */}
+  <div style={{ display: "flex", width: "100%", gap: "10px", marginTop: "10px" }}>
+    
+    <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+      <ImageUploader
+        width="100px"
+        height="100px"
+        handleImage={handleImage}
+        label="image10"
+        onBinary={onBinary}
+        onDelete={deleteImage}
+        binaryData={images[selectedArea]?.[selectedFixture]?.["image10"]}
+        projectName={formData.projectName}
+        url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image10"]}
+      />
+    </div>
+
+    <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+      <ImageUploader
+        width="100px"
+        height="100px"
+        handleImage={handleImage}
+        label="image14"
+        onBinary={onBinary}
+        onDelete={deleteImage}
+        binaryData={images[selectedArea]?.[selectedFixture]?.["image14"]}
+        projectName={formData.projectName}
+        url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image14"]}
+      />
+    </div>
+
+    <div style={{ height: "6rem", flex: 1, display: "flex", justifyContent: "center" }}>
+      <ImageUploader
+        width="100px"
+        height="100px"
+        handleImage={handleImage}
+        label="image15"
+        onBinary={onBinary}
+        onDelete={deleteImage}
+        binaryData={images[selectedArea]?.[selectedFixture]?.["image15"]}
+        projectName={formData.projectName}
+        url={formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["image15"]}
+      />
+    </div>
+
+  </div>
+
+</div>
                                         </>
                                     )}
 

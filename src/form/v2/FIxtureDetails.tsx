@@ -1618,8 +1618,7 @@ const moveFixtureDown = () => {
 </FormRow>
 
 
-                            <FormRow label="IP Rating | IK Rating">
-  {/* IP RATING */}
+                            <FormRow label="IP Rating">
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const field = "IP Rating";
@@ -1653,30 +1652,16 @@ const moveFixtureDown = () => {
               onChange={(e) =>
                 setCustomInputs({ ...customInputs, [field]: e.target.value })
               }
-              style={{
-                flex: 1,
-                padding: "4px",
-                border: "1px solid #ccc",
-                borderRadius: "6px",
-              }}
-              autoFocus
+              style={{ flex: 1, padding: "4px" }}
             />
 
             <button
-              style={{
-                marginLeft: "6px",
-                padding: "4px 10px",
-                borderRadius: "6px",
-                cursor: "pointer",
-              }}
               onClick={() => {
                 const newValue = (customInputs[field] || "").trim();
                 if (!newValue) return;
 
-                // Save to fixture
                 handleFieldChange(field, newValue);
 
-                // Save globally
                 const existing = JSON.parse(localStorage.getItem("customIpRatings") || "[]");
                 if (!existing.includes(newValue)) {
                   localStorage.setItem(
@@ -1685,7 +1670,6 @@ const moveFixtureDown = () => {
                   );
                 }
 
-                // Clear input
                 setCustomInputs({ ...customInputs, [field]: "" });
               }}
             >
@@ -1699,13 +1683,10 @@ const moveFixtureDown = () => {
         <select
           value={ipRating}
           onChange={(e) => handleFieldChange(field, e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
         >
           <option value="">Select...</option>
           {options.map((opt, i) => (
-            <option key={i} value={opt}>
-              {opt}
-            </option>
+            <option key={i} value={opt}>{opt}</option>
           ))}
           <option value="Custom">Custom</option>
         </select>
@@ -1713,7 +1694,15 @@ const moveFixtureDown = () => {
     })()}
   </div>
 
-  {/* IK RATING */}
+  <input
+    type="checkbox"
+    checked={
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IP Rating-check"] === true
+    }
+    onChange={(e) => handleFieldChange("IP Rating-check", e.target.checked)}
+  />
+</FormRow>
+<FormRow label="IK Rating">
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const field = "IK Rating";
@@ -1737,6 +1726,7 @@ const moveFixtureDown = () => {
 
       const isCustom = ikRating === "Custom";
 
+      // ✅ CUSTOM INPUT
       if (isCustom) {
         return (
           <div style={{ display: "flex", width: "100%" }}>
@@ -1745,7 +1735,10 @@ const moveFixtureDown = () => {
               placeholder="Enter custom IK Rating"
               value={customInputs[field] || ""}
               onChange={(e) =>
-                setCustomInputs({ ...customInputs, [field]: e.target.value })
+                setCustomInputs({
+                  ...customInputs,
+                  [field]: e.target.value,
+                })
               }
               style={{
                 flex: 1,
@@ -1767,10 +1760,10 @@ const moveFixtureDown = () => {
                 const newValue = (customInputs[field] || "").trim();
                 if (!newValue) return;
 
-                // Save to fixture
+                // ✅ SAVE VALUE
                 handleFieldChange(field, newValue);
 
-                // Save globally
+                // ✅ SAVE TO LOCALSTORAGE
                 const existing = JSON.parse(localStorage.getItem("customIkRatings") || "[]");
                 if (!existing.includes(newValue)) {
                   localStorage.setItem(
@@ -1779,8 +1772,11 @@ const moveFixtureDown = () => {
                   );
                 }
 
-                // Clear
-                setCustomInputs({ ...customInputs, [field]: "" });
+                // ✅ CLEAR INPUT
+                setCustomInputs({
+                  ...customInputs,
+                  [field]: "",
+                });
               }}
             >
               OK
@@ -1789,11 +1785,12 @@ const moveFixtureDown = () => {
         );
       }
 
+      // ✅ NORMAL DROPDOWN
       return (
         <select
           value={ikRating}
           onChange={(e) => handleFieldChange(field, e.target.value)}
-          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+          style={{ padding: "4px", width: "100%" }}
         >
           <option value="">Select...</option>
           {options.map((opt, i) => (
@@ -1807,18 +1804,14 @@ const moveFixtureDown = () => {
     })()}
   </div>
 
-  {/* CHECKBOX */}
+  {/* ✅ CHECKBOX */}
   <input
     type="checkbox"
     checked={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[
-        "IP Rating | IK Rating-check"
-      ] === true
+      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["IK Rating-check"] === true
     }
-    onChange={(e) =>
-      handleFieldChange("IP Rating | IK Rating-check", e.target.checked)
-    }
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+    onChange={(e) => handleFieldChange("IK Rating-check", e.target.checked)}
+    style={{ marginLeft: "8px" }}
   />
 </FormRow>
 

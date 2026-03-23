@@ -40,18 +40,18 @@ const styles = StyleSheet.create({
         justifyContent: "flex-end"
     },
     subTitle: {
-        fontSize: 16
+        fontSize: 10
     },
     orangeDivider: {
         height: 2,
         width: "100%",
         backgroundColor: Colors.Orange,
-        marginBottom: 100
+        marginBottom: 70
     },
     blackDivider: {
         marginBottom: 2,
         marginTop: 1,
-        height: 2,
+        height: 1,
         width: "100%",
         backgroundColor: "black",
     },
@@ -668,7 +668,7 @@ const renderLayoutA = (props, getImage) => {
           <Image
             style={{
               width: "85%",      // ⭐ landscape look
-              maxHeight: 120,
+              maxHeight: 100,
               objectFit: "contain",
             }}
             src={bottomImages[0]}
@@ -1205,7 +1205,7 @@ export const MyDocument = (props) => {
     });
 
     // Calculate total pages
-    const totalPages = (selectedFixtureCount * 2) + 1; // +1 for cover page
+    const totalPages = (selectedFixtureCount * 2) + 1; 
 
     return (
         <PDFViewer showToolbar={true} style={styles.PDFViewer}>
@@ -1220,11 +1220,29 @@ export const MyDocument = (props) => {
                     {/* Top Section */}
                     <View style={{display: "flex", flexDirection: "row"}}>
                         <View style={[styles.titleContainer]}>
-                            <Text style={styles.title}>SPEC</Text>
+                            <Text style={{
+    fontSize: 20,
+    fontFamily: "Open Sans",
+    fontWeight: 700,
+    color: "#777777",
+    letterSpacing: 1,
+    marginTop: 10   
+}}>
+    SPEC
+</Text>
                             <Text style={styles.subTitle}>{formatDate(props.getValue('projectDate'))}</Text>
                         </View>
                         <View style={{flex: 1}}/>
-                        <Image style={{ height: 42 }} src={Images.dmBig} />
+                        <View style={{ justifyContent: "flex-end" }}>
+  <Image
+    style={{
+      height: 30,        
+      marginTop: 10,
+      marginRight: 5,      
+    }}
+    src={Images.dmBig}
+  />
+</View>
                     </View>
 
                     <View style={styles.orangeDivider}/>
@@ -1234,8 +1252,10 @@ export const MyDocument = (props) => {
   style={{
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 6,
-    marginLeft: 38,
+    justifyContent: "center",   
+    marginBottom: -5,
+    marginLeft: 18,
+    height: 25,              
   }}
 >
   <Text style={{ fontSize: 14 }}>
@@ -1263,7 +1283,7 @@ export const MyDocument = (props) => {
   }}
 >
   {/* LEFT SIDE */}
-  <View style={{ width: "55%", marginLeft: 65 }}>
+  <View style={{ width: "55%", marginLeft: 44.5 }}>
 <Text style={{ fontSize: 14, marginTop: 1 }}>
   AREA :{" "}
   <Text style={{ fontWeight: 700 }}>
@@ -1327,7 +1347,7 @@ export const MyDocument = (props) => {
                     <View
                         style={{
                             position: "absolute",
-                            bottom: 60,
+                            bottom: 40,
                             width: "100%",
                             justifyContent: "center",
                             alignItems: "center",

@@ -55,15 +55,17 @@ export const TopBarView = (props) => {
     return (
         <Container ref={toolbarRef} style={style.parent}>
             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
+                context.setPage("control schedule")
+            }}>Control schedule</button>
+            <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Test page")
             }}>Test page</button>
-
-             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
-                context.setPage("software")
-            }}>software</button>
             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Preview")
             }}>Preview PDF</button>
+            <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
+                context.setPage("software")
+            }}>software</button>
             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Proposal")
             }}>Proposal</button>

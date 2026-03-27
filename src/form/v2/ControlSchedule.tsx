@@ -1,7 +1,21 @@
 import React, { useState } from "react";
 import { Icons } from "../../assets/constants/Icons";
-
-type FormType = {
+ 
+type RowType = {
+  domain: string;
+  controlGroup: string;
+  circuit: string;
+  fixture: string;
+  qty: string;
+  units: string;
+  watt: string;
+  total: string;
+  controlType: string;
+  drivers: string;
+  driverWatt: string;
+  area: string;
+};
+ type FormType = {
   project: string;
   date: string;
   stage: string;
@@ -10,24 +24,26 @@ type FormType = {
   dwgRef: string;
   area: string;
   fixture: string;
-  controlSubSystem: string;  // Added new field
-  noOfControlPanels: string;  // Added new field
+  controlSubSystem: string;
+  noOfControlPanels: string;
+  rows: RowType[];   // ✅ ADD THIS LINE
 };
 
 const ControlSchedule: React.FC = () => {
 
   const [form, setForm] = useState<FormType>({
-    project: "",
-    date: "",
-    stage: "",
-    revision: "",
-    location: "",
-    dwgRef: "",
-    area: "",
-    fixture: "",
-    controlSubSystem: "",  // Initialize new field
-    noOfControlPanels: "",  // Initialize new field
-  });
+  project: "",
+  date: "",
+  stage: "",
+  revision: "",
+  location: "",
+  dwgRef: "",
+  area: "",
+  fixture: "",
+  controlSubSystem: "",
+  noOfControlPanels: "",
+  rows: [],   // ✅ ADD THIS
+});
 
   // ✅ CHANGED: now stores full project data
   const [projects, setProjects] = useState<FormType[]>([]);
@@ -45,6 +61,42 @@ const ControlSchedule: React.FC = () => {
 
   const isProjectSelected = !!form.project;
   const isAreaSelected = !!form.area;
+
+
+  const addRowFromForm = () => {
+  if (!form.project || !form.area || !form.fixture) {
+    alert("Fill required fields first");
+    return;
+  }
+
+  const newRow: RowType = {
+    domain: form.project,
+    controlGroup: "",
+    circuit: "",
+    fixture: form.fixture,
+    qty: "",
+    units: "",
+    watt: "",
+    total: "",
+    controlType: form.controlSubSystem,
+    drivers: form.noOfControlPanels,
+    driverWatt: "",
+    area: form.area,
+  };
+
+  const updatedForm = {
+    ...form,
+    rows: [...form.rows, newRow],
+  };
+
+  setForm(updatedForm);
+
+  const updatedProjects = projects.map(p =>
+    p.project === form.project ? updatedForm : p
+  );
+
+  setProjects(updatedProjects);
+};
 
   // ✅ IMPORTANT FIX
   const handleChange = (key: keyof FormType, value: string) => {
@@ -75,17 +127,18 @@ const ControlSchedule: React.FC = () => {
     }
 
     const newData: FormType = {
-      project: newProject,
-      date: "",
-      stage: "",
-      revision: "",
-      location: "",
-      dwgRef: "",
-      area: "",
-      fixture: "",
-      controlSubSystem: "",
-      noOfControlPanels: "",
-    };
+  project: newProject,
+  date: "",
+  stage: "",
+  revision: "",
+  location: "",
+  dwgRef: "",
+  area: "",
+  fixture: "",
+  controlSubSystem: "",
+  noOfControlPanels: "",
+  rows: [],   // ✅ ADD THIS
+};
 
     setProjects([...projects, newData]);
     setForm(newData); // ✅ auto select
@@ -103,33 +156,45 @@ const ControlSchedule: React.FC = () => {
 
     setProjects(projects.filter(p => p.project !== form.project));
     setForm({
-      project: "",
-      date: "",
-      stage: "",
-      revision: "",
-      location: "",
-      dwgRef: "",
-      area: "",
-      fixture: "",
-      controlSubSystem: "",
-      noOfControlPanels: "",
-    });
+  project: "",
+  date: "",
+  stage: "",
+  revision: "",
+  location: "",
+  dwgRef: "",
+  area: "",
+  fixture: "",
+  controlSubSystem: "",
+  noOfControlPanels: "",
+  rows: [],   // ✅ ADD THIS LINE
+});
     setIsEditingProject(false);
   };
 
   const handleEditSave = () => {
-    if (!form.project) {
-      alert("Select project first");
-      return;
-    }
+  if (!form.project) {
+    alert("Select project first");
+    return;
+  }
 
-    if (!isEditingProject) {
-      setIsEditingProject(true);
-    } else {
-      alert("Project Saved ✅");
-      setIsEditingProject(false);
-    }
-  };
+  if (!isEditingProject) {
+    // Start editing
+    setIsEditingProject(true);
+  } else {
+    // ✅ SAVE MODE
+
+    // 1. Update project in list
+    const updatedProjects = projects.map(p =>
+      p.project === form.project ? form : p
+    );
+    setProjects(updatedProjects);
+    
+    // 3. Exit edit mode
+    setIsEditingProject(false);
+
+    alert("Project Saved & Added to Table ✅");
+  }
+};
 
   // ================= AREA =================
 
@@ -176,6 +241,24 @@ const ControlSchedule: React.FC = () => {
   const handleDeleteFixture = () => {
     handleChange("fixture", "");
   };
+
+  const updateCell = (
+  rowIndex: number,
+  key: keyof RowType,
+  value: string
+) => {
+  const updatedRows = [...form.rows];
+  updatedRows[rowIndex][key] = value;
+
+  const updatedForm = { ...form, rows: updatedRows };
+  setForm(updatedForm);
+
+  const updatedProjects = projects.map(p =>
+    p.project === form.project ? updatedForm : p
+  );
+
+  setProjects(updatedProjects);
+};
 
   return (
     <div style={styles.wrapper}>
@@ -416,6 +499,48 @@ const ControlSchedule: React.FC = () => {
         </div>
 
       </div>
+
+      <div style={styles.tableWrapper}>
+  <table style={styles.table}>
+
+    <thead>
+      <tr>
+        {[
+          "Domain","Control Group","Elec. Circuit","Fixture Ref. Code",
+          "Fixture Qty","Units","Sys. Wattage","Total Load (W)",
+          "Control Type","No. of Drivers","Driver Wattage","Area"
+        ].map((h, i) => (
+          <th key={i} style={styles.th}>
+            <div style={styles.headerText}>{h}</div>
+          </th>
+        ))}
+      </tr>
+    </thead>
+
+    <tbody>
+      {form.rows.map((row, i) => (
+        <tr key={i}>
+          <td style={styles.td}><input value={row.domain} onChange={(e)=>updateCell(i,"domain",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.controlGroup} onChange={(e)=>updateCell(i,"controlGroup",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.circuit} onChange={(e)=>updateCell(i,"circuit",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.fixture} onChange={(e)=>updateCell(i,"fixture",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.qty} onChange={(e)=>updateCell(i,"qty",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.units} onChange={(e)=>updateCell(i,"units",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.watt} onChange={(e)=>updateCell(i,"watt",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.total} onChange={(e)=>updateCell(i,"total",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.controlType} onChange={(e)=>updateCell(i,"controlType",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.drivers} onChange={(e)=>updateCell(i,"drivers",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.driverWatt} onChange={(e)=>updateCell(i,"driverWatt",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.area} onChange={(e)=>updateCell(i,"area",e.target.value)} style={styles.cellInput}/></td>
+        </tr>
+      ))}
+    </tbody>
+
+  </table>
+  <button onClick={addRowFromForm}>
+  Add to Table
+</button>
+</div>
     </div>
   );
 };
@@ -499,5 +624,42 @@ rightLabel: {
   display: "flex",
   gap: 20,
   alignItems: "flex-start",
+},
+tableWrapper: {
+  marginTop: 30,
+  background: "#fff",
+  padding: 10,
+},
+
+table: {
+  borderCollapse: "collapse",
+  width: "100%",
+},
+
+th: {
+  border: "1px solid #cfcfcf",
+  background: "#e9e9e9",
+  width: 70,
+  height: 160,
+  verticalAlign: "bottom",
+},
+
+td: {
+  border: "1px solid #cfcfcf",
+  height: 40,
+},
+
+headerText: {
+  writingMode: "vertical-rl",
+  transform: "rotate(180deg)",
+},
+
+cellInput: {
+  width: "100%",
+  height: "100%",
+  border: "none",
+  outline: "none",
+  background: "transparent",
+  textAlign: "center",
 },
 };

@@ -775,6 +775,7 @@ const moveFixtureDown = () => {
     }
 
     const onEditProject = () => {
+      localStorage.setItem("pdfType", "fixture");
         setSaving(true)
         StartEditingItem(selectedProject, JSON.parse(projects.current[selectedProject].metadata), projects.current[selectedProject].version, "edit")
             .then(item => {

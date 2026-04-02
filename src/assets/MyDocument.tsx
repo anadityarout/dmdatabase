@@ -18,7 +18,6 @@ import {Images} from "../assets/constants/Images"
 import {getValueFromStorage, StorageKeys} from '../storage/StorageUtils';
 Font.registerHyphenationCallback(word => [word]);
 
-const SIZE = 300
 
 // Create styles
 const styles = StyleSheet.create({
@@ -28,10 +27,10 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.Orange
     },
     page: {
-        padding: 32,
-        height: SIZE * 1.414,
-        width: SIZE
-    },
+  padding: 32,
+  flex: 1,
+  flexDirection: "column"
+},
     title: {
         fontSize: 24
     },
@@ -94,7 +93,11 @@ const DetailPage = (props) => {
     const imageLayout = props.getValue("imageLayout") || "A";
 
     return (
-        <View>
+          <View style={{
+  height: "100%",
+  width: "100%",
+  position: "relative"
+}}>
             {/* Selected fixture indicator */}
             <View style={{ 
                 position: 'absolute', 
@@ -127,7 +130,7 @@ const DetailPage = (props) => {
             <View style={{flexDirection: "row"}}>
                 {/* Left Panel - Design Parameters */}
                 <View style={{width: "60%", flexDirection: "column", height: "100%"}}>
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                    <View style={{justifyContent: "flex-start", gap: 10}}>
                         <View style={{flexDirection: "row", justifyContent: "flex-end"}}>
                             <Text style={styles.titles}>{"Design Intent"}</Text>
@@ -154,7 +157,7 @@ const DetailPage = (props) => {
 
                     <Text
   style={{
-    marginTop: 4,
+    marginTop: 10,
     fontSize: 10,
     width: "100%",
     textAlign: "center",
@@ -248,7 +251,9 @@ const DetailPage = (props) => {
   <View style={{
     flexDirection: "row",
     marginLeft: 143,   // ← same alignment as header
-        marginTop: -6
+        marginTop: -6,
+         maxHeight: 80,
+  overflow: "hidden"
   }}>
 
     {/* Notes label */}
@@ -264,16 +269,15 @@ const DetailPage = (props) => {
 
     {/* Notes paragraph */}
     <Text style={{
-  width:568,
+  width: 568,
   fontFamily: "Open Sans",
   fontSize: 9,
-  fontWeight: 500,
   lineHeight: 1.3,
   textAlign: "left",
-  paddingRight: 4,
-  marginTop: 3,    
-  marginLeft: 8,   
-  color: "#090808",
+  marginTop: 3,
+  marginLeft: 8,
+   color: "#090808",
+  flexWrap: "wrap"   // ✅ IMPORTANT
 }}>
   {(props.getValue("Special Considerations") || "").toUpperCase()}
 </Text>
@@ -302,7 +306,7 @@ const DetailPage = (props) => {
 </Text>
 
                     
-                    <View style={{width: "100%", height: 2, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                     
                     {/* Fixture Info */}
                     <View style={{flexDirection: "row"}}>
@@ -355,7 +359,7 @@ const DetailPage = (props) => {
                         margin: 6.8
                     }}>{}</Text>
                     
-                    <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
+                    <View style={{width: "100%", height: 1,marginTop:1, backgroundColor: Colors.Grey}}/>
                     
                     {/* DYNAMIC IMAGE LAYOUT BASED ON SELECTION */}
                     {imageLayout === "A" ? renderLayoutA(props, getImage) : renderLayoutB(props, getImage)}
@@ -363,7 +367,14 @@ const DetailPage = (props) => {
             </View>
             
             {/* Footer */}
-            <View style={{marginTop: 16, padding: 0, flexDirection: "row", display: "flex", width: "100%"}}>
+            <View style={{
+  position: "absolute",
+  bottom: 10,
+  left: 0,
+  right: 0,
+  flexDirection: "row",
+  width: "100%"
+}}>
                 <View
                     style={{
                         height: 10,
@@ -914,7 +925,7 @@ const ImagePage = (props) => {
     const hasImage6 = hasImage(props, getImage, "image6");
 
     return (
-        <View>
+          <View style={{ flex: 1 }}>
             {/* Selected fixture indicator */}
             <View style={{ 
                 position: 'absolute', 
@@ -972,7 +983,7 @@ const ImagePage = (props) => {
   <View
     style={{
       width: "100%",
-      height: 300,
+      height: 350,
       justifyContent: "center",
       alignItems: "center",
       marginTop: 10,
@@ -1097,7 +1108,7 @@ const ImagePage = (props) => {
                 </View>
             </View>
             <View style={{
-  marginTop: (hasImage5 || hasImage6) ? 100 : 350,
+  marginTop: (hasImage5 || hasImage6) ? 70 : 430,
   padding: 0,
   flexDirection: "row",
   display: "flex",
@@ -1159,13 +1170,254 @@ const ImagePage = (props) => {
 
 // Create Document Component
 export const MyDocument = (props) => {
+    const pdfType = localStorage.getItem("pdfType");
+const controlData = JSON.parse(localStorage.getItem("pdfData") || "{}");
+
+  if (pdfType === "control" && controlData && controlData.rows) {
+  return (
+    <PDFViewer style={styles.PDFViewer} showToolbar={true}>
+      <Document>
+
+        {/* ✅ FIRST PAGE (HEADER ONLY) */}
+        <Page size="A4" orientation="landscape" style={{ padding: 40 }}>
+
+          <View style={{ width: "100%" }}>
+
+            {/* TOP ROW */}
+            <View style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "flex-start"
+            }}>
+
+              {/* LEFT */}
+              <View style={{ width: "60%" }}>
+                <Text style={{
+                  fontSize: 24,
+                  color: "#7a7a7a",
+                  fontWeight: 700
+                }}>
+                  control schedule
+                </Text>
+
+                <Text style={{
+                  fontSize: 10,
+                  marginTop: 6
+                }}>
+                  {formatDate(controlData.date)}
+                </Text>
+              </View>
+
+              {/* RIGHT LOGO */}
+              <Image
+                src={Images.dmBig}
+                style={{ width: 130,marginTop: 10, height: 30 }}
+              />
+
+            </View>
+
+            {/* ORANGE LINE */}
+            <View style={{
+              width: "100%",
+              height: 3,
+              backgroundColor: "#f15a24",
+              marginTop: 1
+            }}/>
+
+          </View>
+          {/* PROJECT + AREA + DWG */}
+<View style={{ marginTop: 80 }}>
+
+  <View style={{
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start"
+  }}>
+
+    {/* LEFT SIDE */}
+    <View style={{ width: "70%" }}>
+
+      {/* PROJECT */}
+      <Text style={{ fontSize: 12, marginLeft: 15}}>
+        PROJECT :{" "}
+        <Text style={{ fontWeight: 700 }}>
+          {(controlData.projectName || controlData.project || "").toUpperCase()}
+          {controlData.location ? `, ${controlData.location.toUpperCase()}` : ""}
+        </Text>
+      </Text>
+
+      {/* AREA */}
+      <Text style={{ fontSize: 12, marginTop: 4 , marginLeft: 38}}>
+        AREA :{" "}
+        <Text style={{ fontWeight: 700 }}>
+          {(controlData.area || "").toUpperCase()}
+        </Text>
+      </Text>
+
+      {/* REVISION */}
+      <Text style={{ fontSize: 10, marginTop: 2, marginLeft: 80}}>
+        (Revision {controlData.revision || "0"})
+      </Text>
+
+    </View>
+
+    {/* RIGHT SIDE */}
+    <View style={{ width: "30%" }}>
+      <Text style={{ fontSize: 10, textAlign: "right" }}>
+        dwg ref.
+      </Text>
+
+      <Text style={{ fontSize: 10, textAlign: "right", marginTop: 5 }}>
+        {controlData.dwgRef || ""}
+      </Text>
+    </View>
+
+  </View>
+
+  {/* BLACK LINE */}
+  <View style={{
+    height: 1,
+    backgroundColor: "black",
+    marginTop: -30
+  }}/>
+
+</View>
+        </Page>
+        <View style={{
+  position: "absolute",
+  bottom: -510,
+  right: -210,
+  alignItems: "flex-end"
+}}>
+
+  <Text style={{ fontSize: 10 }}>
+    3rd Floor Bhanot Apartment
+  </Text>
+
+  <Text style={{ fontSize: 10 }}>
+    4, Local Shopping Center
+  </Text>
+
+  <Text style={{ fontSize: 10 }}>
+    Pushpa Vihar New Delhi 62
+  </Text>
+
+  <Text style={{ fontSize: 10 }}>
+    Ph: +91-11-41827115
+  </Text>
+
+</View>
+
+        {/* ✅ SECOND PAGE */}
+<Page size="A4" orientation="landscape" style={{ padding: 20 }}>
+
+  {/* LEFT CONTENT (UNCHANGED) */}
+  <View>
+    <View style={{
+      width: "100%",
+      height: 1,
+      backgroundColor: "#bfbfbf",
+      marginTop: 30
+    }}/>
+
+    {/* PROJECT */}
+    <View style={{ flexDirection: "row", marginBottom: 4 }}>
+      <Text style={{ width: 60, fontSize: 10 }}>Project</Text>
+      <Text style={{ fontSize: 10, fontWeight: 700 }}>
+                  {(controlData.projectName || controlData.project || "").toUpperCase()}
+      </Text>
+    </View>
+
+    {/* LOCATION */}
+    <View style={{ flexDirection: "row", marginBottom: 4 }}>
+      <Text style={{ width: 60, fontSize: 10 }}>Location</Text>
+      <Text style={{ fontSize: 10, fontWeight: 700 }}>
+        {(controlData.location || "").toUpperCase()}
+      </Text>
+    </View>
+
+    {/* AREA */}
+    <View style={{ flexDirection: "row" }}>
+      <Text style={{ width: 60, fontSize: 10 }}>Area</Text>
+      <Text style={{ fontSize: 10, fontWeight: 700 }}>
+        {(controlData.area || "").toUpperCase()}
+      </Text>
+    </View>
+  </View>
+
+  {/* ✅ ADD THIS BLOCK (CSCH FIXED POSITION) */}
+  <View style={{
+    position: "absolute",
+    top: 50,
+    right: 20,
+    alignItems: "flex-end"
+  }}>
+
+    <View style={{
+      backgroundColor: "#bfbfbf",
+      width: 100,
+      height: 48,
+      justifyContent: "center",
+      alignItems: "center"
+    }}>
+      <Text style={{
+        fontSize: 18,
+        color: "#fff",
+        fontWeight: 700,
+        marginBottom: 4
+      }}>
+        CSCH
+      </Text>
+    </View>
+
+  </View>
+
+  {/* BOTTOM LINE */}
+  <View style={{
+    width: "100%",
+    height: 1,
+    backgroundColor: "#bfbfbf",
+    marginTop: 6
+  }}/>
+
+  <View style={{
+    width: "100%",
+    height: 1,
+    backgroundColor: "#bfbfbf",
+    marginTop: 10
+  }}/>
+  <View style={{ marginTop: 2 }}>
+
+  <Text style={{ fontSize: 14, fontWeight: 700 }}>
+    Control Sub System - {controlData.controlSubSystem || ""}
+  </Text>
+
+  <Text style={{ fontSize: 14, fontWeight: 700, marginTop: 2 }}>
+    No. of Control Panels - {controlData.noOfControlPanels || ""}
+  </Text>
+
+</View>
+
+  {/* TABLE */}
+  {controlData.rows?.map((row, i) => (
+    <Text key={i}>
+      {row.domain} | {row.controlGroup} | {row.fixture} | {row.qty} | {row.area}
+    </Text>
+  ))}
+
+</Page>
+
+      </Document>
+    </PDFViewer>
+  );
+}
     Font.register({
         family: "Open Sans",
         fonts: [
             {
                 src: OpenSansRegular,
                 fontWeight: 400,
-            },
+            }, 
             {
                 src: OpenSansBold,
                 fontWeight: 700,
@@ -1403,7 +1655,7 @@ export const MyDocument = (props) => {
                 </Page>
 
                 {/* If no fixtures at all, show message page */}
-                {selectedFixtureCount === 0 ? (
+                {pdfType !== "control" && selectedFixtureCount === 0 ? (
                     <Page
                         size="A4"
                         orientation="landscape"
@@ -1435,7 +1687,7 @@ export const MyDocument = (props) => {
                             </Text>
                         </View>
                     </Page>
-                ) : (
+                ) : pdfType !== "control" && (
                     /* Detail Pages for Selected Fixtures */
                     selectedAreas.map((area, areaIndex) => {
                         let fixtureIndexOffset = 0;

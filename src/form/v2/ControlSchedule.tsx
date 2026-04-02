@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Icons } from "../../assets/constants/Icons";
+import { PDFViewer } from "@react-pdf/renderer";
+import { MyDocument } from "../../assets/MyDocument";
  
 type RowType = {
   domain: string;
@@ -14,6 +16,7 @@ type RowType = {
   drivers: string;
   driverWatt: string;
   area: string;
+  OnTiming: string;
 };
  type FormType = {
   project: string;
@@ -42,11 +45,34 @@ const ControlSchedule: React.FC = () => {
   fixture: "",
   controlSubSystem: "",
   noOfControlPanels: "",
-  rows: [],   // ✅ ADD THIS
+  rows: [],   
 });
 
-  // ✅ CHANGED: now stores full project data
   const [projects, setProjects] = useState<FormType[]>([]);
+   useEffect(() => {
+  const savedProjects = localStorage.getItem("controlProjects");
+
+  if (!savedProjects) return;
+
+  try {
+    const parsed = JSON.parse(savedProjects);
+
+    const safeProjects = parsed
+      .map((p: any) => ({
+        ...p,
+        rows: Array.isArray(p.rows) ? p.rows : [],
+      }))
+      .filter((p: any) => p.project && p.project.trim() !== "");
+
+    setProjects(safeProjects);
+
+    if (safeProjects.length > 0) {
+      setForm(safeProjects[0]);
+    }
+  } catch (e) {
+    console.error("Error loading data", e);
+  }
+}, []);
 
   const [isEditingProject, setIsEditingProject] = useState(false);
 
@@ -70,18 +96,19 @@ const ControlSchedule: React.FC = () => {
   }
 
   const newRow: RowType = {
-    domain: form.project,
+    domain: "",
     controlGroup: "",
     circuit: "",
-    fixture: form.fixture,
+    fixture: "",
     qty: "",
     units: "",
     watt: "",
     total: "",
-    controlType: form.controlSubSystem,
-    drivers: form.noOfControlPanels,
+    controlType: "",
+    drivers: "",
     driverWatt: "",
-    area: form.area,
+    area: "",
+    OnTiming:"",
   };
 
   const updatedForm = {
@@ -98,14 +125,13 @@ const ControlSchedule: React.FC = () => {
   setProjects(updatedProjects);
 };
 
-  // ✅ IMPORTANT FIX
   const handleChange = (key: keyof FormType, value: string) => {
     const updatedForm = { ...form, [key]: value };
     setForm(updatedForm);
 
     // update inside project list
     const updatedProjects = projects.map(p =>
-      p.project === updatedForm.project ? updatedForm : p
+    p.project === form.project ? updatedForm : p
     );
 
     setProjects(updatedProjects);
@@ -137,11 +163,14 @@ const ControlSchedule: React.FC = () => {
   fixture: "",
   controlSubSystem: "",
   noOfControlPanels: "",
-  rows: [],   // ✅ ADD THIS
+  rows: [],   
 };
 
-    setProjects([...projects, newData]);
-    setForm(newData); // ✅ auto select
+    const updated = [...projects, newData];
+setProjects(updated);
+
+localStorage.setItem("controlProjects", JSON.stringify(updated));
+    setForm(newData); 
 
     setIsAddingProject(false);
   };
@@ -152,50 +181,70 @@ const ControlSchedule: React.FC = () => {
   };
 
   const deleteProject = () => {
-    if (!form.project) return;
+  if (!form.project) return;
 
-    setProjects(projects.filter(p => p.project !== form.project));
-    setForm({
-  project: "",
-  date: "",
-  stage: "",
-  revision: "",
-  location: "",
-  dwgRef: "",
-  area: "",
-  fixture: "",
-  controlSubSystem: "",
-  noOfControlPanels: "",
-  rows: [],   // ✅ ADD THIS LINE
-});
-    setIsEditingProject(false);
-  };
+  const updated = projects.filter(p => p.project !== form.project);
 
-  const handleEditSave = () => {
+  setProjects(updated);
+
+  localStorage.setItem("controlProjects", JSON.stringify(updated));
+
+  setForm({
+    project: "",
+    date: "",
+    stage: "",
+    revision: "",
+    location: "",
+    dwgRef: "",
+    area: "",
+    fixture: "",
+    controlSubSystem: "",
+    noOfControlPanels: "",
+    rows: [],
+  });
+
+  setIsEditingProject(false);
+};
+
+ const handleEditSave = () => {
   if (!form.project) {
     alert("Select project first");
     return;
   }
 
   if (!isEditingProject) {
-    // Start editing
     setIsEditingProject(true);
   } else {
-    // ✅ SAVE MODE
+    const saved = localStorage.getItem("controlProjects");
+    let existing = saved ? JSON.parse(saved) : [];
 
-    // 1. Update project in list
-    const updatedProjects = projects.map(p =>
-      p.project === form.project ? form : p
+    const index = existing.findIndex(
+      (p: any) => p.project === form.project
     );
-    setProjects(updatedProjects);
-    
-    // 3. Exit edit mode
+
+    if (index !== -1) {
+      existing[index] = { ...form };
+    } else {
+      existing.push({ ...form });
+    }
+
+    localStorage.setItem("controlProjects", JSON.stringify(existing));
+
+    setProjects(existing);
     setIsEditingProject(false);
 
-    alert("Project Saved & Added to Table ✅");
+    alert("Saved ");
   }
+
+  // ✅ ALWAYS SAVE FOR PDF (FIXED)
+const latestForm = {
+  ...form,
+  rows: [...form.rows],
 };
 
+localStorage.setItem("pdfData", JSON.stringify(latestForm));
+localStorage.setItem("pdfType", "control");
+};
   // ================= AREA =================
 
   const handleAddArea = () => {
@@ -254,8 +303,8 @@ const ControlSchedule: React.FC = () => {
   setForm(updatedForm);
 
   const updatedProjects = projects.map(p =>
-    p.project === form.project ? updatedForm : p
-  );
+  p.project === form.project ? updatedForm : p
+);
 
   setProjects(updatedProjects);
 };
@@ -279,15 +328,22 @@ const ControlSchedule: React.FC = () => {
                     <select
                       value={form.project}
                       onChange={(e) => {
-                        const selected = projects.find(p => p.project === e.target.value);
-                        if (selected) setForm(selected); // ✅ MAIN FIX
-                      }}
+  const selected = projects.find(p => p.project === e.target.value);
+
+  if (selected) {
+    setForm(selected);
+  }
+}}
                       style={styles.select}
                     >
                       <option value="" disabled>Select Project</option>
-                      {projects.map((p, i) => (
-                        <option key={i}>{p.project}</option>
-                      ))}
+                      {projects
+  .filter(p => p.project)
+  .map((p, i) => (
+  <option key={i} value={p.project}>
+    {p.project}
+  </option>
+))}
                     </select>
 
                     <button style={styles.iconBtn}>
@@ -508,7 +564,7 @@ const ControlSchedule: React.FC = () => {
         {[
           "Domain","Control Group","Elec. Circuit","Fixture Ref. Code",
           "Fixture Qty","Units","Sys. Wattage","Total Load (W)",
-          "Control Type","No. of Drivers","Driver Wattage","Area"
+          "Control Type","No. of Drivers","Driver Wattage","Area","On Timing"
         ].map((h, i) => (
           <th key={i} style={styles.th}>
             <div style={styles.headerText}>{h}</div>
@@ -518,7 +574,7 @@ const ControlSchedule: React.FC = () => {
     </thead>
 
     <tbody>
-      {form.rows.map((row, i) => (
+       {(form.rows || []).map((row, i) => (
         <tr key={i}>
           <td style={styles.td}><input value={row.domain} onChange={(e)=>updateCell(i,"domain",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.controlGroup} onChange={(e)=>updateCell(i,"controlGroup",e.target.value)} style={styles.cellInput}/></td>
@@ -532,6 +588,7 @@ const ControlSchedule: React.FC = () => {
           <td style={styles.td}><input value={row.drivers} onChange={(e)=>updateCell(i,"drivers",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.driverWatt} onChange={(e)=>updateCell(i,"driverWatt",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.area} onChange={(e)=>updateCell(i,"area",e.target.value)} style={styles.cellInput}/></td>
+          <td style={styles.td}><input value={row.OnTiming} onChange={(e)=>updateCell(i,"OnTiming",e.target.value)} style={styles.cellInput}/></td>
         </tr>
       ))}
     </tbody>
@@ -596,28 +653,28 @@ const styles: { [key: string]: React.CSSProperties } = {
   display: "flex",
   flexDirection: "column",
   gap: 15,
-  padding: 20,                  // ✅ same as left
-  border: "2px solid #e6cfa3",  // ✅ same border
-  borderRadius: 12,             // ✅ same rounded
-  background: "#f5deb3",        // ✅ same color
+  padding: 20,                  
+  border: "2px solid #e6cfa3", 
+  borderRadius: 12,             
+  background: "#f5deb3",        
   width: "350px",
 },
   rightField: {
   display: "flex",
-  alignItems: "center",   // ✅ SAME ROW
+  alignItems: "center",   
   gap: 10,
 },
 rightLabel: {
-  width: 160,           // ✅ cleaner alignment
-  fontWeight: 600,      // ✅ bold like left
-  whiteSpace: "nowrap", // ✅ no break
+  width: 160,           
+  fontWeight: 600,      
+  whiteSpace: "nowrap", 
 },
   rightInput: {
     padding: 6,
     border: "1px solid #777",
     borderRadius: 4,
     fontSize: 14,
-      flex: 1,   // ✅ ADD THIS
+      flex: 1,   
 
   },
   bottomWrapper: {

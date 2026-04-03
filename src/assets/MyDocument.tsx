@@ -567,14 +567,14 @@ const renderLayoutA = (props, getImage) => {
             </View>
             
             {/* Horizontal divider between Project Typified On and bottom images */}
-            {hasImage1 && (hasImage2 || hasImage3 || hasImage4) && (
+            {(hasImage2 || hasImage3 || hasImage4) && (
   <View
     style={{
       width: "100%",
       height: 1,
       backgroundColor: Colors.Grey,
-      marginTop: -5,    // ← moves divider UP
-      marginBottom: 2,
+      marginTop: 6,
+      marginBottom: 4,
     }}
   />
 )}

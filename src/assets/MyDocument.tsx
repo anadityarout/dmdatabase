@@ -514,7 +514,7 @@ const renderLayoutA = (props, getImage) => {
                 {/* Project Typified On Section */}
                 <View
   style={{
-    width: hasImage1 ? "50%" : "100%",
+   width: "50%",
     paddingRight: 8,
   }}
 >
@@ -541,16 +541,29 @@ const renderLayoutA = (props, getImage) => {
 
                 </View>
                 
-                {hasImage1 && (
-                    <>
-                        <View style={{width: 1, height: 180, backgroundColor: Colors.Grey, marginHorizontal: 8}}/>
-                        
-                        <View style={{width: "50%", justifyContent: "center", alignItems: "center"}}>
-                            <Image style={{maxHeight: 150, maxWidth: "80%", padding: 8}}
-                                   src={props.getValue("image1") == null ? getImage("image1") : S3BaseUrl + props.getValue("image1")}/>
-                        </View>
-                    </>
-                )}
+                {/* ALWAYS SHOW DIVIDER */}
+<View
+  style={{
+    width: 1,
+    backgroundColor: Colors.Grey,
+    marginHorizontal: 8,
+    height: hasImage1 ? 180 : 120
+  }}
+/>
+
+{/* IMAGE ONLY IF EXISTS */}
+{hasImage1 && (
+  <View style={{ width: "50%", justifyContent: "center", alignItems: "center" }}>
+    <Image
+      style={{ maxHeight: 150, maxWidth: "80%", padding: 8 }}
+      src={
+        props.getValue("image1")
+          ? S3BaseUrl + props.getValue("image1")
+          : getImage("image1")
+      }
+    />
+  </View>
+)}
             </View>
             
             {/* Horizontal divider between Project Typified On and bottom images */}

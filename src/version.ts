@@ -1,2 +1,2 @@
 // Auto-generated during build. Do not edit manually.
-export const APP_VERSION = '2026-04-01-21-05';
+export const APP_VERSION = '2026-04-02-21-15';

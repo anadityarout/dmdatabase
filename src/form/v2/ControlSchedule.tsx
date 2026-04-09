@@ -29,7 +29,7 @@ type RowType = {
   fixture: string;
   controlSubSystem: string;
   noOfControlPanels: string;
-  rows: RowType[];   // ✅ ADD THIS LINE
+  rows: RowType[];   
 };
 
 const ControlSchedule: React.FC = () => {
@@ -129,7 +129,6 @@ const ControlSchedule: React.FC = () => {
     const updatedForm = { ...form, [key]: value };
     setForm(updatedForm);
 
-    // update inside project list
     const updatedProjects = projects.map(p =>
     p.project === form.project ? updatedForm : p
     );
@@ -137,7 +136,6 @@ const ControlSchedule: React.FC = () => {
     setProjects(updatedProjects);
   };
 
-  // ================= PROJECT =================
 
   const handleAddProject = () => {
     setIsAddingProject(true);
@@ -236,7 +234,6 @@ localStorage.setItem("controlProjects", JSON.stringify(updated));
     alert("Saved ");
   }
 
-  // ✅ ALWAYS SAVE FOR PDF (FIXED)
 const latestForm = {
   ...form,
   rows: [...form.rows],
@@ -245,7 +242,7 @@ const latestForm = {
 localStorage.setItem("pdfData", JSON.stringify(latestForm));
 localStorage.setItem("pdfType", "control");
 };
-  // ================= AREA =================
+  
 
   const handleAddArea = () => {
     setIsAddingArea(true);
@@ -264,7 +261,6 @@ localStorage.setItem("pdfType", "control");
     setNewArea("");
   };
 
-  // ================= FIXTURE =================
 
   const handleAddFixture = () => {
     if (!form.area) {
@@ -291,22 +287,38 @@ localStorage.setItem("pdfType", "control");
     handleChange("fixture", "");
   };
 
-  const updateCell = (
+ const updateCell = (
   rowIndex: number,
   key: keyof RowType,
   value: string
 ) => {
   const updatedRows = [...form.rows];
+
+  // ✅ Update value first
   updatedRows[rowIndex][key] = value;
 
+  // ✅ ONLY auto calculate when qty or watt changes
+  if (key === "qty" || key === "watt") {
+    const qty = Number(updatedRows[rowIndex].qty);
+    const watt = Number(updatedRows[rowIndex].watt);
+
+    if (!isNaN(qty) && !isNaN(watt)) {
+      updatedRows[rowIndex].total = (qty * watt).toString();
+    }
+  }
+
   const updatedForm = { ...form, rows: updatedRows };
+
   setForm(updatedForm);
 
   const updatedProjects = projects.map(p =>
-  p.project === form.project ? updatedForm : p
-);
+    p.project === form.project ? updatedForm : p
+  );
 
   setProjects(updatedProjects);
+
+  localStorage.setItem("pdfData", JSON.stringify(updatedForm));
+  localStorage.setItem("pdfType", "control");
 };
 
   return (
@@ -336,7 +348,7 @@ localStorage.setItem("pdfType", "control");
 }}
                       style={styles.select}
                     >
-                      <option value="" disabled>Select Project</option>
+                      
                       {projects
   .filter(p => p.project)
   .map((p, i) => (
@@ -588,7 +600,33 @@ localStorage.setItem("pdfType", "control");
           <td style={styles.td}><input value={row.drivers} onChange={(e)=>updateCell(i,"drivers",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.driverWatt} onChange={(e)=>updateCell(i,"driverWatt",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.area} onChange={(e)=>updateCell(i,"area",e.target.value)} style={styles.cellInput}/></td>
-          <td style={styles.td}><input value={row.OnTiming} onChange={(e)=>updateCell(i,"OnTiming",e.target.value)} style={styles.cellInput}/></td>
+          <td
+  style={{
+    ...styles.td,
+    backgroundColor:
+      row.OnTiming === "A"
+        ? "#d4edda"
+        : row.OnTiming === "B"
+        ? "#fff3cd"
+        : row.OnTiming === "C"
+        ? "#cce5ff"
+        : row.OnTiming === "D"
+        ? "#f8d7da"
+        : "transparent",
+  }}
+>
+  <select
+    value={row.OnTiming}
+    onChange={(e) => updateCell(i, "OnTiming", e.target.value)}
+    style={styles.cellInput}
+  >
+    <option value="">Select</option>
+    <option value="A">A</option>
+    <option value="B">B</option>
+    <option value="C">C</option>
+    <option value="D">D</option>
+  </select>
+</td>
         </tr>
       ))}
     </tbody>
@@ -647,7 +685,6 @@ const styles: { [key: string]: React.CSSProperties } = {
     flex: 1,
     padding: 4,
   },
-  // Right section styles
   rightSection: {
   marginTop: 30,
   display: "flex",
@@ -686,6 +723,8 @@ tableWrapper: {
   marginTop: 30,
   background: "#fff",
   padding: 10,
+  maxHeight: "700px",   
+  overflowY: "auto",    
 },
 
 table: {
@@ -699,6 +738,9 @@ th: {
   width: 70,
   height: 160,
   verticalAlign: "bottom",
+  position: "sticky",  
+  top: 0,               
+  zIndex: 2,          
 },
 
 td: {
@@ -718,5 +760,6 @@ cellInput: {
   outline: "none",
   background: "transparent",
   textAlign: "center",
-},
+  appearance: "none", 
+}
 };

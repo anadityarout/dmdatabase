@@ -369,7 +369,7 @@ const DetailPage = (props) => {
             {/* Footer */}
             <View style={{
   position: "absolute",
-  bottom: 10,
+  bottom: 1,
   left: 0,
   right: 0,
   flexDirection: "row",
@@ -454,7 +454,6 @@ const hasImage = (props, getImage, imageId) => {
 
 // Helper function for Layout A
 const InfoRow = ({ label, value }) => {
-  if (!value) return null;
 
   return (
     <View
@@ -466,10 +465,10 @@ const InfoRow = ({ label, value }) => {
       {/* LEFT LABEL */}
       <Text
         style={{
-          width: "38%",
+          width: "40%",
           fontSize: 9,
           fontFamily: "Open Sans",
-          color: Colors.PdfSubtitles,
+          color: "#6d6d6d",
         }}
       >
         {label}
@@ -895,12 +894,13 @@ const renderLayoutB = (props, getImage) => {
                     <View style={{ width: "100%", height: 1, backgroundColor: Colors.Grey, marginVertical: 4 }} />
 
                     <View style={{
-                        width: "100%",
-                        flexDirection: "row",
-                        justifyContent: "center",
-                        gap: 20,
-                        alignItems: "center"
-                    }}>
+    width: "100%",
+    flexDirection: "row",
+    justifyContent: "flex-start",   // ✅ MOVE LEFT
+    alignItems: "center",
+    gap: 12,
+    paddingLeft: 10   // ✅ PUSH FROM LEFT EDGE (adjust if needed)
+}}>
 
                         
 
@@ -978,16 +978,14 @@ const ImagePage = (props) => {
                     </View>
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                     {/* Show the title only if user added one */}
-{props.getValue("Application Image Title") && (
-  <Text style={{
-    margin: 3,
-    fontSize: 10,
-    width: "100%",
-    textAlign: "center"
-  }}>
-    {props.getValue("Application Image Title")}
-  </Text>
-)}
+<Text style={{
+  margin: 3,
+  fontSize: 10,
+  width: "100%",
+  textAlign: "center",
+}}>
+  {props.getValue("Application Image Title") || "APPLICATION IMAGE"}
+</Text>
 
 
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
@@ -1079,16 +1077,14 @@ const ImagePage = (props) => {
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
 
                  {/* Show the title only if user added one */}
-{props.getValue("MANUFACTURER MOUNTING INSTRUCTIONS") && (
-  <Text style={{
-    margin: 3,
-    fontSize: 10,
-    width: "100%",
-    textAlign: "center"
-  }}>
-    {props.getValue("MANUFACTURER MOUNTING INSTRUCTIONS")}
-  </Text>
-)}
+<Text style={{
+  margin: 3,
+  fontSize: 10,
+  width: "100%",
+  textAlign: "center",
+}}>
+    {props.getValue("MANUFACTURER MOUNTING INSTRUCTIONS") || "MANUFACTURER MOUNTING INSTRUCTIONS"}
+</Text>
 
                     <View style={{width: "100%", height: 1, backgroundColor: Colors.Grey}}/>
                   {hasImage6 && (
@@ -1185,6 +1181,19 @@ const ImagePage = (props) => {
 export const MyDocument = (props) => {
     const pdfType = localStorage.getItem("pdfType");
 const controlData = JSON.parse(localStorage.getItem("pdfData") || "{}");
+const controlCode = generateControlCode(controlData);
+const grandTotalLoad = (controlData.rows || []).reduce((sum, row) => {
+  return sum + (parseFloat(row.total) || 0);
+}, 0);
+const timingColors: any = {
+  A: "#d4edda",
+  B: "#fff3cd",
+  C: "#cce5ff",
+  D: "#f8d7da",
+};
+ const hasOnTiming = (controlData.rows || []).some(
+  (row) => row.OnTiming && row.OnTiming !== ""
+);
 
   if (pdfType === "control" && controlData && controlData.rows) {
   return (
@@ -1207,7 +1216,7 @@ const controlData = JSON.parse(localStorage.getItem("pdfData") || "{}");
               <View style={{ width: "60%" }}>
                 <Text style={{
                   fontSize: 24,
-                  color: "#7a7a7a",
+                  color: "#565656",
                   fontWeight: 700
                 }}>
                   control schedule
@@ -1275,15 +1284,19 @@ const controlData = JSON.parse(localStorage.getItem("pdfData") || "{}");
     </View>
 
     {/* RIGHT SIDE */}
-    <View style={{ width: "30%" }}>
-      <Text style={{ fontSize: 10, textAlign: "right" }}>
-        dwg ref.
-      </Text>
+   <View style={{ width: "30%" }}>
+  
+  {/* LABEL */}
+  <Text style={{ fontSize: 10, marginLeft: 90 }}>
+    dwg ref.
+  </Text>
 
-      <Text style={{ fontSize: 10, textAlign: "right", marginTop: 5 }}>
-        {controlData.dwgRef || ""}
-      </Text>
-    </View>
+  {/* VALUE */}
+  <Text style={{ fontSize: 10, marginTop: 5, marginLeft: -20 }}>
+    {controlData.dwgRef || ""}
+  </Text>
+
+</View>
 
   </View>
 
@@ -1294,35 +1307,44 @@ const controlData = JSON.parse(localStorage.getItem("pdfData") || "{}");
     marginTop: -30
   }}/>
 
+</View> 
+<View
+  style={{
+    position: "absolute",
+    bottom: 30,
+    left: 0,
+    right: 0,
+    alignItems: "center"
+  }}
+>
+  <Text style={{ fontSize: 12, fontWeight: 700 }}>
+    {controlCode}
+  </Text>
 </View>
-        </Page>
-        <View style={{
+<View style={{
   position: "absolute",
-  bottom: -510,
-  right: -210,
+  bottom: 40,
+  right: 20,
   alignItems: "flex-end"
 }}>
-
   <Text style={{ fontSize: 10 }}>
     3rd Floor Bhanot Apartment
   </Text>
-
   <Text style={{ fontSize: 10 }}>
     4, Local Shopping Center
   </Text>
-
   <Text style={{ fontSize: 10 }}>
     Pushpa Vihar New Delhi 62
   </Text>
-
   <Text style={{ fontSize: 10 }}>
     Ph: +91-11-41827115
   </Text>
-
 </View>
+        </Page>
+        
 
         {/* ✅ SECOND PAGE */}
-<Page size="A4" orientation="landscape" style={{ padding: 20 }}>
+<Page size="A4" orientation="landscape" style={{ padding: 20, paddingBottom: 40 }}>
 
   {/* LEFT CONTENT (UNCHANGED) */}
   <View>
@@ -1412,11 +1434,818 @@ const controlData = JSON.parse(localStorage.getItem("pdfData") || "{}");
 </View>
 
   {/* TABLE */}
-  {controlData.rows?.map((row, i) => (
-    <Text key={i}>
-      {row.domain} | {row.controlGroup} | {row.fixture} | {row.qty} | {row.area}
-    </Text>
+  {/* ✅ HEADER (REPEATS EVERY PAGE) */}
+<View
+  fixed
+  style={{
+    flexDirection: "row",
+    marginTop: -40
+  }}
+>
+  {[
+    "Domain","Control Group","Elec. Circuit","Fixture Ref. Code",
+    "Fixture Qty","Units","Sys. Wattage","Total Load (W)",
+    "Control Type","No. of Drivers","Driver Wattage","Area","On Timing"
+  ].map((h, i) => (
+    <View
+      key={i}
+      style={{
+        width: 95,
+        height: 160,
+        justifyContent: "flex-end",
+        alignItems: "center",
+        paddingBottom: 80
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 10,
+          transform: "rotate(-90deg)",
+          width: 120,
+          textAlign: "left",
+        }}
+      >
+        {h}
+      </Text>
+    </View>
   ))}
+</View>
+
+{/* ✅ GREY BAR */}
+<View
+  fixed
+  style={{
+    width: "100%",
+    height: 5,
+    backgroundColor: "#bfbfbf",
+    marginTop: -20
+  }}
+/>
+{/* ✅ TABLE ROWS */}
+<View>
+  {(controlData.rows || []).map((row, i) => (
+  <View
+    key={i}
+    wrap={false}
+    style={{
+      flexDirection: "row",
+      borderBottom: "1px solid #9e9e9e",   // ✅ thin grey line like image
+      paddingVertical: 6,                  // ✅ spacing like image
+      alignItems: "center",
+    }}
+  >
+    
+    {[
+  row.domain,
+  row.controlGroup,
+  row.circuit,
+  row.fixture,
+  row.qty,
+  row.units,
+  row.watt,
+  row.total,
+  row.controlType,
+  row.drivers,
+  row.driverWatt,
+  row.area,
+  row.OnTiming
+].map((cell, j) => (
+  <View
+    key={j}
+    style={{
+      width: 95,
+      height: 28,
+      justifyContent: "center",
+      alignItems: "center",
+
+      // ⭐ COLOR ONLY FOR ON TIMING COLUMN
+      backgroundColor:
+        j === 12
+          ? timingColors[row.OnTiming] || "transparent"
+          : "transparent",
+    }}
+  >
+    <Text
+      style={{
+        fontSize: 9,
+        textAlign: "center",
+      }}
+    >
+      {cell || "-"}
+    </Text>
+  </View>
+))}
+  </View>
+))}
+</View>
+{/* ✅ TOTAL LOAD ROW */}
+<View
+  style={{
+    flexDirection: "row",
+    marginTop: -6,
+    paddingTop: 4,
+    paddingBottom: -4,                 // ✅ spacing
+    borderBottom: "1px solid #bfbfbf", // ✅ GREY DIVIDER
+    alignItems: "center",
+  }}
+>
+  {Array(13).fill("").map((_, j) => (
+    <View
+      key={j}
+      style={{
+        width: 95,
+        height: 28,
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
+      {/* TOTAL LOAD TEXT */}
+      {j === 6 && (
+        <Text style={{ fontSize: 10, fontWeight: 700 }}>
+          TOTAL LOAD
+        </Text>
+      )}
+
+      {/* TOTAL VALUE */}
+      {j === 7 && (
+        <Text style={{ fontSize: 10, fontWeight: 700 }}>
+          {grandTotalLoad}
+        </Text>
+      )}
+    </View>
+  ))}
+</View>
+<View style={{ marginTop: 6, paddingLeft: 10 }}>
+  
+  <Text style={{ fontSize: 8 }}>
+    * Please read general notes at the end of control schedule
+  </Text>
+
+  <Text style={{ fontSize: 8, marginTop: 2 }}>
+    * Electrical circuit "X" to be decided by electrical consultant / supplier / control supplier - shop drawings to be submitted
+  </Text>
+
+</View>
+ <View
+  fixed
+  style={{
+    position: "absolute",
+    bottom: 10,
+    left: 20,
+    right: 20,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+  }}
+>
+
+  {/* LEFT SIDE EMPTY */}
+  <View />
+
+  {/* RIGHT SIDE */}
+  <View style={{ alignItems: "flex-end" }}>
+
+    {/* PAGE NUMBER */}
+    <Text
+      style={{ fontSize: 8, marginBottom: 2 }}
+      render={({ pageNumber, totalPages }) =>
+        `Page ${pageNumber} / ${totalPages}`
+      }
+    />
+
+    {/* CODE + LOGO */}
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Text style={{ fontSize: 10, marginRight: 4 }}>
+        {controlCode}
+      </Text>
+
+      <Image
+        src={Images.dmSmall}
+        style={{ width: 22, height: 22 }}
+      />
+    </View>
+
+  </View>
+</View>
+</Page>
+ {hasOnTiming && (
+  <Page size="A4" orientation="landscape" style={{ padding: 20 }}>
+
+    {/* TOP HEADER (ADD THIS) */}
+<View style={{ marginTop: 10 }}>
+
+  {/* LINE */}
+  
+
+  {/* ROW 1 */}
+  <View style={{
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: -13
+  }}>
+    <Text style={{ fontSize: 10 }}>
+      Total Area Considered (approximately)
+    </Text>
+    <Text style={{ fontSize: 10, marginLeft: 40 }}>
+      sq.ft
+    </Text>
+  </View>
+  
+   <View style={{
+    width: "100%",
+    height: 1,
+    backgroundColor: "#bfbfbf"
+  }}/>
+
+  {/* ROW 2 */}
+  <View style={{
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 4
+  }}>
+    <Text style={{ fontSize: 10 }}>
+      LPD
+    </Text>
+    <Text style={{ fontSize: 10, marginLeft: 80 }}>
+      W/sq.ft (approx)
+    </Text>
+  </View>
+
+</View>
+
+    {/* TOP GREY LINE */}
+    <View style={{
+      width: "100%",
+      height: 1,
+      backgroundColor: "#bfbfbf",
+      marginTop: 10
+    }}/>
+
+    {/* NOTES */}
+    <View style={{ marginTop: 6 }}>
+      <Text style={{ fontSize: 8 }}>
+        *Please read general note at the end of control schedule
+      </Text>
+
+      <Text style={{ fontSize: 8, marginTop: 2 }}>
+        *Electrical circuit "X" to be decided by electrical consultant / supplier / control supplier - shop drawings to be submitted
+      </Text>
+    </View>
+
+    {/* TITLE */}
+    <Text style={{
+      fontSize: 10,
+      marginTop: 12,
+      fontWeight: 700
+    }}>
+      Astronomical Time Clock Required:
+    </Text>
+
+    {/* FIRST ROW */}
+   <View style={{
+  flexDirection: "row",
+  justifyContent: "space-between",
+  width: "100%",
+  marginTop: 10
+}}>
+
+  {/* A */}
+  {controlData.rows.some(r => r.OnTiming === "A") ? (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <View style={{ width: 40, height: 20, backgroundColor: "#e6cdb4" }} />
+      <Text style={{ fontSize: 8, marginLeft: 6 }}>
+        FROM DUSK TO MID NIGHT
+      </Text>
+    </View>
+  ) : (
+    <View />
+  )}
+
+  {/* C */}
+  {controlData.rows.some(r => r.OnTiming === "C") && (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <View style={{ width: 40, height: 20, backgroundColor: "#c4d3a1" }} />
+      <Text style={{ fontSize: 8, marginLeft: 6 }}>
+        FROM DUSK TO 11PM
+      </Text>
+    </View>
+  )}
+
+</View>
+    {/* SECOND ROW */}
+   <View style={{
+  flexDirection: "row",
+  justifyContent: "space-between",   // ⭐ KEY FIX
+  width: "100%",
+  marginTop: 10
+}}>
+
+  {/* B */}
+  {controlData.rows.some(r => r.OnTiming === "B") ? (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <View style={{ width: 40, height: 20, backgroundColor: "#9ec1cf" }} />
+      <Text style={{ fontSize: 8, marginLeft: 6 }}>
+        FROM TO
+      </Text>
+    </View>
+  ) : (
+    <View />   // ⭐ EMPTY SPACE HOLDER
+  )}
+
+  {/* D */}
+  {controlData.rows.some(r => r.OnTiming === "D") && (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <View style={{ width: 40, height: 20, backgroundColor: "#b3a3c9" }} />
+      <Text style={{ fontSize: 8, marginLeft: 6 }}>
+        FROM TO
+      </Text>
+    </View>
+  )}
+
+</View>
+    <View
+  fixed
+  style={{
+    position: "absolute",
+    bottom: 10,
+    left: 20,
+    right: 20,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+  }}
+>
+
+  {/* LEFT EMPTY */}
+  <View />
+
+  {/* RIGHT SIDE */}
+  <View style={{ alignItems: "flex-end" }}>
+
+    {/* PAGE NUMBER */}
+    <Text
+      style={{ fontSize: 8, marginBottom: 2 }}
+      render={({ pageNumber, totalPages }) =>
+        `Page ${pageNumber} / ${totalPages}`
+      }
+    />
+
+    {/* CODE + LOGO */}
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Text style={{ fontSize: 10, marginRight: 4 }}>
+        {controlCode}
+      </Text>
+
+      <Image
+        src={Images.dmSmall}
+        style={{ width: 22, height: 22 }}
+      />
+    </View>
+
+  </View>
+</View>
+  </Page>
+)}
+    <Page size="A4" orientation="landscape" style={{ padding: 25 }}>
+
+  {/* ================= GENERAL NOTES ================= */}
+  <Text style={{ fontSize: 11, fontWeight: 700 }}>
+    GENERAL NOTES
+  </Text>
+
+ <View style={{ marginTop: 6, paddingLeft: 10 }}>
+
+  {[
+    "The CONTROL SCHEDULE document gives group of light fittings to be controlled together. The Electrical Engineer shall be responsible for actual circuiting / installation drawings indicating DB panels required and size of wirings to be used.",
+    "Given below is an explanation of the terminology used in this document. We have considered the following losses for different lamp types; however the electrical consultant / control specialist to consider exact derating factor as required."
+  ].map((note, i) => (
+
+    <View key={i} style={{ flexDirection: "row", marginTop: 3 }}>
+      
+      {/* NUMBER */}
+      <Text style={{ width: 15, fontSize: 8 }}>
+        {i + 1}.
+      </Text>
+
+      {/* TEXT */}
+      <Text style={{ fontSize: 8, flex: 1, lineHeight: 1.4 }}>
+        {note}
+      </Text>
+
+    </View>
+
+  ))}
+
+</View>
+
+
+  {/* ================= TABLE WRAPPER ================= */}
+  <View style={{
+    width: "55%",
+    marginLeft: 30,
+    marginTop: 10
+  }}>
+
+    {/* TITLE */}
+    <View style={{
+      border: "1px solid #bfbfbf",
+      padding: 4,
+      alignItems: "center"
+    }}>
+      <Text style={{ fontSize: 10, letterSpacing: 4 }}>
+        C O N T R O L   T Y P E S
+      </Text>
+    </View>
+
+    {/* COMMON STYLES */}
+    {(() => {
+
+      const row = {
+        flexDirection: "row",
+        borderBottom: "1px solid #bfbfbf",
+      };
+
+      const col1 = {
+        width: 25,
+        fontSize: 8,
+        textAlign: "center",
+        borderRight: "1px solid #bfbfbf",
+        padding: 3,
+      };
+
+      const col2 = {
+        width: 60,
+        fontSize: 8,
+        fontWeight: 700,
+        borderRight: "1px solid #bfbfbf",
+        padding: 3,
+      };
+
+      const col3 = {
+        flex: 1,
+        fontSize: 8,
+        padding: 3,
+      };
+
+      return (
+        <>
+
+          {/* ================= TYPE 1 (FULL BLUE) ================= */}
+          <View style={{ border: "1px solid #bfbfbf", marginTop: 6 }}>
+
+  {/* HEADER (BLUE) */}
+  <View style={{
+    backgroundColor: "#b7c3cf",
+    padding: 4,
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={{ fontSize: 9, fontWeight: 700 }}>
+      TYPE 1 - CIRCUITS POWERED BY MCB (220V)
+    </Text>
+  </View>
+
+  {/* SUBTEXT (WHITE) */}
+  <View style={{
+    backgroundColor: "#ffffff",
+    padding: 3,
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={{ fontSize: 8 }}>
+      (not to be considered for lighting control system)
+    </Text>
+  </View>
+
+  {/* ROWS (LIGHT BLUE) */}
+  {[
+    ["1", "LS", "LOCAL SWITCH"],
+    ["2", "LD", "LOCAL DIMMING"],
+    ["3", "NSW", "SWITCHED AT NORMAL DB"],
+    ["4", "WL", "WIRELESS CONTROL (Bluetooth / WiFi / RF others)"],
+  ].map((r, i) => (
+    <View
+      key={i}
+      style={{
+        flexDirection: "row",
+        backgroundColor: "#d6e0ea",   // 🔥 LIGHT BLUE ROW
+        borderBottom: "1px solid #bfbfbf"
+      }}
+    >
+      <Text style={col1}>{r[0]}</Text>
+      <Text style={col2}>{r[1]}</Text>
+      <Text style={col3}>{r[2]}</Text>
+    </View>
+  ))}
+
+</View>
+
+          {/* ================= TYPE 2 (FULL GREEN) ================= */}
+          <View style={{ border: "1px solid #bfbfbf", marginTop: 6 }}>
+
+  {/* MAIN HEADER (GREEN) */}
+  <View style={{
+    backgroundColor: "#c4d0be",
+    padding: 4,
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={{ fontSize: 9, fontWeight: 700 }}>
+      TYPE 2 - CIRCUITS POWERED BY MCB VIA INTELLIGENT SWITCHING MODULES (220V)
+    </Text>
+  </View>
+
+  {/* ================= TYPE 2A ================= */}
+  <View style={{
+    backgroundColor: "#ffffff",
+    padding: 3,
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={{ fontSize: 8 }}>
+      TYPE 2A - No control wiring required
+    </Text>
+  </View>
+
+  {[
+    ["1", "SW", "SWITCHED"],
+    ["2", "PD", "PHASE CUT DIMMING / MAINS DIMMING (MD)"],
+  ].map((r, i) => (
+    <View key={i} style={{
+      flexDirection: "row",
+      backgroundColor: "#dfe8d9",   // 🔥 light green rows
+      borderBottom: "1px solid #bfbfbf"
+    }}>
+      <Text style={col1}>{r[0]}</Text>
+      <Text style={col2}>{r[1]}</Text>
+      <Text style={col3}>{r[2]}</Text>
+    </View>
+  ))}
+
+  {/* ================= TYPE 2B ================= */}
+  <View style={{
+    backgroundColor: "#ffffff",
+    padding: 3,
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={{ fontSize: 8 }}>
+      TYPE 2B - Extra 2core 1sq.mm wire required for control
+    </Text>
+  </View>
+
+  {[
+    ["1", "AD", "ANALOGUE DIMMING"],
+    ["2", "SPL", "SPECIAL"],
+  ].map((r, i) => (
+    <View key={i} style={{
+      flexDirection: "row",
+      backgroundColor: "#dfe8d9",
+      borderBottom: "1px solid #bfbfbf"
+    }}>
+      <Text style={col1}>{r[0]}</Text>
+      <Text style={col2}>{r[1]}</Text>
+      <Text style={col3}>{r[2]}</Text>
+    </View>
+  ))}
+
+  {/* ================= TYPE 2C ================= */}
+  <View style={{
+    backgroundColor: "#ffffff",
+    padding: 3,
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={{ fontSize: 8 }}>
+      TYPE 2C - CAT 5 / CAT 6 / 4core shielded wire required for control
+    </Text>
+  </View>
+
+  <View style={{
+    flexDirection: "row",
+    backgroundColor: "#dfe8d9",
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={col1}>1</Text>
+    <Text style={col2}>DMX</Text>
+    <Text style={col3}>DMX CONTROL/SPECIAL</Text>
+  </View>
+
+  {/* ================= TYPE 2D ================= */}
+  <View style={{
+    backgroundColor: "#ffffff",
+    padding: 3,
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={{ fontSize: 8 }}>
+      TYPE 2D - 2core 1/1.5sq.mm wire required (recommended upto 55 drivers on each DALI loop)
+    </Text>
+  </View>
+
+  <View style={{
+    flexDirection: "row",
+    backgroundColor: "#dfe8d9",
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={col1}>1</Text>
+    <Text style={col2}>DALI</Text>
+    <Text style={col3}>
+      DIGITAL ADDRESSABLE LIGHTING INTERFACE
+    </Text>
+  </View>
+
+</View>
+
+          {/* ================= TYPE 3 (GREY) ================= */}
+         <View style={{ border: "1px solid #bfbfbf", marginTop: 6 }}>
+
+  {/* HEADER (GREY) */}
+  <View style={{
+    backgroundColor: "#dddddd",
+    padding: 4,
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={{ fontSize: 9, fontWeight: 700 }}>
+      TYPE 3 - CIRCUITS POWERED BY POE SWITCHES (LV)
+    </Text>
+  </View>
+
+  {/* ROW (SAME GREY) */}
+  <View style={{
+    flexDirection: "row",
+    backgroundColor: "#dddddd",   // 🔥 SAME AS HEADER
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={col1}>1</Text>
+    <Text style={col2}>POE</Text>
+    <Text style={col3}>
+      ETHERNET / WIRE SPECIFIED BY MANUFACTURER
+    </Text>
+  </View>
+
+</View>
+          {/* ================= FOOT (PEACH) ================= */}
+          <View style={{ border: "1px solid #bfbfbf", marginTop: 6 }}>
+
+  {/* ROW 1 */}
+  <View style={{
+    flexDirection: "row",
+    backgroundColor: "#e6c7b2",   // 🔥 exact peach
+    borderBottom: "1px solid #bfbfbf"
+  }}>
+    <Text style={col1}></Text>   {/* empty column like image */}
+    <Text style={col2}>e</Text>
+    <Text style={col3}>EMERGENCY CIRCUIT</Text>
+  </View>
+
+  {/* ROW 2 */}
+  <View style={{
+    flexDirection: "row",
+    backgroundColor: "#e6c7b2",
+  }}>
+    <Text style={col1}></Text>
+    <Text style={col2}>t</Text>
+    <Text style={col3}>TIME BASED CIRCUIT</Text>
+  </View>
+
+</View>
+
+        </>
+      );
+    })()}
+
+  </View>
+   <View style={{ marginTop: 6, paddingLeft: 10 }}>
+
+  {[
+    { no: "3.", text: "Control system shall be be provide with astronominomic time clock." },
+    { no: "4.", text: "AV interface device as required. verify interface requirements with AV contractor as required." },
+    { no: "5.", text: "Dimmer racks shall be provided with minimum 5% spare dimmer modules." }
+  ].map((item, i) => (
+
+    <View key={i} style={{ flexDirection: "row", marginTop: 4 }}>
+      
+      {/* NUMBER */}
+      <Text style={{ width: 20, fontSize: 9 }}>
+        {item.no}
+      </Text>
+
+      {/* TEXT */}
+      <Text style={{ fontSize: 9, flex: 1, lineHeight: 1.4 }}>
+        {item.text}
+      </Text>
+
+    </View>
+
+  ))}
+
+</View>
+ <View
+  fixed
+  style={{
+    position: "absolute",
+    bottom: 10,
+    left: 20,
+    right: 20,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+  }}
+>
+
+  {/* LEFT EMPTY */}
+  <View />
+
+  {/* RIGHT SIDE */}
+  <View style={{ alignItems: "flex-end" }}>
+
+    {/* PAGE NUMBER */}
+    <Text
+      style={{ fontSize: 8, marginBottom: 2 }}
+      render={({ pageNumber, totalPages }) =>
+        `Page ${pageNumber} / ${totalPages}`
+      }
+    />
+
+    {/* CODE + LOGO */}
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Text style={{ fontSize: 10, marginRight: 4 }}>
+        {controlCode}
+      </Text>
+
+      <Image
+        src={Images.dmSmall}
+        style={{ width: 22, height: 22 }}
+      />
+    </View>
+
+  </View>
+</View>
+</Page>
+<Page size="A4" orientation="landscape" style={{ padding: 25 }}>
+  {/* NOTES LIST */}
+  <View style={{ marginTop: 10, paddingLeft: 20 }}>
+
+  {[
+    { no: "6.", text: "Dimmer rack dimensions will vary from manufacturer. Provide minimum 300mm clear zone all around dimmer rack for trunking / ventilation as required. Control system shall be capable of being set-up by poratble lap-top computer, for programming of preset lighting levels, time clock funstions, off-line storage of systems disks, etc. System" },
+    { no: "7.", text: "Shall utilize MS Windows based software as required as per the control schedule. Control System manufactures shall ensures that their respective dimmer modules are derated for loads as required " },
+    { no: "8.", text:"Compatibility of the ballasts, transformers, drivers and control system to be checked by the controls system supplier / installer"},
+    { no: "9.", text: "If total load per circuit exceeds more than 300 W consultant/designer. However, if required circuit may be broken into smaller electrical circuits as per electrical conultant / designer . However as per control schedule or lighting design requirement these circuits must be treated as single control circuit group" },
+    { no: "10.", text: "For luminaires assumed driver losses of 3W per driver / per fixture. Driver of suitable wattage to be as per fixture - assumed 1 driver per fixture." },
+    { no: "11.", text: "Wherever DALI controllability is applicable, DALI 2 TYPE 8 control be provided." },
+    { no: "12.", text: "All keypads / control panels on the same sub system to be interconnected on a daisy chain to the automation DB." },
+    { no: "13.", text: "For linear LED profiles, assumed 1 driver every 5mtrs + losses upto 2W per mtr." },
+    { no: "", text: "For wattages 1-10W/m assumed driver wattage of 75W." },
+    { no: "", text: "For wattages 11-20W/m assumed driver wattage of 150W." },
+    { no: "", text: "For wattages 21-30W/m assumed driver wattage of 200W." }
+  ].map((item, i) => (
+
+    <View key={i} style={{ flexDirection: "row", marginBottom: 4 }}>
+      
+      {/* NUMBER */}
+      <Text style={{ width: 25, fontSize: 9 }}>
+        {item.no}
+      </Text>
+
+      {/* TEXT */}
+      <Text style={{ fontSize: 9, flex: 1, lineHeight: 1.4 }}>
+        {item.text}
+      </Text>
+
+    </View>
+
+  ))}
+
+</View>
+  {/* FOOTER (same as your other pages) */}
+  <View
+    fixed
+    style={{
+      position: "absolute",
+      bottom: 10,
+      left: 20,
+      right: 20,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-end",
+    }}
+  >
+    <View />
+
+    <View style={{ alignItems: "flex-end" }}>
+      <Text
+        style={{ fontSize: 8, marginBottom: 2 }}
+        render={({ pageNumber, totalPages }) =>
+          `Page ${pageNumber} / ${totalPages}`
+        }
+      />
+
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Text style={{ fontSize: 10, marginRight: 4 }}>
+          {controlCode}
+        </Text>
+
+        <Image
+          src={Images.dmSmall}
+          style={{ width: 22, height: 22 }}
+        />
+      </View>
+    </View>
+  </View>
 
 </Page>
 
@@ -1779,4 +2608,40 @@ const formatDate = (dateString) => {
     date.setHours(date.getHours() + 8);
 
     return date.toLocaleDateString("en-US", {year: "numeric", month: "long", day: "numeric"});
+};
+const generateControlCode = (data) => {
+  const dateObj = new Date(data.date || new Date());
+
+  const dd = String(dateObj.getDate()).padStart(2, "0");
+  const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const yy = String(dateObj.getFullYear()).slice(-2);
+
+  const revision = data.revision || "0";
+
+  const projectInitial = (data.projectName || data.project || "")
+    .split(/\s|,/)
+    .filter(Boolean)
+    .map(w => w.charAt(0))
+    .join("")
+    .toUpperCase();
+
+  const cleanArea = (data.area || "")
+    .split("(")[0]
+    .trim()
+    .toLowerCase();
+
+  const areaShort = cleanArea.slice(0, 3).toUpperCase();
+
+  const areaCode = (() => {
+    if (cleanArea === "interior") return "106";
+    if (cleanArea === "cover") return "0";
+    if (cleanArea === "facade") return "206";
+    if (cleanArea === "landscape") return "306";
+    if (cleanArea === "combined") return "406";
+    return "-";
+  })();
+
+  const stage = data.stage || "S1";
+
+  return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
 };

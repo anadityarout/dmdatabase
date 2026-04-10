@@ -1,6 +1,14 @@
 ﻿// @ts-nocheck
 import { getValueFromStorage, setValueInStorage, StorageKeys } from "../storage/StorageUtils";
 
+// ✅ Safe normalize — always makes metadata a STRING
+const normalizeProject = (project) => ({
+    ...project,
+    metadata: typeof project.metadata === "object"
+        ? JSON.stringify(project.metadata)
+        : project.metadata
+});
+
 export const GetAllProjects = async (cacheOverride) => {
     if (cacheOverride) {
         return [...JSON.parse(getValueFromStorage(StorageKeys.fixtures, []))]
@@ -17,24 +25,22 @@ export const GetAllProjects = async (cacheOverride) => {
 
     const responseJson = await response.json();
 
-    setValueInStorage(StorageKeys.fixtures, JSON.stringify(responseJson))
-    return responseJson;
+    // ✅ FIX: Normalize every project's metadata to always be a string
+    const normalized = responseJson.map(normalizeProject);
+
+    setValueInStorage(StorageKeys.fixtures, JSON.stringify(normalized));
+    return normalized;
 }
 
 export const StartEditingItem = async (id, metadata, version, action) => {
     console.log("🚨 DEBUG: Creating new project", id);
     
-    // Fix 1: Don't modify the original object
-    const metadataToSend = {
-        ...metadata
-    };
+    const metadataToSend = { ...metadata };
     
-    // Fix 2: Make sure images exists
     if (!metadataToSend.images) {
         metadataToSend.images = {};
     }
     
-    // Fix 3: Create the exact payload the API expects
     const payload = {
         id: id,
         currentAction: action,
@@ -72,7 +78,8 @@ export const StartEditingItem = async (id, metadata, version, action) => {
 
         if (responseJson.version !== undefined) {
             console.log("✅ Project created successfully!");
-            return responseJson;
+            // ✅ FIX: Normalize metadata before returning
+            return normalizeProject(responseJson);
         } else {
             console.error("❌ API Error:", responseJson);
             throw new Error(responseJson.message || "Failed to create project");
@@ -119,4 +126,3 @@ export const DeleteItem = async (id) => {
 
     return response.ok;
 }
-

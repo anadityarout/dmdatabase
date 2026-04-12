@@ -24,7 +24,8 @@ export const UploadFiles = async (name, file) => {
         Bucket: "fixture-db-files",
         Key: name,
         Body: await file.arrayBuffer(),
-        ACL: "public-read"
+        ACL: "public-read",
+        ContentType: file.type || "image/jpeg"
     });
 
     await client.send(command);

@@ -467,6 +467,8 @@ const DetailPage = (props) => {
 // Image prefetch cache to avoid renderer fetch issues in some browsers
 const imageBlobCache = new Map();
 const imageFetchInFlight = new Map();
+const EMPTY_IMAGE_DATA_URL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+const IMAGE_FETCH_SESSION_KEY = String(Date.now());
 
 const buildImageUrl = (raw) => {
     if (raw == null || raw === "") return null;
@@ -477,20 +479,32 @@ const buildImageUrl = (raw) => {
     if (trimmed.startsWith("data:") || trimmed.startsWith("blob:")) return trimmed;
 
     const full = /^https?:\/\//i.test(trimmed) ? trimmed : S3BaseUrl + trimmed;
-    return encodeURI(full);
+    const separator = full.includes("?") ? "&" : "?";
+    return encodeURI(`${full}${separator}pdfFetch=${IMAGE_FETCH_SESSION_KEY}`);
 };
 
 const prefetchImage = async (url) => {
+    if (!url || imageBlobCache.has(url) || imageFetchInFlight.has(url)) {
+        return;
+    }
 
     const p = (async () => {
         try {
-            const res = await fetch(url, { mode: "cors" });
+            console.log("[pdf] prefetch start", url);
+            const res = await fetch(url, { mode: "cors", cache: "no-store" });
             if (!res.ok) {
+                console.warn("[pdf] prefetch non-200", res.status, url);
                 return;
             }
             const blob = await res.blob();
-            const blobUrl = URL.createObjectURL(blob);
-            imageBlobCache.set(url, blobUrl);
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+            imageBlobCache.set(url, dataUrl);
+            console.log("[pdf] prefetch cached", url, dataUrl?.slice?.(0, 32));
         } catch (err) {
             console.error("[pdf] prefetchImage: fetch failed", url, err);
         }
@@ -509,7 +523,12 @@ const resolveImageSrc = (raw, fallback) => {
     if (!built) return fallback;
 
     const cached = imageBlobCache.get(built);
-    return cached || built;
+    if (!cached) {
+        console.log("[pdf] resolveImageSrc placeholder", built);
+    } else {
+        console.log("[pdf] resolveImageSrc cached", built, cached.slice(0, 32));
+    }
+    return cached || EMPTY_IMAGE_DATA_URL;
 };
 // Helper function to check if image exists
 const hasImage = (props, getImage, imageId) => {
@@ -1278,6 +1297,66 @@ const timingColors: any = {
  const hasOnTiming = (controlData.rows || []).some(
   (row) => row.OnTiming && row.OnTiming !== ""
 );
+
+    const selectedFixtures = getSelectedFixtures();
+    let selectedFixtureCount = 0;
+    const selectedAreas = [];
+    const showAllFixtures = Object.keys(selectedFixtures).length === 0;
+
+    if (pdfType !== "control") {
+        props.getValue("areas")?.keys.forEach(areaName => {
+            const areaFixtures = props.getValue("areas").values[areaName].fixtures.keys;
+            let selectedInArea = [];
+
+            if (showAllFixtures) {
+                selectedInArea = areaFixtures;
+            } else {
+                selectedInArea = areaFixtures.filter(fixture => selectedFixtures[fixture]);
+            }
+
+            if (selectedInArea.length > 0) {
+                selectedAreas.push({
+                    name: areaName,
+                    fixtures: selectedInArea
+                });
+                selectedFixtureCount += selectedInArea.length;
+            }
+        });
+    }
+
+    const totalPages = (selectedFixtureCount * 2) + 1;
+    const allImageUrls = selectedAreas.flatMap(area =>
+        area.fixtures.flatMap(reference => {
+            const fixtureData = props.getValue("areas").values[area.name].fixtures.values[reference];
+            return [
+                "image1", "image2", "image3", "image4", "image5", "image6",
+                "image7", "image8", "image9", "image10", "image11", "image12",
+                "image13", "image14", "image15"
+            ]
+                .map(key => buildImageUrl(fixtureData[key]))
+                .filter(Boolean);
+        })
+    );
+    const [, setAssetsTick] = React.useState(0);
+    const assetsReady = pdfType === "control" || allImageUrls.every(url => imageBlobCache.has(url));
+
+    React.useEffect(() => {
+        if (pdfType === "control" || allImageUrls.length === 0 || assetsReady) {
+            return;
+        }
+
+        allImageUrls.forEach(prefetchImage);
+
+        const timer = window.setInterval(() => {
+            if (allImageUrls.every(url => imageBlobCache.has(url))) {
+                setAssetsTick(t => t + 1);
+            }
+        }, 150);
+
+        return () => {
+            window.clearInterval(timer);
+        };
+    }, [pdfType, assetsReady, allImageUrls.join("|")]);
 
   if (pdfType === "control" && controlData && controlData.rows) {
   return (
@@ -2351,43 +2430,28 @@ const timingColors: any = {
         ]
     });
 
-    // Get selected fixtures from storage
-    const selectedFixtures = getSelectedFixtures();
-    
-    // Calculate which fixtures are selected and organize them by area
-    let selectedFixtureCount = 0;
-    const selectedAreas = [];
-    
-    // If no fixtures are selected, show all fixtures (backward compatibility)
-    const showAllFixtures = Object.keys(selectedFixtures).length === 0;
-    
-    props.getValue("areas")?.keys.forEach(areaName => {
-        const areaFixtures = props.getValue("areas").values[areaName].fixtures.keys;
-        let selectedInArea = [];
-        
-        if (showAllFixtures) {
-            // Show all fixtures if none are selected
-            selectedInArea = areaFixtures;
-        } else {
-            // Show only selected fixtures
-            selectedInArea = areaFixtures.filter(fixture => selectedFixtures[fixture]);
-        }
-        
-        if (selectedInArea.length > 0) {
-            selectedAreas.push({
-                name: areaName,
-                fixtures: selectedInArea
-            });
-            selectedFixtureCount += selectedInArea.length;
-        }
-    });
-
-    // Calculate total pages
-    const totalPages = (selectedFixtureCount * 2) + 1; 
-
     return (
         <PDFViewer showToolbar={true} style={styles.PDFViewer}>
-            <Document>
+            <Document key={assetsReady ? "assets-ready" : "assets-loading"}>
+                {!assetsReady ? (
+                    <Page
+                        size="A4"
+                        orientation="landscape"
+                        style={styles.page}
+                        stage={props.getValue("stage")}
+                    >
+                        <View style={{
+                            flex: 1,
+                            justifyContent: "center",
+                            alignItems: "center"
+                        }}>
+                            <Text style={{ fontSize: 14, color: "#666" }}>
+                                Loading PDF assets...
+                            </Text>
+                        </View>
+                    </Page>
+                ) : (
+                    <>
                 {/* Cover Page - Always show */}
                 <Page
                     size="A4"
@@ -2676,6 +2740,8 @@ const timingColors: any = {
                             );
                         });
                     })
+                )}
+                    </>
                 )}
 
             </Document>

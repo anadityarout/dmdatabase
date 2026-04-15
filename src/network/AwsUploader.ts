@@ -18,8 +18,8 @@ const client = new S3Client({
 
 export const S3BaseUrl = "https://fixture-db-files.s3.amazonaws.com/"
 
-export const UploadFiles = async (name, file) => {
-    name = name + "-" + Date.now()
+export const UploadFiles = async (name, file: File) => {
+    name = name + "-" + Date.now() + "-" + file.name
     const command = new PutObjectCommand({
         Bucket: "fixture-db-files",
         Key: name,

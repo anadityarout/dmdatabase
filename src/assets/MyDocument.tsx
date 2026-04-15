@@ -92,6 +92,27 @@ const DetailPage = (props) => {
     // Get imageLayout from fixture data
     const imageLayout = props.getValue("imageLayout") || "A";
 
+    const detailImageValues = [
+        "image1","image2","image3","image4",
+        "image7","image8","image9",
+        "image10","image11","image12","image13","image14","image15"
+    ].map(k => props.getValue(k));
+
+    const [, setPrefetchTick] = React.useState(0);
+
+    React.useEffect(() => {
+        const urls = detailImageValues
+            .map(buildImageUrl)
+            .filter(Boolean);
+
+        let active = true;
+        Promise.all(urls.map(prefetchImage)).then(() => {
+            if (active) setPrefetchTick(t => t + 1);
+        });
+
+        return () => { active = false; };
+    }, detailImageValues);
+
     return (
           <View style={{
   height: "100%",
@@ -185,7 +206,7 @@ const DetailPage = (props) => {
                             const values = items.map(finalItem => {
                                 const value = props.getValue(finalItem.trim());
                                 if (value) {
-                                    return value + (item === "T Ambient | T Maximum" ? "°C" : "");
+                                    return value + (item === "T Ambient | T Maximum" ? "?C" : "");
                                 } else {
                                     return null;
                                 }
@@ -232,7 +253,7 @@ const DetailPage = (props) => {
   <Text style={{
     fontSize: 9,
     fontFamily: "Open Sans",
-    marginLeft: 22,   // ← matches your circled value
+    marginLeft: 22,   // ? matches your circled value
     marginBottom: 2,
     marginTop: -6,
     color: Colors.PdfSubtitles,  
@@ -250,7 +271,7 @@ const DetailPage = (props) => {
   {/* Notes row */}
   <View style={{
     flexDirection: "row",
-    marginLeft: 143,   // ← same alignment as header
+    marginLeft: 143,   // ? same alignment as header
         marginTop: -6,
          maxHeight: 80,
   overflow: "hidden"
@@ -258,7 +279,7 @@ const DetailPage = (props) => {
 
     {/* Notes label */}
     <Text style={{
-      width: 64,       // ← matches circled 64
+      width: 64,       // ? matches circled 64
       fontFamily: "Open Sans",
       fontSize: 9,
       paddingTop: 2,
@@ -277,7 +298,7 @@ const DetailPage = (props) => {
   marginTop: 3,
   marginLeft: 8,
    color: "#090808",
-  flexWrap: "wrap"   // ✅ IMPORTANT
+  flexWrap: "wrap"   // ? IMPORTANT
 }}>
   {(props.getValue("Special Considerations") || "").toUpperCase()}
 </Text>
@@ -443,6 +464,53 @@ const DetailPage = (props) => {
     )
 }
 
+// Image prefetch cache to avoid renderer fetch issues in some browsers
+const imageBlobCache = new Map();
+const imageFetchInFlight = new Map();
+
+const buildImageUrl = (raw) => {
+    if (raw == null || raw === "") return null;
+    if (typeof raw !== "string") return null;
+
+    const trimmed = raw.trim();
+    if (trimmed === "") return null;
+    if (trimmed.startsWith("data:") || trimmed.startsWith("blob:")) return trimmed;
+
+    const full = /^https?:\/\//i.test(trimmed) ? trimmed : S3BaseUrl + trimmed;
+    return encodeURI(full);
+};
+
+const prefetchImage = async (url) => {
+
+    const p = (async () => {
+        try {
+            const res = await fetch(url, { mode: "cors" });
+            if (!res.ok) {
+                return;
+            }
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            imageBlobCache.set(url, blobUrl);
+        } catch (err) {
+            console.error("[pdf] prefetchImage: fetch failed", url, err);
+        }
+    })();
+
+    imageFetchInFlight.set(url, p);
+    try {
+        await p;
+    } finally {
+        imageFetchInFlight.delete(url);
+    }
+};
+
+const resolveImageSrc = (raw, fallback) => {
+    const built = buildImageUrl(raw);
+    if (!built) return fallback;
+
+    const cached = imageBlobCache.get(built);
+    return cached || built;
+};
 // Helper function to check if image exists
 const hasImage = (props, getImage, imageId) => {
     const s3Image = props.getValue(imageId);
@@ -557,7 +625,7 @@ const renderLayoutA = (props, getImage) => {
       style={{ maxHeight: 150, maxWidth: "80%", padding: 8 }}
       src={
         props.getValue("image1")
-          ? S3BaseUrl + props.getValue("image1")
+          ? resolveImageSrc(props.getValue("image1"), getImage("image1"))
           : getImage("image1")
       }
     />
@@ -583,12 +651,12 @@ const renderLayoutA = (props, getImage) => {
 {/* Bottom Row: Images 2, 3, 4 */}
 {(hasImage2 || hasImage3 || hasImage4) && (() => {
   const imgs = [
-    hasImage2 ? (props.getValue("image2") ? S3BaseUrl + props.getValue("image2") : getImage("image2")) : null,
-    hasImage3 ? (props.getValue("image3") ? S3BaseUrl + props.getValue("image3") : getImage("image3")) : null,
-    hasImage4 ? (props.getValue("image4") ? S3BaseUrl + props.getValue("image4") : getImage("image4")) : null,
+    hasImage2 ? (props.getValue("image2") ? resolveImageSrc(props.getValue("image2"), getImage("image2")) : getImage("image2")) : null,
+    hasImage3 ? (props.getValue("image3") ? resolveImageSrc(props.getValue("image3"), getImage("image3")) : getImage("image3")) : null,
+    hasImage4 ? (props.getValue("image4") ? resolveImageSrc(props.getValue("image4"), getImage("image4")) : getImage("image4")) : null,
   ].filter(Boolean);
 
-  // case: only one image → do not stretch
+  // case: only one image ? do not stretch
   if (imgs.length === 1) {
     return (
       <View style={{
@@ -608,7 +676,7 @@ const renderLayoutA = (props, getImage) => {
     );
   }
 
-  // case: multiple images → old behavior
+  // case: multiple images ? old behavior
   return (
     <View
   style={{
@@ -624,7 +692,7 @@ const renderLayoutA = (props, getImage) => {
   <View
     key={i}
     style={{
-      width: 140,          // ⭐ fixed box
+      width: 140,          // ? fixed box
       height: 90,
       justifyContent: "center",
       alignItems: "center",
@@ -650,19 +718,19 @@ const renderLayoutA = (props, getImage) => {
   const bottomImages = [
     hasImage10
       ? (props.getValue("image10")
-          ? S3BaseUrl + props.getValue("image10")
+          ? resolveImageSrc(props.getValue("image10"), getImage("image10"))
           : getImage("image10"))
       : null,
 
     hasImage14
       ? (props.getValue("image14")
-          ? S3BaseUrl + props.getValue("image14")
+          ? resolveImageSrc(props.getValue("image14"), getImage("image14"))
           : getImage("image14"))
       : null,
 
     hasImage15
       ? (props.getValue("image15")
-          ? S3BaseUrl + props.getValue("image15")
+          ? resolveImageSrc(props.getValue("image15"), getImage("image15"))
           : getImage("image15"))
       : null,
   ].filter(Boolean);
@@ -678,7 +746,7 @@ const renderLayoutA = (props, getImage) => {
         }}
       />
 
-      {/* ⭐ SINGLE IMAGE (LANDSCAPE SAFE) */}
+      {/* ? SINGLE IMAGE (LANDSCAPE SAFE) */}
       {bottomImages.length === 1 ? (
         <View
           style={{
@@ -690,7 +758,7 @@ const renderLayoutA = (props, getImage) => {
         >
           <Image
             style={{
-              width: "85%",      // ⭐ landscape look
+              width: "85%",      // ? landscape look
               maxHeight: 100,
               objectFit: "contain",
             }}
@@ -797,7 +865,7 @@ const renderLayoutB = (props, getImage) => {
                                     }}
                                     src={
                                         props.getValue("image8")
-                                            ? S3BaseUrl + props.getValue("image8")
+                                            ? resolveImageSrc(props.getValue("image8"), getImage("image8"))
                                             : getImage("image8")
                                     }
                                 />
@@ -826,7 +894,7 @@ const renderLayoutB = (props, getImage) => {
                             }}
                             src={
                                 props.getValue("image7")
-                                    ? S3BaseUrl + props.getValue("image7")
+                                    ? resolveImageSrc(props.getValue("image7"), getImage("image7"))
                                     : getImage("image7")
                             }
                         />
@@ -864,7 +932,7 @@ const renderLayoutB = (props, getImage) => {
           }}
           src={
             props.getValue("image9")
-              ? S3BaseUrl + props.getValue("image9")
+              ? resolveImageSrc(props.getValue("image9"), getImage("image9"))
               : getImage("image9")
           }
         />
@@ -879,7 +947,7 @@ const renderLayoutB = (props, getImage) => {
           }}
           src={
             props.getValue("image11")
-              ? S3BaseUrl + props.getValue("image11")
+              ? resolveImageSrc(props.getValue("image11"), getImage("image11"))
               : getImage("image11")
           }
         />
@@ -896,10 +964,10 @@ const renderLayoutB = (props, getImage) => {
                     <View style={{
     width: "100%",
     flexDirection: "row",
-    justifyContent: "flex-start",   // ✅ MOVE LEFT
+    justifyContent: "flex-start",   // ? MOVE LEFT
     alignItems: "center",
     gap: 12,
-    paddingLeft: 10   // ✅ PUSH FROM LEFT EDGE (adjust if needed)
+    paddingLeft: 10   // ? PUSH FROM LEFT EDGE (adjust if needed)
 }}>
 
                         
@@ -908,7 +976,7 @@ const renderLayoutB = (props, getImage) => {
                             <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
                                 <Image
                                     style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-                                    src={props.getValue("image12") ? S3BaseUrl + props.getValue("image12") : getImage("image12")}
+                                    src={props.getValue("image12") ? resolveImageSrc(props.getValue("image12"), getImage("image12")) : getImage("image12")}
                                 />
                             </View>
                         )}
@@ -917,7 +985,7 @@ const renderLayoutB = (props, getImage) => {
                             <View style={{ width: 120, height: 80, justifyContent: "center", alignItems: "center" }}>
                                 <Image
                                     style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-                                    src={props.getValue("image13") ? S3BaseUrl + props.getValue("image13") : getImage("image13")}
+                                    src={props.getValue("image13") ? resolveImageSrc(props.getValue("image13"), getImage("image13")) : getImage("image13")}
                                 />
                             </View>
                         )}
@@ -937,6 +1005,22 @@ const ImagePage = (props) => {
     const hasImage5 = hasImage(props, getImage, "image5");
     const hasImage6 = hasImage(props, getImage, "image6");
 
+    const imagePageValues = ["image5", "image6"].map(k => props.getValue(k));
+
+    const [, setPrefetchTick] = React.useState(0);
+
+    React.useEffect(() => {
+        const urls = imagePageValues
+            .map(buildImageUrl)
+            .filter(Boolean);
+
+        let active = true;
+        Promise.all(urls.map(prefetchImage)).then(() => {
+            if (active) setPrefetchTick(t => t + 1);
+        });
+
+        return () => { active = false; };
+    }, imagePageValues);
     return (
           <View style={{ flex: 1 }}>
             {/* Selected fixture indicator */}
@@ -1008,7 +1092,7 @@ const ImagePage = (props) => {
       }}
       src={
         props.getValue("image5")
-          ? S3BaseUrl + props.getValue("image5")
+          ? resolveImageSrc(props.getValue("image5"), getImage("image5"))
           : getImage("image5")
       }
     />
@@ -1106,7 +1190,7 @@ const ImagePage = (props) => {
       }}
       src={
         props.getValue("image6")
-          ? S3BaseUrl + props.getValue("image6")
+          ? resolveImageSrc(props.getValue("image6"), getImage("image6"))
           : getImage("image6")
       }
     />
@@ -1200,7 +1284,7 @@ const timingColors: any = {
     <PDFViewer style={styles.PDFViewer} showToolbar={true}>
       <Document>
 
-        {/* ✅ FIRST PAGE (HEADER ONLY) */}
+        {/* ? FIRST PAGE (HEADER ONLY) */}
         <Page size="A4" orientation="landscape" style={{ padding: 40 }}>
 
           <View style={{ width: "100%" }}>
@@ -1343,7 +1427,7 @@ const timingColors: any = {
         </Page>
         
 
-        {/* ✅ SECOND PAGE */}
+        {/* ? SECOND PAGE */}
 <Page size="A4" orientation="landscape" style={{ padding: 20, paddingBottom: 40 }}>
 
   {/* LEFT CONTENT (UNCHANGED) */}
@@ -1380,7 +1464,7 @@ const timingColors: any = {
     </View>
   </View>
 
-  {/* ✅ ADD THIS BLOCK (CSCH FIXED POSITION) */}
+  {/* ? ADD THIS BLOCK (CSCH FIXED POSITION) */}
   <View style={{
     position: "absolute",
     top: 50,
@@ -1434,7 +1518,7 @@ const timingColors: any = {
 </View>
 
   {/* TABLE */}
-  {/* ✅ HEADER (REPEATS EVERY PAGE) */}
+  {/* ? HEADER (REPEATS EVERY PAGE) */}
 <View
   fixed
   style={{
@@ -1471,7 +1555,7 @@ const timingColors: any = {
   ))}
 </View>
 
-{/* ✅ GREY BAR */}
+{/* ? GREY BAR */}
 <View
   fixed
   style={{
@@ -1481,7 +1565,7 @@ const timingColors: any = {
     marginTop: -20
   }}
 />
-{/* ✅ TABLE ROWS */}
+{/* ? TABLE ROWS */}
 <View>
   {(controlData.rows || []).map((row, i) => (
   <View
@@ -1489,8 +1573,8 @@ const timingColors: any = {
     wrap={false}
     style={{
       flexDirection: "row",
-      borderBottom: "1px solid #9e9e9e",   // ✅ thin grey line like image
-      paddingVertical: 6,                  // ✅ spacing like image
+      borderBottom: "1px solid #9e9e9e",   // ? thin grey line like image
+      paddingVertical: 6,                  // ? spacing like image
       alignItems: "center",
     }}
   >
@@ -1518,7 +1602,7 @@ const timingColors: any = {
       justifyContent: "center",
       alignItems: "center",
 
-      // ⭐ COLOR ONLY FOR ON TIMING COLUMN
+      // ? COLOR ONLY FOR ON TIMING COLUMN
       backgroundColor:
         j === 12
           ? timingColors[row.OnTiming] || "transparent"
@@ -1538,14 +1622,14 @@ const timingColors: any = {
   </View>
 ))}
 </View>
-{/* ✅ TOTAL LOAD ROW */}
+{/* ? TOTAL LOAD ROW */}
 <View
   style={{
     flexDirection: "row",
     marginTop: -6,
     paddingTop: 4,
-    paddingBottom: -4,                 // ✅ spacing
-    borderBottom: "1px solid #bfbfbf", // ✅ GREY DIVIDER
+    paddingBottom: -4,                 // ? spacing
+    borderBottom: "1px solid #bfbfbf", // ? GREY DIVIDER
     alignItems: "center",
   }}
 >
@@ -1735,7 +1819,7 @@ const timingColors: any = {
     {/* SECOND ROW */}
    <View style={{
   flexDirection: "row",
-  justifyContent: "space-between",   // ⭐ KEY FIX
+  justifyContent: "space-between",   // ? KEY FIX
   width: "100%",
   marginTop: 10
 }}>
@@ -1749,7 +1833,7 @@ const timingColors: any = {
       </Text>
     </View>
   ) : (
-    <View />   // ⭐ EMPTY SPACE HOLDER
+    <View />   // ? EMPTY SPACE HOLDER
   )}
 
   {/* D */}
@@ -1926,7 +2010,7 @@ const timingColors: any = {
       key={i}
       style={{
         flexDirection: "row",
-        backgroundColor: "#d6e0ea",   // 🔥 LIGHT BLUE ROW
+        backgroundColor: "#d6e0ea",   // ?? LIGHT BLUE ROW
         borderBottom: "1px solid #bfbfbf"
       }}
     >
@@ -1969,7 +2053,7 @@ const timingColors: any = {
   ].map((r, i) => (
     <View key={i} style={{
       flexDirection: "row",
-      backgroundColor: "#dfe8d9",   // 🔥 light green rows
+      backgroundColor: "#dfe8d9",   // ?? light green rows
       borderBottom: "1px solid #bfbfbf"
     }}>
       <Text style={col1}>{r[0]}</Text>
@@ -2067,7 +2151,7 @@ const timingColors: any = {
   {/* ROW (SAME GREY) */}
   <View style={{
     flexDirection: "row",
-    backgroundColor: "#dddddd",   // 🔥 SAME AS HEADER
+    backgroundColor: "#dddddd",   // ?? SAME AS HEADER
     borderBottom: "1px solid #bfbfbf"
   }}>
     <Text style={col1}>1</Text>
@@ -2084,7 +2168,7 @@ const timingColors: any = {
   {/* ROW 1 */}
   <View style={{
     flexDirection: "row",
-    backgroundColor: "#e6c7b2",   // 🔥 exact peach
+    backgroundColor: "#e6c7b2",   // ?? exact peach
     borderBottom: "1px solid #bfbfbf"
   }}>
     <Text style={col1}></Text>   {/* empty column like image */}
@@ -2393,7 +2477,7 @@ const timingColors: any = {
     </Text>
   </View>
 
-  {/* RIGHT SIDE — DWG VALUES */}
+  {/* RIGHT SIDE ? DWG VALUES */}
   <View
   style={{
     width: "50%",
@@ -2645,3 +2729,13 @@ const generateControlCode = (data) => {
 
   return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
 };
+
+
+
+
+
+
+
+
+
+

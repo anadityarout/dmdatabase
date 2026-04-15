@@ -32,7 +32,7 @@ export const FileUploadComponent = (props) => {
 
     const onUpload = () => {
         if (fileExists) {
-            UploadFiles(props.id + "/" + props.keyValue, toUpload)
+            UploadFiles(props.id + "/", toUpload)
                 .then(result => {
                     setCurrentFile(null)
                     props.onComplete(result)

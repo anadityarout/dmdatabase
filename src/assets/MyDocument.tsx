@@ -410,7 +410,7 @@ const DetailPage = (props) => {
                     marginLeft: 10
                 }}>{"parameters highlighted thus must be fulfilled while quoting equivalents"}</Text>
                 
-                <View style={{flex: 1, justifyContent: "flex-end", marginRight: "2px"}}>
+                <View style={{flex: 1, justifyContent: "flex-end", marginRight: "-23px"}}>
                     <Text style={{fontSize: 9, textAlign: "right"}}>
                         {(() => {
                             const dateObj = new Date(props.projectDate || new Date());
@@ -451,13 +451,13 @@ const DetailPage = (props) => {
                     </Text>
                 </View>
 
-                <View>
+                <View style={{ width: 50 }}>
                     <Text style={{
                         fontSize: 7,
                         textAlign: "right",
                         marginBottom: "4px"
                     }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
-                    <Image style={{ width: 26, height: 26 }} src={Images.dmSmall} source={Images.dmSmall} />
+                    <Image style={{ width: 26, height: 26,marginLeft: 24 }} src={Images.dmSmall} source={Images.dmSmall} />
                 </View>
             </View>
         </View>
@@ -794,6 +794,7 @@ const renderLayoutA = (props, getImage) => {
             justifyContent: "center",
             gap: 20,
             alignItems: "center",
+                marginTop: 10,
           }}
         >
           {bottomImages.map((src, i) => (
@@ -1227,7 +1228,7 @@ const ImagePage = (props) => {
   width: "100%"
 }}>
 
-                <View style={{flex: 1, justifyContent: "flex-end", marginRight: "2px"}}>
+                <View style={{flex: 1, justifyContent: "flex-end", marginRight: "-23px"}}>
                     <Text style={{fontSize: 9, textAlign: "right"}}>
                         {(() => {
                             const dateObj = new Date(props.projectDate || new Date());
@@ -1267,13 +1268,13 @@ const ImagePage = (props) => {
                         })()}
                     </Text>
                 </View>
-                <View>
+                <View style={{ width: 50 }}>
                     <Text style={{
                         fontSize: 7,
                         textAlign: "right",
                         marginBottom: "4px"
                     }}>{`Page ${props.pageNumber}/${props.totalPages}`}</Text>
-                    <Image style={{ width: 26, height: 26 }} src={Images.dmSmall} source={Images.dmSmall} />
+                    <Image style={{ width: 26, height: 26, marginLeft: 24 }} src={Images.dmSmall} source={Images.dmSmall} />
                 </View>
             </View>
         </View>
@@ -1447,18 +1448,26 @@ const timingColors: any = {
     </View>
 
     {/* RIGHT SIDE */}
-   <View style={{ width: "30%" }}>
-  
-  {/* LABEL */}
-  <Text style={{ fontSize: 10, marginLeft: 90 }}>
+   <View
+  style={{
+    width: "50%",
+    alignItems: "center",
+  }}
+>
+  <Text style={{ fontSize: 12 }}>
     dwg ref.
   </Text>
 
-  {/* VALUE */}
-  <Text style={{ fontSize: 10, marginTop: 5, marginLeft: -20 }}>
+  <Text
+    style={{
+      fontSize: 10,
+      marginTop: 5,
+      textAlign: "center",
+      width: 280,
+    }}
+  >
     {controlData.dwgRef || ""}
   </Text>
-
 </View>
 
   </View>
@@ -1480,7 +1489,7 @@ const timingColors: any = {
     alignItems: "center"
   }}
 >
-  <Text style={{ fontSize: 12, fontWeight: 700 }}>
+  <Text style={{ fontSize: 10, fontWeight: 700 }}>
     {controlCode}
   </Text>
 </View>
@@ -1822,17 +1831,29 @@ const timingColors: any = {
 
   {/* ROW 2 */}
   <View style={{
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 4
+  flexDirection: "row",
+  width: "100%",
+  marginTop: 4,
+  position: "relative"
+}}>
+
+  <Text style={{
+    fontSize: 10,
+    position: "absolute",
+    left: 420
   }}>
-    <Text style={{ fontSize: 10 }}>
-      LPD
-    </Text>
-    <Text style={{ fontSize: 10, marginLeft: 80 }}>
-      W/sq.ft (approx)
-    </Text>
-  </View>
+    LPD
+  </Text>
+  <Text style={{
+    fontSize: 10,
+    position: "absolute",
+      width: "100%",
+    left: 495
+  }}>
+    W/sq.ft (approx)
+  </Text>
+
+</View>
 
 </View>
 
@@ -1867,7 +1888,8 @@ const timingColors: any = {
     {/* FIRST ROW */}
    <View style={{
   flexDirection: "row",
-  justifyContent: "space-between",
+  justifyContent: "flex-start",
+  gap: 80,
   width: "100%",
   marginTop: 10
 }}>
@@ -1898,7 +1920,8 @@ const timingColors: any = {
     {/* SECOND ROW */}
    <View style={{
   flexDirection: "row",
-  justifyContent: "space-between",   // ? KEY FIX
+  justifyContent: "flex-start",
+  gap: 80,
   width: "100%",
   marginTop: 10
 }}>
@@ -1918,8 +1941,8 @@ const timingColors: any = {
   {/* D */}
   {controlData.rows.some(r => r.OnTiming === "D") && (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <View style={{ width: 40, height: 20, backgroundColor: "#b3a3c9" }} />
-      <Text style={{ fontSize: 8, marginLeft: 6 }}>
+      <View style={{ width: 40, height: 20, backgroundColor: "#b3a3c9",marginLeft:68 }} />
+      <Text style={{ fontSize: 8, marginLeft: 5 }}>
         FROM TO
       </Text>
     </View>
@@ -2795,13 +2818,4 @@ const generateControlCode = (data) => {
 
   return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
 };
-
-
-
-
-
-
-
-
-
 

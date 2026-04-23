@@ -203,15 +203,45 @@ const DetailPage = (props) => {
 
                         return [title, pdfDesignParamsLeft[item].map(item => {
                             const items = item.split("|");
-                            const values = items.map(finalItem => {
-                                const value = props.getValue(finalItem.trim());
-                                if (value) {
-                                    return value + (item === "T Ambient | T Maximum" ? "?C" : "");
-                                } else {
-                                    return null;
-                                }
-                                ;
-                            });
+    const values = items.map(finalItem => {
+    const fieldName = finalItem.trim();
+    const value = props.getValue(fieldName);
+
+    if (value) {
+
+        // Temperature
+        if (item === "T Ambient | T Maximum") {
+            return value + "°C";
+        }
+
+        // Weight
+        if (fieldName === "Weight (kg)") {
+            return value + " kg";
+        }
+
+        // System Wattage
+        if (fieldName === "System Wattage") {
+            return value + " W";
+        }
+
+        // System Lumen
+        if (fieldName === "System Lumen") {
+            return value + " lm";
+        }
+
+        // System Lumen/Watt
+        if (fieldName === "System Lumen/Watt") {
+            return value + " lm/w";
+        }
+        
+
+        return String(value)
+  .replace(/≤/g, "≤")
+  .replace(/≥/g, "≥");
+    }
+
+    return null;
+});
 
                             return (
                                 <View key={item} style={{
@@ -353,19 +383,67 @@ const DetailPage = (props) => {
                         </View>
                         <View style={{height: height, flexDirection: "row", justifyContent: 'flex-end', width: "30%"}}>
                             <View style={{
-                                margin: -1,
-                                backgroundColor: Colors.Grey,
-                                flexDirection: "row",
-                                paddingHorizontal: 4,
-                                justifyContent: "flex-end"
-                            }}>
-                                <Text style={{
-                                    backgroundColor: Colors.Grey,
-                                    fontSize: 16,
-                                    alignSelf: "center",
-                                    width: "100%",
-                                    textAlign: "center"
-                                }}>{props.getValue("Reference")}</Text>
+    backgroundColor: Colors.Grey,
+    flexDirection: "row",
+    paddingHorizontal: 4,
+    justifyContent: "flex-end"
+}}>
+                                <View
+  style={{
+    margin: -1,
+    backgroundColor: Colors.Grey,
+    width: "100%",
+    height: 42,
+    position: "relative",
+    justifyContent: "center",
+    alignItems: "center",
+  }}
+>
+  {(() => {
+    const ref = props.getValue("Reference") || "";
+    const match = ref.match(/^([^(]+)(\(.*\))$/);
+
+    if (match) {
+      return (
+        <>
+          {/* Fixture always center */}
+          <Text
+            style={{
+              fontSize: 16,
+              textAlign: "center",
+              marginTop: -0.2,
+            }}
+          >
+            {match[1]}
+          </Text>
+
+          {/* Option below */}
+          <Text
+            style={{
+              position: "absolute",
+              bottom: -1,
+              fontSize: 7,
+              textAlign: "center",
+            }}
+          >
+            {match[2]}
+          </Text>
+        </>
+      );
+    }
+
+    return (
+      <Text
+        style={{
+          fontSize: 16,
+          textAlign: "center",
+        }}
+      >
+        {ref}
+      </Text>
+    );
+  })()}
+</View>
                             </View>
                         </View>
                     </View>
@@ -1042,7 +1120,13 @@ const ImagePage = (props) => {
         return () => { active = false; };
     }, imagePageValues);
     return (
-          <View style={{ flex: 1 }}>
+  <View
+    style={{
+      height: "100%",
+      width: "100%",
+      position: "relative"
+    }}
+  >
             {/* Selected fixture indicator */}
             <View style={{ 
                 position: 'absolute', 
@@ -1162,19 +1246,67 @@ const ImagePage = (props) => {
                         </View>
                         <View style={{height: height, flexDirection: "row", justifyContent: 'flex-end', width: "30%"}}>
                             <View style={{
-                                margin: -1,
                                 backgroundColor: Colors.Grey,
                                 flexDirection: "row",
                                 paddingHorizontal: 4,
                                 justifyContent: "flex-end"
                             }}>
-                                <Text style={{
-                                    backgroundColor: Colors.Grey,
-                                    fontSize: 16,
-                                    alignSelf: "center",
-                                    width: "100%",
-                                    textAlign: "center"
-                                }}>{props.getValue("Reference")}</Text>
+                                   <View
+  style={{
+    margin: -1,
+    backgroundColor: Colors.Grey,
+    width: "100%",
+    height: 42,
+    position: "relative",
+    justifyContent: "center",
+    alignItems: "center",
+  }}
+>
+  {(() => {
+    const ref = props.getValue("Reference") || "";
+    const match = ref.match(/^([^(]+)(\(.*\))$/);
+
+    if (match) {
+      return (
+        <>
+          {/* Fixture always center */}
+          <Text
+            style={{
+              fontSize: 16,
+              textAlign: "center",
+              marginTop: -0.2,
+            }}
+          >
+            {match[1]}
+          </Text>
+
+          {/* Option below */}
+          <Text
+            style={{
+              position: "absolute",
+              bottom: -1,
+              fontSize: 7,
+              textAlign: "center",
+            }}
+          >
+            {match[2]}
+          </Text>
+        </>
+      );
+    }
+
+    return (
+      <Text
+        style={{
+          fontSize: 16,
+          textAlign: "center",
+        }}
+      >
+        {ref}
+      </Text>
+    );
+  })()}
+</View>
                             </View>
                         </View>
                     </View>
@@ -1220,13 +1352,18 @@ const ImagePage = (props) => {
 
                 </View>
             </View>
-            <View style={{
-  marginTop: (hasImage5 || hasImage6) ? 70 : 430,
-  padding: 0,
-  flexDirection: "row",
-  display: "flex",
-  width: "100%"
-}}>
+            <View
+  fixed
+  style={{
+    position: "absolute",
+    bottom: 1,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    width: "100%",
+    padding: 0
+  }}
+>
 
                 <View style={{flex: 1, justifyContent: "flex-end", marginRight: "-23px"}}>
                     <Text style={{fontSize: 9, textAlign: "right"}}>
@@ -2523,18 +2660,30 @@ const timingColors: any = {
     height: 25,              
   }}
 >
-  <Text style={{ fontSize: 14 }}>
-  PROJECT :{" "}
-  <Text style={{ fontWeight: 700 }}>
+  <Text>
+
+  <Text style={{ fontSize: 12, fontFamily: "Open Sans" }}>
+    PROJECT :
+  </Text>
+
+  <Text
+    style={{
+      fontSize: 14,
+      fontFamily: "Open Sans",
+      fontWeight: 600
+    }}
+  >
+    {" "}
     {(props.getValue("projectName") || "").toUpperCase()}
     {" "}
     {(props.getValue("location") || "").toUpperCase()}
   </Text>
+
 </Text>
 </View>
 
 
-                        <Text style={{width: "45%", fontSize: 18, textAlign: "center", paddingLeft: 50, }}>{"dwg.ref"}</Text>
+                        <Text style={{width: "45%", fontSize: 14, textAlign: "center", paddingLeft: 50,marginTop: 4 }}>{"dwg.ref"}</Text>
                     </View>
 
                     <View style={styles.blackDivider}/>
@@ -2548,12 +2697,29 @@ const timingColors: any = {
   }}
 >
   {/* LEFT SIDE */}
-  <View style={{ width: "55%", marginLeft: 44.5 }}>
-<Text style={{ fontSize: 14, marginTop: 1 }}>
-  AREA :{" "}
-  <Text style={{ fontWeight: 700 }}>
+  <View style={{ width: "55%", marginLeft: 36.5 }}>
+<Text style={{ marginTop: 1 }}>
+
+  <Text
+    style={{
+      fontSize: 12,
+      fontFamily: "Open Sans"
+    }}
+  >
+    AREA :
+  </Text>
+
+  <Text
+    style={{
+      fontSize: 12,
+      fontFamily: "Open Sans",
+      fontWeight: 700
+    }}
+  >
+    {" "}
     {props.getValue("areas")?.keys.map(a => a.toUpperCase()).join(", ")}
   </Text>
+
 </Text>
 
 

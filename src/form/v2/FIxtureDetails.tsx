@@ -13,21 +13,21 @@ import { S3BaseUrl, UploadFiles } from "../../network/AwsUploader";
 
 const DEFAULT_FIXTURE_VALUES = {
   // Mechanical
-  "Shape": "CIRCULAR",
+  "Shape": "",
   "Dimensions": "600 mm L x 600 mm W ",
   "Recessing Depth": "69 mm H",
-  "Mounting": "RECESSED IN CEILING",
-  "Aiming": "Adjustable",
+  "Mounting": "",
+  "Aiming": "",
   "Weight (kg)": "",
-  "Trim Color": "RAL",
-  "Reflector Color": "TBD",
-  "IP Rating": "54",
-  "IK Rating": "IK 09",
+  "Trim Color": "",
+  "Reflector Color": "",
+  "IP Rating": "",
+  "IK Rating": "",
   // Electrical
-  "System Wattage": "80W",
+  "System Wattage": "",
   "Driver Type": "CONSTANT CURRENT",
   "Driver Tech": "INTEGRAL DRIVER",
-  "Dimming Type": "DIMMABLE - DALI",
+  "Dimming Type": "",
   "I/O Voltage Range": "PC1 220-240V / OUTPUT VOLTAGE AS REQUIRED",
   "Electrical Class": "III",
   "T Ambient": "35",
@@ -35,14 +35,14 @@ const DEFAULT_FIXTURE_VALUES = {
   "Max THD": "<10%",
   "System Power Factor": "0.9",
   // Optical
-  "CCT": "4000K",
+  "CCT": "",
   "R9": "",
-  "Optics": "NARROW BEAM (12°)",
+  "Optics": "",
   "UGR": "",
-  "Min CRI": "<90",
+  "Min CRI": "",
   "Life Expectancy": "L70B10 |50,000H",
-  "System Lumen": "7585 lm",
-  "System Lumen/Watt": "1100 lm/w",
+  "System Lumen": "",
+  "System Lumen/Watt": "",
   "MacAdam Eclipse": "3",
   "Special Considerations": ""
 };
@@ -225,31 +225,38 @@ const ImageUploader = ({
     >
       {/* ❌ DELETE BUTTON */}
       {!loading && (binaryData || image || url) && (
-        <div
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete?.(label);
-            setImage(null);
-          }}
-          style={{
-            position: "absolute",
-            top: 4,
-            right: 4,
-            width: 18,
-            height: 18,
-            borderRadius: "50%",
-            backgroundColor: "#fff",
-            border: "1px solid #999",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 11,
-            cursor: "pointer",
-            zIndex: 10,
-          }}
-        >
-          ❌
-        </div>
+       <div
+  onClick={(e) => {
+    e.stopPropagation();
+
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this image?"
+    );
+
+    if (confirmDelete) {
+      onDelete?.(label);
+      setImage(null);
+    }
+  }}
+  style={{
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 18,
+    height: 18,
+    borderRadius: "50%",
+    backgroundColor: "#fff",
+    border: "1px solid #999",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: 11,
+    cursor: "pointer",
+    zIndex: 10,
+  }}
+>
+  ❌
+</div>
       )}
 
       {/* 🔄 LOADER */}
@@ -600,6 +607,27 @@ const renameFixture = (oldRef, newRef) => {
             "imageLayout": "A",
             ...DEFAULT_FIXTURE_VALUES
         };
+        const fixtureKeys =
+ formData.areas.values[selectedArea].fixtures.keys;
+
+const fixtureValues =
+ formData.areas.values[selectedArea].fixtures.values;
+
+if (fixtureKeys.length > 1) {
+    const previousKey = fixtureKeys[fixtureKeys.length - 2];
+    const previousFixture = fixtureValues[previousKey];
+
+    if (previousFixture) {
+        Object.keys(previousFixture).forEach((key) => {
+            if (
+                key.toUpperCase().includes("APPLICATION IMAGE") ||
+                key.toUpperCase().includes("MOUNTING INSTRUCTIONS")
+            ) {
+                baseFixture[key] = previousFixture[key];
+            }
+        });
+    }
+}
         
 
         // 🔥 NEW: Copy checkbox values from source project if exists
@@ -639,14 +667,24 @@ const renameFixture = (oldRef, newRef) => {
 
 
     const deleteFixture = (fixture) => {
-        formData.areas.values[selectedArea].fixtures.keys = formData.areas.values[selectedArea].fixtures.keys.filter(item => item !== fixture);
-        delete formData.areas.values[selectedArea][fixture];
+    const fixtures = formData.areas.values[selectedArea].fixtures;
 
-        projects.current[selectedProject].metadata = JSON.stringify(formData);
-        setFormData(prev => ({ ...prev, ...formData }));
-        setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-        context.setCurrentState(projects.current[selectedProject]);
-    };
+    // remove from list
+    fixtures.keys = fixtures.keys.filter(item => item !== fixture);
+
+    // remove actual data
+    delete fixtures.values[fixture];
+
+    projects.current[selectedProject].metadata = JSON.stringify(formData);
+
+    setFormData({ ...formData });
+
+    setSelectedFixture(fixtures.keys[0] || "");
+
+    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
+
+    context.setCurrentState(projects.current[selectedProject]);
+};
 
     const moveFixtureUp = () => {
   const arr = formData.areas.values[selectedArea].fixtures.keys;
@@ -1285,17 +1323,109 @@ const moveFixtureDown = () => {
                             </FormRow>
 
                             <FormRow label="Mounting | Aiming">
-  {/* Mounting stays plain text */}
-  <input
-    type="text"
-    value={
-      formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.["Mounting"] ?? ""
-    }
-    onChange={(e) => handleFieldChange("Mounting", e.target.value)}
-    style={{ width: "100%", marginBottom: "4px" }}
-  />
 
-  {/* Aiming starts here */}
+  {/* MOUNTING DROPDOWN */}
+  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+    {(() => {
+      const field = "Mounting";
+
+      const mounting =
+        formData.areas?.values?.[selectedArea]?.fixtures.values[selectedFixture]?.[field] ?? "";
+
+      const saved = JSON.parse(localStorage.getItem("customMounting") || "[]");
+
+      const options = [
+        ...new Set([
+          ...Object.values(Nomenclature.MountingLabels),
+          ...saved,
+          mounting &&
+          !Object.values(Nomenclature.MountingLabels).includes(mounting) &&
+          !saved.includes(mounting)
+            ? mounting
+            : null,
+        ].filter(Boolean)),
+      ];
+
+      const isCustom = mounting === "Custom";
+
+      if (isCustom) {
+        return (
+          <div style={{ display: "flex", width: "100%" }}>
+            <input
+              type="text"
+              placeholder="Enter custom Mounting"
+              value={customInputs[field] || ""}
+              onChange={(e) =>
+                setCustomInputs({
+                  ...customInputs,
+                  [field]: e.target.value,
+                })
+              }
+              style={{
+                flex: 1,
+                padding: "4px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+              }}
+            />
+
+            <button
+              style={{
+                marginLeft: "6px",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+              onClick={() => {
+                const newValue = (customInputs[field] || "").trim();
+                if (!newValue) return;
+
+                handleFieldChange(field, newValue);
+
+                const existing = JSON.parse(
+                  localStorage.getItem("customMounting") || "[]"
+                );
+
+                if (!existing.includes(newValue)) {
+                  localStorage.setItem(
+                    "customMounting",
+                    JSON.stringify([...existing, newValue])
+                  );
+                }
+
+                setCustomInputs({
+                  ...customInputs,
+                  [field]: "",
+                });
+              }}
+            >
+              OK
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <select
+          value={mounting}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+          style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
+        >
+          <option value="">Select...</option>
+
+          {options.map((opt, i) => (
+            <option key={i} value={opt}>
+              {opt}
+            </option>
+          ))}
+
+          <option value="Custom">Custom</option>
+        </select>
+      );
+    })()}
+  </div>
+
+  {/* AIMING */}
   <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
     {(() => {
       const field = "Aiming";
@@ -1338,7 +1468,6 @@ const moveFixtureDown = () => {
                 border: "1px solid #ccc",
                 borderRadius: "6px",
               }}
-              autoFocus
             />
 
             <button
@@ -1352,11 +1481,12 @@ const moveFixtureDown = () => {
                 const newValue = (customInputs[field] || "").trim();
                 if (!newValue) return;
 
-                // Save to fixture
                 handleFieldChange(field, newValue);
 
-                // Save to localStorage
-                const existing = JSON.parse(localStorage.getItem("customAiming") || "[]");
+                const existing = JSON.parse(
+                  localStorage.getItem("customAiming") || "[]"
+                );
+
                 if (!existing.includes(newValue)) {
                   localStorage.setItem(
                     "customAiming",
@@ -1364,7 +1494,6 @@ const moveFixtureDown = () => {
                   );
                 }
 
-                // Clear input
                 setCustomInputs({
                   ...customInputs,
                   [field]: "",
@@ -1384,18 +1513,20 @@ const moveFixtureDown = () => {
           style={{ padding: "4px", width: "100%", marginBottom: "4px" }}
         >
           <option value="">Select...</option>
+
           {options.map((opt, i) => (
             <option key={i} value={opt}>
               {opt}
             </option>
           ))}
+
           <option value="Custom">Custom</option>
         </select>
       );
     })()}
   </div>
 
-  {/* Checkbox */}
+  {/* CHECKBOX */}
   <input
     type="checkbox"
     checked={
@@ -1403,8 +1534,9 @@ const moveFixtureDown = () => {
         "Mounting | Aiming-check"
       ] === true
     }
-    onChange={(e) => handleFieldChange("Mounting | Aiming-check", e.target.checked)}
-    title="parameters highlighted thus must be fulfilled while quoting equivalents"
+    onChange={(e) =>
+      handleFieldChange("Mounting | Aiming-check", e.target.checked)
+    }
   />
 </FormRow>
 

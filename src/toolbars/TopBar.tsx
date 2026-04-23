@@ -59,13 +59,27 @@ export const TopBarView = (props) => {
             }}>Control schedule</button>
             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Test page")
-            }}>Test page</button>
+            }}>Spec Sheet</button>
             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Preview")
-            }}>Preview PDF</button>
-            <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
-                context.setPage("software")
-            }}>software</button>
+            }}>Generate PDF</button>
+<button
+    hidden
+    style={{
+        padding: 4,
+        fontSize: 16,
+        visibility: "hidden",
+        width: 0,
+        paddingLeft: 0,
+        paddingRight: 0,
+        border: "none"
+    }}
+    onClick={() => {
+        context.setPage("software")
+    }}
+>
+    software
+</button>
             <button style={{ padding: 4, fontSize: 16, visibility: isLoggedIn ? "visible" : "hidden" }} onClick={() => {
                 context.setPage("Proposal")
             }}>Proposal</button>

@@ -1064,7 +1064,7 @@ const renderLayoutB = (props, getImage) => {
     flexDirection: "row",
     justifyContent: "flex-start",   // ? MOVE LEFT
     alignItems: "center",
-    gap: 12,
+    gap: -10,
     paddingLeft: 10   // ? PUSH FROM LEFT EDGE (adjust if needed)
 }}>
 

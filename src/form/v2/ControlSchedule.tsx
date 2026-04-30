@@ -90,7 +90,7 @@ const ControlSchedule: React.FC = () => {
 
 
   const addRowFromForm = () => {
-  if (!form.project || !form.area || !form.fixture) {
+  if (!form.project || !form.area) {
     alert("Fill required fields first");
     return;
   }
@@ -320,6 +320,22 @@ localStorage.setItem("pdfType", "control");
   localStorage.setItem("pdfData", JSON.stringify(updatedForm));
   localStorage.setItem("pdfType", "control");
 };
+const deleteRow = (index: number) => {
+  const updatedRows = form.rows.filter((_, i) => i !== index);
+
+  const updatedForm = { ...form, rows: updatedRows };
+
+  setForm(updatedForm);
+
+  const updatedProjects = projects.map(p =>
+    p.project === form.project ? updatedForm : p
+  );
+
+  setProjects(updatedProjects);
+
+  localStorage.setItem("pdfData", JSON.stringify(updatedForm));
+  localStorage.setItem("pdfType", "control");
+};
 
   return (
     <div style={styles.wrapper}>
@@ -448,6 +464,7 @@ localStorage.setItem("pdfType", "control");
                 <option>A</option>
                 <option>B</option>
                 <option>C</option>
+                <option>D</option>
               </select>
             </div>
             <div style={styles.field}>
@@ -489,33 +506,7 @@ localStorage.setItem("pdfType", "control");
               </div>
             </div>
 
-            {/* FIXTURE */}
-            <div style={styles.field}>
-              <label>Fixture</label>
-              <div style={styles.projectRow}>
-                {!isAddingFixture ? (
-                  <>
-                    <input value={form.fixture} readOnly style={styles.select} />
-                    <button onClick={handleAddFixture} style={styles.iconBtn}>
-                      <img src={Icons.add} width={14} />
-                    </button>
-                    <button onClick={handleDeleteFixture} style={styles.iconBtn}>
-                      <img src={Icons.delete} width={14} />
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <input value={newFixture} onChange={(e) => setNewFixture(e.target.value)} style={styles.select} />
-                    <button onClick={handleCancelFixture} style={styles.iconBtn}>
-                      <img src={Icons.cancel} />
-                    </button>
-                    <button onClick={handleSaveFixture} style={styles.iconBtn}>
-                      <img src={Icons.done} />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
+            
 
           </div>
 
@@ -574,10 +565,12 @@ localStorage.setItem("pdfType", "control");
     <thead>
       <tr>
         {[
-          "Domain","Control Group","Elec. Circuit","Fixture Ref. Code",
-          "Fixture Qty","Units","Sys. Wattage","Total Load (W)",
-          "Control Type","No. of Drivers","Driver Wattage","Area","On Timing"
-        ].map((h, i) => (
+           "No.", 
+  "Domain","Control Group","Elec. Circuit","Fixture Ref. Code",
+  "Fixture Qty","Units","Sys. Wattage","Total Load (W)",
+  "Control Type","No. of Drivers","Driver Wattage","Area","On Timing",
+  "Delete"
+].map((h, i) => (
           <th key={i} style={styles.th}>
             <div style={styles.headerText}>{h}</div>
           </th>
@@ -588,6 +581,7 @@ localStorage.setItem("pdfType", "control");
     <tbody>
        {(form.rows || []).map((row, i) => (
         <tr key={i}>
+          <td style={styles.td}>{i + 1}</td>
           <td style={styles.td}><input value={row.domain} onChange={(e)=>updateCell(i,"domain",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.controlGroup} onChange={(e)=>updateCell(i,"controlGroup",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.circuit} onChange={(e)=>updateCell(i,"circuit",e.target.value)} style={styles.cellInput}/></td>
@@ -626,6 +620,20 @@ localStorage.setItem("pdfType", "control");
     <option value="C">C</option>
     <option value="D">D</option>
   </select>
+</td>
+<td style={styles.td}>
+  <button
+    onClick={() => deleteRow(i)}
+    style={{
+      border: "none",
+      background: "transparent",
+      cursor: "pointer",
+      fontSize: 16,
+      color: "red"
+    }}
+  >
+    ❌
+  </button>
 </td>
         </tr>
       ))}

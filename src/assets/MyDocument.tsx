@@ -986,7 +986,7 @@ const renderLayoutB = (props, getImage) => {
                     >
                         <Image
                             style={{
-                                maxHeight: 300,
+                                maxHeight: 265,
                                 maxWidth: "95%",
                                 objectFit: "contain",
                             }}

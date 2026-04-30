@@ -377,11 +377,10 @@ export default function LightFixtureForm() {
     const [selectedFixtures, setSelectedFixtures] = useState<Record<string, boolean>>({});
     const [selectAll, setSelectAll] = useState(false);
     const [customInputs, setCustomInputs] = useState({});
-      {/* copy and paste buttons for temporary use and these two */}
     const [copiedFixture, setCopiedFixture] = useState(null);
     const [copiedImages, setCopiedImages] = useState(null);
-      {/* copy and paste buttons for temporary use */}
-    // 🔥 NEW: Add state to track source project for copying checkboxes
+    const [copiedFrom, setCopiedFrom] = useState(null);
+const [pastedTo, setPastedTo] = useState(null);
     const [sourceProjectForCheckboxes, setSourceProjectForCheckboxes] = useState("");
 
     const handleFixtureSelect = (fixtureRef: string) => {
@@ -685,31 +684,74 @@ if (fixtureKeys.length > 1) {
 
     context.setCurrentState(projects.current[selectedProject]);
 };
+  
 
-    const moveFixtureUp = () => {
+const moveFixtureUpRow = (fixtureRef) => {
   const arr = formData.areas.values[selectedArea].fixtures.keys;
-  const idx = arr.indexOf(selectedFixture);
+  const idx = arr.indexOf(fixtureRef);
+
   if (idx > 0) {
     [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
-
     setFormData({ ...formData });
-    projects.current[selectedProject].metadata = JSON.stringify(formData);
-    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-    context.setCurrentState(projects.current[selectedProject]);
   }
 };
 
-const moveFixtureDown = () => {
+const moveFixtureDownRow = (fixtureRef) => {
   const arr = formData.areas.values[selectedArea].fixtures.keys;
-  const idx = arr.indexOf(selectedFixture);
+  const idx = arr.indexOf(fixtureRef);
+
   if (idx < arr.length - 1) {
     [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
-
     setFormData({ ...formData });
-    projects.current[selectedProject].metadata = JSON.stringify(formData);
-    setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-    context.setCurrentState(projects.current[selectedProject]);
   }
+};
+
+const copyFixtureRow = (fixtureRef) => {
+  const fixture =
+    formData.areas.values[selectedArea].fixtures.values[fixtureRef];
+
+  const images =
+    JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}")
+      ?. [selectedArea]?.[fixtureRef] ?? {};
+
+  setCopiedFixture(JSON.parse(JSON.stringify(fixture)));
+  setCopiedImages(JSON.parse(JSON.stringify(images)));
+
+  // ✅ track which one copied
+  setCopiedFrom(fixtureRef);
+  
+  // ✅ remove after 1.5 sec
+  setTimeout(() => {
+    setCopiedFrom(null);
+  }, 1500);
+
+};
+
+ const pasteFixtureRow = (fixtureRef) => {
+  if (!copiedFixture) return;
+
+  formData.areas.values[selectedArea].fixtures.values[fixtureRef] = {
+    ...formData.areas.values[selectedArea].fixtures.values[fixtureRef],
+    ...copiedFixture,
+    Reference: fixtureRef,
+    Area: selectedArea,
+  };
+
+  if (copiedImages) {
+    const allImages = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
+
+    if (!allImages[selectedArea]) allImages[selectedArea] = {};
+    allImages[selectedArea][fixtureRef] = copiedImages;
+
+    setValueInStorage(StorageKeys.images, JSON.stringify(allImages));
+  }
+
+  setFormData({ ...formData });
+
+  // ✅ track pasted row
+  setPastedTo(fixtureRef);
+
+  setTimeout(() => setPastedTo(null), 1500);
 };
 
 
@@ -907,7 +949,7 @@ const moveFixtureDown = () => {
     const isEditing = getValueFromStorage(StorageKeys.busy) === "true";
     const canSave = projects.current[selectedProject]?.currentUser === getValueFromStorage(StorageKeys.userId);
     const isUnassigned = projects.current[selectedProject]?.currentUser === "none"
-    const canEdit = isUnassigned || isEditing && canSave;
+    const canEdit = isEditing && canSave;
     const canAddFixture = (formData.areas?.keys?.length ?? 0) > 0 && canSave;
 
     const currentImageLayout = formData.areas?.values?.[selectedArea]?.fixtures.values?.[selectedFixture]?.["imageLayout"] || "A";
@@ -939,7 +981,7 @@ const moveFixtureDown = () => {
                                 data={formData.projectName}
                                 showAdd={getValueFromStorage(StorageKeys.busy) !== "true"}
                                 values={projectNames.map(id => projects.current[id]?.metadata ? JSON.parse(projects.current[id].metadata).projectName : id)}
-                                onEdit={canEdit ? onEditProject : null}
+                                onEdit={!isEditing ? onEditProject : null}
                                 onSave={canSave === true ? onSaveToCloud : null}
                                 handleChange={(e) => {
                                     const selectedDisplayName = e.target.value;
@@ -1105,65 +1147,6 @@ const moveFixtureDown = () => {
                             />
                         </FormRow>
                     )}
-                    {/* ⬆⬇ + COPY / PASTE ICON BUTTONS */}
-<div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-  <button onClick={moveFixtureUp} disabled={!selectedFixture}>⬆</button>
-  <button onClick={moveFixtureDown} disabled={!selectedFixture}>⬇</button>
-
-  {/* copy and paste buttons for temporary use */}
-  {/* COPY */}
-  <button
-    title="Copy Fixture"
-    onClick={() => {
-      const fixture =
-        formData.areas.values[selectedArea].fixtures.values[selectedFixture];
-      const images =
-        JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}")?.[selectedArea]?.[selectedFixture] ?? {};
-
-      setCopiedFixture(JSON.parse(JSON.stringify(fixture)));
-      setCopiedImages(JSON.parse(JSON.stringify(images)));
-    }}
-    style={iconBtnStyle}
-  >
-    📋
-  </button>
-
-  {/* PASTE */}
-  <button
-    title="Paste Fixture"
-    disabled={!copiedFixture || !selectedFixture}
-    onClick={() => {
-      if (!copiedFixture) return;
-
-      formData.areas.values[selectedArea].fixtures.values[selectedFixture] = {
-        ...formData.areas.values[selectedArea].fixtures.values[selectedFixture],
-        ...copiedFixture,
-        Reference: selectedFixture,
-        Area: selectedArea,
-      };
-
-      if (copiedImages) {
-        const allImages = JSON.parse(getValueFromStorage(StorageKeys.images) ?? "{}");
-        if (!allImages[selectedArea]) allImages[selectedArea] = {};
-        allImages[selectedArea][selectedFixture] = copiedImages;
-        setValueInStorage(StorageKeys.images, JSON.stringify(allImages));
-      }
-
-      projects.current[selectedProject].metadata = JSON.stringify(formData);
-      setFormData({ ...formData });
-      context.setCurrentState(projects.current[selectedProject]);
-      setValueInStorage(StorageKeys.project, JSON.stringify(formData));
-    }}
-    style={{
-      ...iconBtnStyle,
-      opacity: copiedFixture ? 1 : 0.4,
-      cursor: copiedFixture ? "pointer" : "not-allowed",
-    }}
-  >
-    📄
-  </button>
-</div>
-{/* copy and paste buttons for temporary use ⬆ */}
 
                 </div>
 
@@ -2879,29 +2862,85 @@ const moveFixtureDown = () => {
                         )}
                     </div>
 
-                    {canEdit && (
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                const newName = prompt("Enter new fixture reference:", fixture);
-                                if (newName && newName.trim() !== "" && newName !== fixture) {
-                                    renameFixture(fixture, newName.trim());
-                                }
-                            }}
-                            style={{
-                                padding: '2px 6px',
-                                marginLeft: '8px',
-                                fontSize: '10px',
-                                backgroundColor: '#4CAF50',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '3px',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            ✏️
-                        </button>
-                    )}
+                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+
+  {/* ⬆ UP */}
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      moveFixtureUpRow(fixture);
+    }}
+    style={iconBtnStyle}
+  >
+    ⬆
+  </button>
+
+  {/* ⬇ DOWN */}
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      moveFixtureDownRow(fixture);
+    }}
+    style={iconBtnStyle}
+  >
+    ⬇
+  </button>
+
+  {/* COPY */}
+   <button
+  onClick={(e) => {
+    e.stopPropagation();
+    copyFixtureRow(fixture);
+  }}
+  style={{
+    ...iconBtnStyle,
+    backgroundColor: copiedFrom === fixture ? "#4CAF50" : "#fff",
+    color: copiedFrom === fixture ? "white" : "black"
+  }}
+>
+  {copiedFrom === fixture ? "✔" : "📋"}
+</button>
+
+  {/* PASTE */}
+  <button
+  onClick={(e) => {
+    e.stopPropagation();
+    pasteFixtureRow(fixture);
+  }}
+  style={{
+    ...iconBtnStyle,
+    backgroundColor: pastedTo === fixture ? "#2196F3" : "#fff",
+    color: pastedTo === fixture ? "white" : "black"
+  }}
+>
+  {pastedTo === fixture ? "✔" : "📄"}
+</button>
+
+  {/* ✏️ EXISTING EDIT */}
+  {canEdit && (
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        const newName = prompt("Enter new fixture reference:", fixture);
+        if (newName && newName.trim() !== "" && newName !== fixture) {
+          renameFixture(fixture, newName.trim());
+        }
+      }}
+      style={{
+        padding: '2px 6px',
+        fontSize: '10px',
+        backgroundColor: '#4CAF50',
+        color: 'white',
+        border: 'none',
+        borderRadius: '3px',
+        cursor: 'pointer'
+      }}
+    >
+      ✏️
+    </button>
+  )}
+
+</div>
                 </div>
             ))}
         </div>

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Icons } from "../../assets/constants/Icons";
-import { PDFViewer } from "@react-pdf/renderer";
-import { MyDocument } from "../../assets/MyDocument";
+
  
 type RowType = {
   domain: string;

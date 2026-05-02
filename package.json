@@ -29,6 +29,8 @@
     "prebuild": "node scripts/bump-version.js",
     "start": "react-app-rewired start",
     "build": "react-app-rewired build",
+    "deploy": "aws s3 sync ./build s3://dm-tool --delete --region us-west-2 --profile s3-website-uploader",
+    "upload:build": "node scripts/deploy-s3.js",
     "test": "react-app-rewired test",
     "eject": "react-scripts eject"
   },

@@ -1,5 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Icons } from "../../assets/constants/Icons";
+import {
+  GetAllControlSchedules,
+  StartEditingControlSchedule,
+  UpdateControlSchedule,
+  DeleteControlSchedule,
+} from "../../network/AwsControlSchedule";
 
  
 type RowType = {
@@ -18,6 +24,8 @@ type RowType = {
   OnTiming: string;
 };
  type FormType = {
+  id?: string;
+  version?: number;
   project: string;
   date: string;
   stage: string;
@@ -48,30 +56,88 @@ const ControlSchedule: React.FC = () => {
 });
 
   const [projects, setProjects] = useState<FormType[]>([]);
-   useEffect(() => {
-  const savedProjects = localStorage.getItem("controlProjects");
+  useEffect(() => {
 
-  if (!savedProjects) return;
+  localStorage.setItem(
+    "pdfType",
+    "control"
+  );
+
+  localStorage.setItem(
+    "pdfData",
+    JSON.stringify(form)
+  );
+
+}, [form]);
+  const projectsRef = useRef<any>({});
+   useEffect(() => {
+
+  loadProjects();
+
+}, []);
+
+ const loadProjects = async () => {
 
   try {
-    const parsed = JSON.parse(savedProjects);
 
-    const safeProjects = parsed
-      .map((p: any) => ({
-        ...p,
-        rows: Array.isArray(p.rows) ? p.rows : [],
-      }))
-      .filter((p: any) => p.project && p.project.trim() !== "");
+    const data = await GetAllControlSchedules(false);
 
-    setProjects(safeProjects);
+    const formatted = data.map((item: any) => {
 
-    if (safeProjects.length > 0) {
-      setForm(safeProjects[0]);
-    }
-  } catch (e) {
-    console.error("Error loading data", e);
+      let parsedMetadata = {};
+
+      try {
+
+        parsedMetadata =
+          typeof item.metadata === "string"
+            ? JSON.parse(item.metadata)
+            : item.metadata || {};
+
+      } catch (e) {
+
+        console.error(
+          "Metadata Parse Error",
+          e
+        );
+      }
+
+      return {
+        id: item.id,
+        version: item.version,
+        ...parsedMetadata,
+      };
+    });
+
+    setProjects(formatted);
+    formatted.forEach((p: any) => {
+
+  projectsRef.current[p.id] = p;
+
+});
+
+    if (form.id) {
+
+  const latest = formatted.find(
+  (p: any) => p.id === form.id
+);
+
+  if (latest) {
+    setForm(latest);
   }
-}, []);
+
+} else if (formatted.length > 0) {
+
+  setForm(formatted[0]);
+}
+
+  } catch (err) {
+
+    console.error(
+      "LOAD ERROR",
+      err
+    );
+  }
+};
 
   const [isEditingProject, setIsEditingProject] = useState(false);
 
@@ -133,6 +199,13 @@ const ControlSchedule: React.FC = () => {
     );
 
     setProjects(updatedProjects);
+    if (updatedForm.id) {
+
+  projectsRef.current[updatedForm.id] = {
+    ...projectsRef.current[updatedForm.id],
+    ...updatedForm,
+  };
+}
   };
 
 
@@ -140,106 +213,179 @@ const ControlSchedule: React.FC = () => {
     setIsAddingProject(true);
     setNewProject("");
   };
+const handleSaveProject = async () => {
 
-  const handleSaveProject = () => {
-    if (!newProject.trim()) return;
+  if (!newProject.trim()) return;
 
-    if (projects.find(p => p.project === newProject)) {
-      alert("Project exists");
-      return;
-    }
+  try {
 
-    const newData: FormType = {
-  project: newProject,
-  date: "",
-  stage: "",
-  revision: "",
-  location: "",
-  dwgRef: "",
-  area: "",
-  fixture: "",
-  controlSubSystem: "",
-  noOfControlPanels: "",
-  rows: [],   
+    const newData = {
+      project: newProject,
+      date: "",
+      stage: "",
+      revision: "",
+      location: "",
+      dwgRef: "",
+      area: "",
+      fixture: "",
+      controlSubSystem: "",
+      noOfControlPanels: "",
+      rows: [],
+    };
+
+    const response = await StartEditingControlSchedule(
+      null,
+      newData,
+      0,
+      "create"
+    );
+
+    const savedProject = {
+  id: response.id,
+  version: response.version,
+  ...(typeof response.metadata === "string"
+    ? JSON.parse(response.metadata)
+    : response.metadata),
 };
 
-    const updated = [...projects, newData];
-setProjects(updated);
+    await loadProjects();
 
-localStorage.setItem("controlProjects", JSON.stringify(updated));
-    setForm(newData); 
+const latestData =
+  await GetAllControlSchedules(false);
 
-    setIsAddingProject(false);
-  };
+const currentProject =
+  latestData.find(
+    (p: any) => p.id === response.id
+  );
 
+if (currentProject) {
+
+  const parsed =
+    typeof currentProject.metadata === "string"
+      ? JSON.parse(currentProject.metadata)
+      : currentProject.metadata;
+
+  setForm({
+    id: currentProject.id,
+    version: currentProject.version,
+    ...parsed,
+  });
+}
+
+setIsAddingProject(false);
+
+setNewProject("");
+
+  } catch (err) {
+
+    console.error(err);
+
+    alert("Project create failed");
+  }
+};
+ 
   const handleCancelProject = () => {
     setIsAddingProject(false);
     setNewProject("");
   };
 
-  const deleteProject = () => {
-  if (!form.project) return;
+  const deleteProject = async () => {
 
-  const updated = projects.filter(p => p.project !== form.project);
+  if (!form.id) return;
 
-  setProjects(updated);
+  try {
 
-  localStorage.setItem("controlProjects", JSON.stringify(updated));
+    const success = await DeleteControlSchedule(form.id);
 
-  setForm({
-    project: "",
-    date: "",
-    stage: "",
-    revision: "",
-    location: "",
-    dwgRef: "",
-    area: "",
-    fixture: "",
-    controlSubSystem: "",
-    noOfControlPanels: "",
-    rows: [],
-  });
+    if (success) {
 
-  setIsEditingProject(false);
+      const updated = projects.filter(
+        (p) => p.id !== form.id
+      );
+
+      setProjects(updated);
+
+      setForm({
+        project: "",
+        date: "",
+        stage: "",
+        revision: "",
+        location: "",
+        dwgRef: "",
+        area: "",
+        fixture: "",
+        controlSubSystem: "",
+        noOfControlPanels: "",
+        rows: [],
+      });
+
+    }
+
+  } catch (err) {
+
+    console.error(err);
+
+    alert("Delete failed");
+  }
 };
 
- const handleEditSave = () => {
+ const handleEditSave = async () => {
+
   if (!form.project) {
     alert("Select project first");
     return;
   }
 
   if (!isEditingProject) {
+
     setIsEditingProject(true);
-  } else {
-    const saved = localStorage.getItem("controlProjects");
-    let existing = saved ? JSON.parse(saved) : [];
 
-    const index = existing.findIndex(
-      (p: any) => p.project === form.project
-    );
-
-    if (index !== -1) {
-      existing[index] = { ...form };
-    } else {
-      existing.push({ ...form });
-    }
-
-    localStorage.setItem("controlProjects", JSON.stringify(existing));
-
-    setProjects(existing);
-    setIsEditingProject(false);
-
-    alert("Saved ");
+    return;
   }
 
-const latestForm = {
-  ...form,
-  rows: [...form.rows],
-};
+  try {
 
-localStorage.setItem("pdfData", JSON.stringify(latestForm));
-localStorage.setItem("pdfType", "control");
+    const latestVersion =
+  projectsRef.current[form.id || ""]
+  ?.version || 0
+
+    const updatedProject =
+  await UpdateControlSchedule(
+    form.id,
+    form,
+    latestVersion
+  );
+
+if (updatedProject) {
+
+  await loadProjects();
+
+  const latest =
+    projectsRef.current[form.id || ""];
+
+  if (latest) {
+
+    setForm({
+  ...form,
+  version: updatedProject.version,
+});
+  }
+
+  setIsEditingProject(false);
+
+  alert("Saved Successfully");
+
+}else {
+
+      alert("Save failed");
+    }
+
+  } catch (err) {
+
+    console.error(err);
+
+    alert("API Error");
+  }
 };
   
 
@@ -316,8 +462,7 @@ localStorage.setItem("pdfType", "control");
 
   setProjects(updatedProjects);
 
-  localStorage.setItem("pdfData", JSON.stringify(updatedForm));
-  localStorage.setItem("pdfType", "control");
+  
 };
 const deleteRow = (index: number) => {
   const updatedRows = form.rows.filter((_, i) => i !== index);
@@ -332,8 +477,6 @@ const deleteRow = (index: number) => {
 
   setProjects(updatedProjects);
 
-  localStorage.setItem("pdfData", JSON.stringify(updatedForm));
-  localStorage.setItem("pdfType", "control");
 };
 
   return (

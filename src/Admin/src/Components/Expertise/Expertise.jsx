@@ -18,9 +18,16 @@ export default function Expertise() {
   const [form, setForm] = useState({
   name: "",
   image: "",
-  secondaryImages: [],
+  secondaryImages: [
+  {
+    image: "",
+    title: "",
+    description: ""
+  }
+],
   category: "",
   quality: "",
+  tagLine: "",
   description: "",
   address: "",
   metaTitle: "",
@@ -109,20 +116,70 @@ export default function Expertise() {
 
   /* ================= SECONDARY IMAGES ================= */
 
-  const handleSecondaryImages = async (e) => {
+  const handleSliderImage = async (e, index) => {
 
-    const files = Array.from(e.target.files).slice(0, 5);
+  const file = e.target.files[0];
 
-    const images = await Promise.all(
-      files.map(compressImage)
-    );
+  if (!file) return;
 
-    setForm(prev => ({
-      ...prev,
-      secondaryImages: images
-    }));
+  const compressed =
+    await compressImage(file);
 
-  };
+  const updated =
+    [...form.secondaryImages];
+
+  updated[index].image =
+    compressed;
+
+  setForm(prev => ({
+    ...prev,
+    secondaryImages: updated
+  }));
+
+};
+
+
+const updateSliderField = (
+  index,
+  field,
+  value
+) => {
+
+  const updated =
+    [...form.secondaryImages];
+
+  updated[index][field] =
+    value;
+
+  setForm(prev => ({
+    ...prev,
+    secondaryImages: updated
+  }));
+
+};
+
+ const addSlider = () => {
+
+  setForm(prev => ({
+
+    ...prev,
+
+    secondaryImages: [
+
+      ...prev.secondaryImages,
+
+      {
+        image: "",
+        title: "",
+        description: ""
+      }
+
+    ]
+
+  }));
+
+};
+
 
   /* ================= BASE64 TO FILE ================= */
 
@@ -170,27 +227,39 @@ export default function Expertise() {
         mainFile
       );
 
+      
+
       /* SECONDARY IMAGES */
 
-      let secondaryUrls = [];
+let secondaryUrls = [];
 
-      for (let img of form.secondaryImages) {
+for (let item of form.secondaryImages) {
 
-        const sec = await getUploadUrl();
+  if (!item.image) continue;
 
-        const secFile = base64ToFile(
-          img,
-          "secondary.jpg"
-        );
+  const sec = await getUploadUrl();
 
-        await uploadFileToS3(
-          sec.uploadUrl,
-          secFile
-        );
+  const secFile = base64ToFile(
+    item.image,
+    "secondary.jpg"
+  );
 
-        secondaryUrls.push(sec.fileUrl);
+  await uploadFileToS3(
+    sec.uploadUrl,
+    secFile
+  );
 
-      }
+  secondaryUrls.push({
+
+    image: sec.fileUrl,
+
+    title: item.title,
+
+    description: item.description
+
+  });
+
+}
 
       /* SAVE PROJECT */
 
@@ -207,6 +276,8 @@ export default function Expertise() {
         category: form.category,
 
         quality: form.quality,
+
+        tagLine: form.tagLine,
 
         description: form.description,
 
@@ -274,9 +345,16 @@ await saveSeoPages(seoList);
       setForm({
         name: "",
         image: "",
-        secondaryImages: [],
+        secondaryImages: [
+  {
+    image: "",
+    title: "",
+    description: ""
+  }
+],
         category: "",
         quality: "",
+        tagLine: "",
         description: "",
         address: "",
         metaTitle: "",
@@ -350,21 +428,99 @@ await saveSeoPages(seoList);
             />
           )}
 
-          <input
-            type="file"
-            multiple
-            onChange={handleSecondaryImages}
-          />
+          <h3 style={{marginTop:20}}>
+  Slider Images
+</h3>
 
-          <div style={styles.secondaryPreview}>
-            {form.secondaryImages.map((img, i) => (
-              <img
-                key={i}
-                src={img}
-                style={styles.smallPreview}
-              />
-            ))}
-          </div>
+{form.secondaryImages.map((item, index) => (
+
+  <div
+    key={index}
+    style={{
+       border:"1px solid #ddd",
+  padding:15,
+  borderRadius:8,
+  marginBottom:15,
+    }}
+  >
+
+    <label
+      style={{
+        fontWeight:600
+      }}
+    >
+      Image Uploader {index + 2}
+    </label>
+
+    <input
+      type="file"
+      onChange={(e)=>
+        handleSliderImage(e,index)
+      }
+      style={{
+        marginTop:10
+      }}
+    />
+
+    {item.image && (
+
+      <img
+        src={item.image}
+        style={{
+          width:120,
+          borderRadius:6,
+          display:"block",
+          marginTop:10
+        }}
+      />
+
+    )}
+
+    <input
+      style={{
+        ...styles.input,
+        marginTop:10
+      }}
+      placeholder="Slider Name"
+      value={item.title}
+      onChange={(e)=>
+        updateSliderField(
+          index,
+          "title",
+          e.target.value
+        )
+      }
+    />
+<br></br>
+    <textarea
+          style={{
+        ...styles.input,
+        marginTop:10,
+        minHeight:80
+      }}
+      placeholder="Slider Description"
+      value={item.description}
+      onChange={(e)=>
+        updateSliderField(
+          index,
+          "description",
+          e.target.value
+        )
+      }
+    />
+
+
+  </div>
+
+))}
+
+<button
+  type="button"
+  style={styles.addBtn}
+  onClick={addSlider}
+>
+  Add More Slider
+</button>
 
           <select
             style={styles.input}
@@ -397,7 +553,18 @@ await saveSeoPages(seoList);
             ))}
 
           </select>
-
+             
+             <input
+  style={styles.input}
+  placeholder="Project Tag Line"
+  value={form.tagLine}
+  onChange={(e) =>
+    setForm({
+      ...form,
+      tagLine: e.target.value
+    })
+  }
+/>
           <textarea
             style={{ ...styles.input, minHeight: 120 }}
             placeholder="Project Description"

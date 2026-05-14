@@ -26,6 +26,7 @@ type RowType = {
  type FormType = {
   id?: string;
   version?: number;
+    currentAction?: string;
   project: string;
   date: string;
   stage: string;
@@ -337,44 +338,193 @@ setNewProject("");
   }
 
   if (!isEditingProject) {
+    if (form.currentAction === "edit") {
 
-    setIsEditingProject(true);
+  setIsEditingProject(true);
 
-    return;
-  }
+  return;
+}
 
   try {
+    const latestProjects =
+  await GetAllControlSchedules(false);
 
-    const latestVersion =
-  projectsRef.current[form.id || ""]
-  ?.version || 0
-
-    const updatedProject =
-  await UpdateControlSchedule(
-    form.id,
-    form,
-    latestVersion
+const latestProject =
+  latestProjects.find(
+    (p: any) => p.id === form.id
   );
 
-if (updatedProject) {
+if (!latestProject) {
+  alert("Project not found");
+  return;
+}
 
-  await loadProjects();
+const parsedMetadata =
+  typeof latestProject.metadata === "string"
+    ? JSON.parse(latestProject.metadata)
+    : latestProject.metadata;
 
-  const latest =
-    projectsRef.current[form.id || ""];
+const latestVersion =
+  latestProject.version || 0;
 
-  if (latest) {
+const latestForm = {
+  ...parsedMetadata,
+  id: latestProject.id,
+  version: latestVersion,
+};
 
-    setForm({
-  ...form,
-  version: updatedProject.version,
-});
+setForm(latestForm);
+
+    let editResponse: any;
+
+try {
+
+  editResponse =
+  await StartEditingControlSchedule(
+    latestForm.id,
+    latestForm,
+    latestVersion,
+    "edit"
+  );
+
+ } catch (err) {
+
+  console.error(err);
+
+  const latestProjects =
+    await GetAllControlSchedules(false);
+
+  const lockedProject =
+    latestProjects.find(
+      (p: any) => p.id === form.id
+    );
+
+  if (lockedProject) {
+
+    const parsedMetadata =
+      typeof lockedProject.metadata === "string"
+        ? JSON.parse(
+            lockedProject.metadata
+          )
+        : lockedProject.metadata;
+
+    const forceDone =
+      await UpdateControlSchedule(
+        lockedProject.id,
+        {
+          ...parsedMetadata,
+          currentAction: "done",
+        },
+        lockedProject.version
+      );
+
+    if (forceDone) {
+
+      alert(
+        "Old edit lock cleared. Touch Edit again."
+      );
+
+      await loadProjects();
+    }
   }
 
   setIsEditingProject(false);
 
-  alert("Saved Successfully");
+  return;
+}
 
+if (editResponse) {
+
+  const parsedMetadata =
+    typeof editResponse.metadata === "string"
+      ? JSON.parse(editResponse.metadata)
+      : editResponse.metadata;
+
+  const latestEditProject = {
+    ...parsedMetadata,
+    id: editResponse.id,
+    version: editResponse.version,
+    currentAction: "edit",
+  };
+
+  setForm(latestEditProject);
+
+  projectsRef.current[
+    latestEditProject.id
+  ] = latestEditProject;
+}
+
+setIsEditingProject(true);
+
+  } catch (err) {
+
+    console.error(err);
+
+    alert("Edit start failed");
+  }
+
+  return;
+}
+
+  try {
+
+  const latestProjects =
+    await GetAllControlSchedules(false);
+
+  const latestProject =
+    latestProjects.find(
+      (p: any) => p.id === form.id
+    );
+
+  if (!latestProject) {
+
+    alert("Project not found");
+
+    return;
+  }
+
+  const latestVersion =
+    latestProject.version || 0;
+
+  const updatedProject =
+    await UpdateControlSchedule(
+      form.id,
+      form,
+      latestVersion
+    );
+
+if (updatedProject) {
+
+  const parsedMetadata =
+    typeof updatedProject.metadata === "string"
+      ? JSON.parse(updatedProject.metadata)
+      : updatedProject.metadata;
+
+  const finalProject = {
+  ...parsedMetadata,
+  id: updatedProject.id,
+  version: updatedProject.version,
+  currentAction: "done",
+};
+
+  setForm(finalProject);
+
+  projectsRef.current[finalProject.id] =
+    finalProject;
+
+  setProjects((prev) =>
+    prev.map((p) =>
+      p.id === finalProject.id
+        ? finalProject
+        : p
+    )
+  );
+
+  setIsEditingProject(false);
+
+  await loadProjects();
+
+  alert("Saved Successfully");
 }else {
 
       alert("Save failed");

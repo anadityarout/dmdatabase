@@ -118,7 +118,7 @@ export const StartEditingControlSchedule = async (
 
     metadata: JSON.stringify(metadata || {}),
 
-    version: Number(version) || 0,
+    version: version ?? 0,
   };
 
   console.log("CREATE PAYLOAD", payload);
@@ -220,7 +220,7 @@ export const StartEditingControlSchedule = async (
           metadata.noOfControlPanels || "",
         rows: metadata.rows || [],
       }),
-      version: Number(version) || 0,
+      version: version ?? 0,
     };
 
     console.log(
@@ -289,7 +289,7 @@ return normalizeControlSchedule(
       error
     );
 
-    return false;
+    throw error;
   }
 };
 

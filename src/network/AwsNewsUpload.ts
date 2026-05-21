@@ -45,6 +45,7 @@ export const addNews = async (
     date: string,
     category: string,
     description: string,
+    published:string,
     link?: string,
     base64: string
   }
@@ -67,8 +68,7 @@ export const addNews = async (
         date: news.date,
         category: news.category,
         description: news.description,
-
-        // NEW FIELD
+        published: news.published || "",
         link: news.link || "",
 
         base64: news.base64

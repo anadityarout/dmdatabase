@@ -235,21 +235,26 @@ const handleSaveProject = async () => {
     };
 
     const response = await StartEditingControlSchedule(
-      null,
-      newData,
-      0,
-      "create"
-    );
+  null,
+  newData,
+  0,
+  "create"
+);
 
-    const savedProject = {
-  id: response.id,
-  version: response.version,
-  ...(typeof response.metadata === "string"
-    ? JSON.parse(response.metadata)
-    : response.metadata),
-};
+const createdVersion = Number(response.version) || 0;
 
-    await loadProjects();
+// ✅ Immediately reset to "done" so Edit button works right away
+try {
+  await UpdateControlSchedule(
+    response.id,
+    newData,
+    createdVersion
+  );
+} catch (resetErr) {
+  console.warn("Post-create reset failed (ignored):", resetErr);
+}
+
+await loadProjects();
 
 const latestData =
   await GetAllControlSchedules(false);
@@ -364,25 +369,37 @@ const parsedMetadata =
     ? JSON.parse(latestProject.metadata)
     : latestProject.metadata;
 
-const latestVersion =
-  latestProject.version || 0;
+ const latestVersion = Number(latestProject.version) || 0;
+
+ const cleanMetadata = {
+  project: parsedMetadata.project || "",
+  date: parsedMetadata.date || "",
+  stage: parsedMetadata.stage || "",
+  revision: parsedMetadata.revision || "",
+  location: parsedMetadata.location || "",
+  dwgRef: parsedMetadata.dwgRef || "",
+  area: parsedMetadata.area || "",
+  fixture: parsedMetadata.fixture || "",
+  controlSubSystem: parsedMetadata.controlSubSystem || "",
+  noOfControlPanels: parsedMetadata.noOfControlPanels || "",
+  rows: parsedMetadata.rows || [],
+};
 
 const latestForm = {
-  ...parsedMetadata,
+  ...cleanMetadata,
   id: latestProject.id,
   version: latestVersion,
 };
 
 setForm(latestForm);
 
-    let editResponse: any;
+let editResponse: any;
 
 try {
-
   editResponse =
   await StartEditingControlSchedule(
     latestForm.id,
-    latestForm,
+    cleanMetadata,   // ✅ only clean metadata fields, no id/version/currentAction
     latestVersion,
     "edit"
   );
@@ -421,7 +438,7 @@ try {
     if (forceDone) {
 
       alert(
-        "Old edit lock cleared. Touch Edit again."
+        "Do you want to edit this project?."
       );
 
       await loadProjects();
@@ -483,8 +500,7 @@ setIsEditingProject(true);
     return;
   }
 
-  const latestVersion =
-    latestProject.version || 0;
+  const latestVersion = Number(latestProject.version) || 0;
 
   const updatedProject =
     await UpdateControlSchedule(

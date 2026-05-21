@@ -104,7 +104,7 @@ export const StartEditingControlSchedule = async (
 
   const payload = {
 
-    id: id || crypto.randomUUID(),
+    id: id || `${Date.now()}-${Math.random()}`,
 
     currentAction: action,
 
@@ -118,7 +118,7 @@ export const StartEditingControlSchedule = async (
 
     metadata: JSON.stringify(metadata || {}),
 
-    version: version ?? 0,
+    version: Number(version ?? 0),
   };
 
   console.log("CREATE PAYLOAD", payload);
@@ -220,7 +220,7 @@ export const StartEditingControlSchedule = async (
           metadata.noOfControlPanels || "",
         rows: metadata.rows || [],
       }),
-      version: version ?? 0,
+      version: Number(version ?? 0),
     };
 
     console.log(

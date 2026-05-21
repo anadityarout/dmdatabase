@@ -18,6 +18,7 @@ export default function NewsUpload() {
     date: "",
     category: "awards",
     description: "",
+    published:"",
     link: "",
     image: ""
   });
@@ -133,6 +134,7 @@ export default function NewsUpload() {
         date: form.date,
         category: form.category,
         description: form.description,
+        published: form.published || "",
         link: form.link || "",
         base64: form.image
 
@@ -145,6 +147,7 @@ export default function NewsUpload() {
         date: "",
         category: "awards",
         description: "",
+        published: "",
         link: "",
         image: ""
       });
@@ -381,6 +384,17 @@ export default function NewsUpload() {
               setForm({
                 ...form,
                 description:e.target.value
+              })
+            }
+          />
+           <textarea
+            style={styles.textarea}
+            placeholder="Published"
+            value={form.published}
+            onChange={(e)=>
+              setForm({
+                ...form,
+                published:e.target.value
               })
             }
           />

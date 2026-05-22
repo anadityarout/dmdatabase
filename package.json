@@ -1,6 +1,10 @@
 {
   "name": "dm-database",
+<<<<<<< HEAD
   "version": "2026-05-20-21-07",
+=======
+  "version": "2026-05-22-24-16",
+>>>>>>> d82e472 (Fixing crypto bug)
   "private": true,
   "devDependencies": {
     "@babel/plugin-proposal-private-property-in-object": "7.21.11",

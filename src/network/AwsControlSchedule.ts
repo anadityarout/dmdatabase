@@ -105,11 +105,7 @@ export const StartEditingControlSchedule = async (
 
   const payload = {
 
-<<<<<<< HEAD
-    id: id || `${Date.now()}-${Math.random()}`,
-=======
     id: id || getUuid(),
->>>>>>> d82e472 (Fixing crypto bug)
 
     currentAction: action,
 

@@ -185,8 +185,8 @@ const ControlSchedule: React.FC = () => {
   setForm(updatedForm);
 
   const updatedProjects = projects.map(p =>
-    p.project === form.project ? updatedForm : p
-  );
+  p.id === form.id ? updatedForm : p
+);
 
   setProjects(updatedProjects);
 };
@@ -196,8 +196,8 @@ const ControlSchedule: React.FC = () => {
     setForm(updatedForm);
 
     const updatedProjects = projects.map(p =>
-    p.project === form.project ? updatedForm : p
-    );
+  p.id === form.id ? updatedForm : p
+);
 
     setProjects(updatedProjects);
     if (updatedForm.id) {
@@ -408,44 +408,8 @@ try {
 
   console.error(err);
 
-  const latestProjects =
-    await GetAllControlSchedules(false);
-
-  const lockedProject =
-    latestProjects.find(
-      (p: any) => p.id === form.id
-    );
-
-  if (lockedProject) {
-
-    const parsedMetadata =
-      typeof lockedProject.metadata === "string"
-        ? JSON.parse(
-            lockedProject.metadata
-          )
-        : lockedProject.metadata;
-
-    const forceDone =
-      await UpdateControlSchedule(
-        lockedProject.id,
-        {
-          ...parsedMetadata,
-          currentAction: "done",
-        },
-        lockedProject.version
-      );
-
-    if (forceDone) {
-
-      alert(
-        "Do you want to edit this project?."
-      );
-
-      await loadProjects();
-    }
-  }
-
-  setIsEditingProject(false);
+  // ✅ directly allow edit mode
+  setIsEditingProject(true);
 
   return;
 }
@@ -623,8 +587,8 @@ if (updatedProject) {
   setForm(updatedForm);
 
   const updatedProjects = projects.map(p =>
-    p.project === form.project ? updatedForm : p
-  );
+  p.id === form.id ? updatedForm : p
+);
 
   setProjects(updatedProjects);
 
@@ -638,8 +602,8 @@ const deleteRow = (index: number) => {
   setForm(updatedForm);
 
   const updatedProjects = projects.map(p =>
-    p.project === form.project ? updatedForm : p
-  );
+  p.id === form.id ? updatedForm : p
+);
 
   setProjects(updatedProjects);
 
@@ -661,26 +625,38 @@ const deleteRow = (index: number) => {
 
                 {!isAddingProject ? (
                   <>
-                    <select
-                      value={form.project}
-                      onChange={(e) => {
-  const selected = projects.find(p => p.project === e.target.value);
+                    {isEditingProject ? (
+  <input
+    value={form.project}
+    onChange={(e) =>
+      handleChange("project", e.target.value)
+    }
+    style={styles.select}
+    placeholder="Enter Project Name"
+  />
+) : (
+  <select
+    value={form.project}
+    onChange={(e) => {
+      const selected = projects.find(
+        p => p.project === e.target.value
+      );
 
-  if (selected) {
-    setForm(selected);
-  }
-}}
-                      style={styles.select}
-                    >
-                      
-                      {projects
-  .filter(p => p.project)
-  .map((p, i) => (
-  <option key={i} value={p.project}>
-    {p.project}
-  </option>
-))}
-                    </select>
+      if (selected) {
+        setForm(selected);
+      }
+    }}
+    style={styles.select}
+  >
+      {projects
+        .filter(p => p.project)
+        .map((p, i) => (
+        <option key={i} value={p.project}>
+          {p.project}
+        </option>
+      ))}
+  </select>
+)}
 
                     <button style={styles.iconBtn}>
                       <img src={Icons.search} width={14} />
@@ -795,7 +771,22 @@ const deleteRow = (index: number) => {
               <div style={styles.projectRow}>
                 {!isAddingArea ? (
                   <>
-                    <input value={form.area} readOnly style={styles.select} />
+                    {isEditingProject ? (
+  <input
+    value={form.area}
+    onChange={(e) =>
+      handleChange("area", e.target.value)
+    }
+    style={styles.select}
+    placeholder="Enter Area"
+  />
+) : (
+  <input
+    value={form.area}
+    readOnly
+    style={styles.select}
+  />
+)}
                     <button onClick={handleAddArea} style={styles.iconBtn}>
                       <img src={Icons.add} width={14} />
                     </button>

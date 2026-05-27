@@ -160,15 +160,29 @@ export const StartEditingControlSchedule = async (
 
     if (response.ok) {
 
-      return normalizeControlSchedule(
-        responseJson
-      );
-    }
+  return normalizeControlSchedule(
+    responseJson
+  );
+}
 
-    throw new Error(
-      responseJson.message ||
-      "Create failed"
-    );
+// ✅ handle already-edit case
+if (
+  responseText.includes("edit") ||
+  responseText.includes("already")
+) {
+
+  return {
+    id,
+    version,
+    metadata: JSON.stringify(metadata),
+    currentAction: "edit",
+  };
+}
+
+throw new Error(
+  responseJson.message ||
+  "Create failed"
+);
 
   } catch (error) {
 

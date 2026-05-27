@@ -1549,74 +1549,152 @@ const timingColors: any = {
 
           </View>
           {/* PROJECT + AREA + DWG */}
-<View style={{ marginTop: 80 }}>
-
-  <View style={{
+<View
+  style={{
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start"
-  }}>
-
-    {/* LEFT SIDE */}
-    <View style={{ width: "70%" }}>
-
-      {/* PROJECT */}
-      <Text style={{ fontSize: 12, marginLeft: 15}}>
-        PROJECT :{" "}
-        <Text style={{ fontWeight: 700 }}>
-          {(controlData.projectName || controlData.project || "").toUpperCase()}
-          {controlData.location ? `, ${controlData.location.toUpperCase()}` : ""}
-        </Text>
-      </Text>
-
-      {/* AREA */}
-      <Text style={{ fontSize: 12, marginTop: 4 , marginLeft: 38}}>
-        AREA :{" "}
-        <Text style={{ fontWeight: 700 }}>
-          {(controlData.area || "").toUpperCase()}
-        </Text>
-      </Text>
-
-      {/* REVISION */}
-      <Text style={{ fontSize: 10, marginTop: 2, marginLeft: 80}}>
-        (Revision {controlData.revision || "0"})
-      </Text>
-
-    </View>
-
-    {/* RIGHT SIDE */}
-   <View
-  style={{
-    width: "50%",
-    alignItems: "center",
+    alignItems: "flex-start",
+    marginTop: 25, // FULL SECTION DOWN
   }}
 >
-  <Text style={{ fontSize: 12 }}>
-    dwg ref.
-  </Text>
 
-  <Text
+  {/* LEFT SIDE PROJECT */}
+  <View
     style={{
-      fontSize: 10,
-      marginTop: 5,
-      textAlign: "center",
-      width: 280,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: -5,
+      marginLeft: 18,
+      height: 25,
+      marginTop: 10,
     }}
   >
-    {controlData.dwgRef || ""}
+    <Text>
+
+      <Text
+        style={{
+          fontSize: 12,
+        }}
+      >
+        PROJECT :
+      </Text>
+
+      <Text
+        style={{
+          fontSize: 14,
+          fontWeight: 600
+        }}
+      >
+        {" "}
+        {(controlData.projectName || controlData.project || "").toUpperCase()}
+        {" "}
+        {(controlData.location || "").toUpperCase()}
+      </Text>
+
+    </Text>
+  </View>
+
+  {/* DWG TITLE */}
+  <Text
+    style={{
+      width: "45%",
+      fontSize: 14,
+      textAlign: "center",
+      paddingLeft: 50,
+      marginTop: 15
+    }}
+  >
+    {"dwg.ref"}
   </Text>
+
 </View>
+
+<View style={styles.blackDivider} />
+
+{/* AREA + DWG VALUES */}
+<View
+  style={{
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    minHeight: 140,
+    marginTop: 20
+  }}
+>
+
+  {/* LEFT SIDE */}
+  <View
+    style={{
+      width: "55%",
+      marginLeft: 40.5,
+      marginTop: -22
+    }}
+  >
+
+    <Text style={{ marginTop: 1 }}>
+
+      <Text
+        style={{
+          fontSize: 12,
+        }}
+      >
+        AREA :
+      </Text>
+
+      <Text
+        style={{
+          fontSize: 12,
+          fontWeight: 700
+        }}
+      >
+        {" "}
+        {(controlData.area || "").toUpperCase()}
+      </Text>
+
+    </Text>
+
+    <Text
+      style={{
+        fontSize: 10,
+        marginTop: -1,
+        marginLeft: 42,
+      }}
+    >
+      {controlData.revision
+        ? `(Revision ${controlData.revision})`
+        : "(Revision -)"}
+    </Text>
 
   </View>
 
-  {/* BLACK LINE */}
-  <View style={{
-    height: 1,
-    backgroundColor: "black",
-    marginTop: -30
-  }}/>
+  {/* RIGHT SIDE DWG VALUES */}
+  <View
+    style={{
+      width: "50%",
+      alignItems: "center",
+      justifyContent: "flex-start",
+      marginTop: -20
+    }}
+  >
 
-</View> 
+    <Text
+      style={{
+        fontSize: 12,
+        textAlign: "center",
+        width: "100%",
+        flexWrap: "wrap",
+        lineHeight: 1.5
+      }}
+    >
+      {(controlData.dwgRef || "").replace(/\n/g, " ")}
+    </Text>
+
+  </View>
+
+</View>
+
+{/* BOTTOM CODE */}
 <View
   style={{
     position: "absolute",

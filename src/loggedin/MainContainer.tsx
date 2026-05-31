@@ -9,6 +9,7 @@ import { PreviewPage } from "../form/v2/PreviewPage";
 import ProposalApp from "../Proposal/App";
 import AdminApp from "../Admin/src/AdminApp";
 import ControlSchedule from "../form/v2/ControlSchedule";   // ✅ IMPORTANT
+import { DiffuserView } from "../test/DiffuserView";
 
 export const MainContainerView = (props) => {
     const context = useContext(Context);
@@ -34,6 +35,9 @@ export const MainContainerView = (props) => {
 
         case "Preview":
             return <PreviewPage />;
+
+        case "Diffuser":
+            return <DiffuserView />;
 
         case "Proposal":
             return <ProposalApp />;

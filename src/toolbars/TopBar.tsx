@@ -94,6 +94,9 @@ export const TopBarView = (props) => {
                 {context.editing === false ? "Edit" : "Save"}
             </button>
             <div style={{ display: isLoggedIn ? "flex" : "none", alignItems: "center", gap: 8 }}>
+                <button style={{ padding: 4, fontSize: 16 }} onClick={() => { context.setPage("Diffuser"); }}>
+                    Diffuser
+                </button>
                 <button style={{ padding: 4, fontSize: 16 }} onClick={() => { logout(); }}>
                     Logout
                 </button>

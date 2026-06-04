@@ -127,3 +127,48 @@ async (
   }
 
 };
+
+/* ===============================
+   SAVE TEAM ORDER
+=============================== */
+export const saveTeamOrder =
+async (team: any[]) => {
+
+  try {
+
+    const order =
+      team.map(item => item._id);
+
+    const res =
+      await fetch(API, {
+
+        method: "PUT",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify(order)
+
+      });
+
+    if (!res.ok)
+      throw new Error("Save order failed");
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error(
+      "SAVE ORDER error:",
+      err
+    );
+
+    throw err;
+
+  }
+
+};

@@ -216,10 +216,21 @@ export default function About() {
         <div style={styles.formCard}>
 
           <input
-            type="file"
-            accept="image/*"
-            onChange={handleImage}
-          />
+  type="file"
+  accept="image/*"
+  onChange={handleImage}
+/>
+
+<div
+  style={{
+    marginTop: "5px",
+        justifySelf: "start",
+    fontSize: "14px",
+    color: "#666"
+  }}
+>
+Image size should be : 550px × 610px
+</div>
 
           {form.image && (
 

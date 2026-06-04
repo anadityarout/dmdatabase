@@ -831,28 +831,35 @@ const copyFixtureRow = (fixtureRef) => {
             });
     }
 
-    const deleteProject = (projectName) => {
-        DeleteItem(projectName).then(item => {
+    const deleteProject = () => {
+    DeleteItem(selectedProject).then(() => {
 
-            projects.current[projectName] = null;
-            delete projects.current[projectName];
+        delete projects.current[selectedProject];
 
-            const currentProject = projects.current[Object.keys(projects.current)[0]]
+        const currentProject =
+            projects.current[Object.keys(projects.current)[0]];
 
-            setValueInStorage(StorageKeys.project, null);
-            setValueInStorage(StorageKeys.busy, false);
-            context.setEditing(false)
-            if (currentProject == null) {
-                setProjectNames([]);
-                setSelectedArea("");
-                setSelectedFixture("");
-                setSelectedProject("");
-            } else {
-                setProjectNames(prev => prev.filter(item => item !== projectName));
-                onProjectSelected(currentProject.id, JSON.parse(currentProject.metadata));
-            }
-        })
-    }
+        setValueInStorage(StorageKeys.project, null);
+        setValueInStorage(StorageKeys.busy, false);
+        context.setEditing(false);
+
+        if (!currentProject) {
+            setProjectNames([]);
+            setSelectedArea("");
+            setSelectedFixture("");
+            setSelectedProject("");
+        } else {
+            setProjectNames(prev =>
+                prev.filter(item => item !== selectedProject)
+            );
+
+            onProjectSelected(
+                currentProject.id,
+                JSON.parse(currentProject.metadata)
+            );
+        }
+    });
+};
 
     const onEditProject = () => {
       localStorage.setItem("pdfType", "fixture");
@@ -963,7 +970,7 @@ const copyFixtureRow = (fixtureRef) => {
                         <div style={{ display: "flex", gap: "8px", width: "100%" }}>
                             <Dropdown
                                 alignItems="end"
-                                delete={canSave && deleteProject}
+                                delete={canSave ? () => deleteProject() : null}
                                 setValue={addProject}
                                 onSelect={(name) => {
                                     const match = Object.entries(projects.current).find(([id, project]) => {

@@ -36,6 +36,7 @@ export type ControlScheduleMetadata = {
   fixture: string;
   controlSubSystem: string;
   noOfControlPanels: string;
+    areaType: string;
   rows: ControlScheduleRow[];
 };
 
@@ -233,6 +234,8 @@ throw new Error(
           metadata.controlSubSystem || "",
         noOfControlPanels:
           metadata.noOfControlPanels || "",
+          areaType:
+    metadata.areaType || "Indoor",
         rows: metadata.rows || [],
       }),
       version: Number(version ?? 0),

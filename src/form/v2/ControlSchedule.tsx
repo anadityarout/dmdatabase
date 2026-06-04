@@ -37,6 +37,7 @@ type RowType = {
   fixture: string;
   controlSubSystem: string;
   noOfControlPanels: string;
+  areaType: string; 
   rows: RowType[];   
 };
 
@@ -53,6 +54,7 @@ const ControlSchedule: React.FC = () => {
   fixture: "",
   controlSubSystem: "",
   noOfControlPanels: "",
+    areaType: "Indoor",
   rows: [],   
 });
 
@@ -85,7 +87,7 @@ const ControlSchedule: React.FC = () => {
 
     const formatted = data.map((item: any) => {
 
-      let parsedMetadata = {};
+       let parsedMetadata: any = {};
 
       try {
 
@@ -103,10 +105,11 @@ const ControlSchedule: React.FC = () => {
       }
 
       return {
-        id: item.id,
-        version: item.version,
-        ...parsedMetadata,
-      };
+  id: item.id,
+  version: item.version,
+  areaType: parsedMetadata.areaType || "Indoor",
+  ...parsedMetadata,
+};
     });
 
     setProjects(formatted);
@@ -231,6 +234,7 @@ const handleSaveProject = async () => {
       fixture: "",
       controlSubSystem: "",
       noOfControlPanels: "",
+        areaType: "Indoor",
       rows: [],
     };
 
@@ -297,6 +301,11 @@ setNewProject("");
 
   const deleteProject = async () => {
 
+  if (!isEditingProject) {
+    alert("Please click Edit first");
+    return;
+  }
+
   if (!form.id) return;
 
   try {
@@ -322,15 +331,16 @@ setNewProject("");
         fixture: "",
         controlSubSystem: "",
         noOfControlPanels: "",
+          areaType: "Indoor",   // ADD THIS
         rows: [],
       });
 
+      setIsEditingProject(false);
     }
 
   } catch (err) {
 
     console.error(err);
-
     alert("Delete failed");
   }
 };
@@ -382,6 +392,7 @@ const parsedMetadata =
   fixture: parsedMetadata.fixture || "",
   controlSubSystem: parsedMetadata.controlSubSystem || "",
   noOfControlPanels: parsedMetadata.noOfControlPanels || "",
+  areaType: parsedMetadata.areaType || "Indoor",
   rows: parsedMetadata.rows || [],
 };
 
@@ -422,11 +433,13 @@ if (editResponse) {
       : editResponse.metadata;
 
   const latestEditProject = {
-    ...parsedMetadata,
-    id: editResponse.id,
-    version: editResponse.version,
-    currentAction: "edit",
-  };
+  ...parsedMetadata,
+  areaType:
+    parsedMetadata.areaType || "Indoor",
+  id: editResponse.id,
+  version: editResponse.version,
+  currentAction: "edit",
+};
 
   setForm(latestEditProject);
 
@@ -481,7 +494,7 @@ if (updatedProject) {
       : updatedProject.metadata;
 
   const finalProject = {
-  ...parsedMetadata,
+  ...form, // keep current screen data
   id: updatedProject.id,
   version: updatedProject.version,
   currentAction: "done",
@@ -502,7 +515,7 @@ if (updatedProject) {
 
   setIsEditingProject(false);
 
-  await loadProjects();
+ // await loadProjects();
 
   alert("Saved Successfully");
 }else {
@@ -666,9 +679,29 @@ const deleteRow = (index: number) => {
                       <img src={Icons.add} width={14} />
                     </button>
 
-                    <button onClick={deleteProject} style={styles.iconBtn}>
-                      <img src={Icons.delete} width={14} />
-                    </button>
+                    <button
+  onClick={() => {
+    if (!isEditingProject) {
+      alert("Please click Edit first");
+      return;
+    }
+
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this project?"
+    );
+
+    if (confirmDelete) {
+      deleteProject();
+    }
+  }}
+  style={{
+    ...styles.iconBtn,
+    opacity: !isEditingProject ? 0.5 : 1,
+    cursor: !isEditingProject ? "not-allowed" : "pointer",
+  }}
+>
+  <img src={Icons.delete} width={14} />
+</button>
 
                     <button
                       onClick={handleEditSave}
@@ -745,6 +778,7 @@ const deleteRow = (index: number) => {
                 onChange={(e) => handleChange("revision", e.target.value)}
               >
                 <option value="">Select</option>
+                <option>0</option>
                 <option>A</option>
                 <option>B</option>
                 <option>C</option>
@@ -851,6 +885,20 @@ const deleteRow = (index: number) => {
         style={styles.rightInput}
       />
     </div>
+    <div style={styles.rightField}>
+  <label style={styles.rightLabel}>Area Type</label>
+
+  <select
+    value={form.areaType}
+    onChange={(e) =>
+      handleChange("areaType" as keyof FormType, e.target.value)
+    }
+    style={styles.rightInput}
+  >
+    <option value="Indoor">Indoor</option>
+    <option value="Outdoor">Outdoor</option>
+  </select>
+</div>
   </div>
 
 </div>
@@ -864,10 +912,22 @@ const deleteRow = (index: number) => {
     <thead>
       <tr>
         {[
-           "No.", 
-  "Domain","Control Group","Elec. Circuit","Fixture Ref. Code",
-  "Fixture Qty","Units","Sys. Wattage","Total Load (W)",
-  "Control Type","No. of Drivers","Driver Wattage","Area","On Timing",
+  "No.",
+  "Domain",
+  "Control Group",
+  "Elec. Circuit",
+  "Fixture Ref. Code",
+  "Fixture Qty",
+  "Units",
+  "Sys. Wattage",
+  "Total Load (W)",
+  "Control Type",
+  "No. of Drivers",
+  "Driver Wattage",
+  "Area",
+  ...(form.areaType === "Outdoor"
+    ? ["On Timing"]
+    : []),
   "Delete"
 ].map((h, i) => (
           <th key={i} style={styles.th}>
@@ -893,33 +953,37 @@ const deleteRow = (index: number) => {
           <td style={styles.td}><input value={row.drivers} onChange={(e)=>updateCell(i,"drivers",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.driverWatt} onChange={(e)=>updateCell(i,"driverWatt",e.target.value)} style={styles.cellInput}/></td>
           <td style={styles.td}><input value={row.area} onChange={(e)=>updateCell(i,"area",e.target.value)} style={styles.cellInput}/></td>
-          <td
-  style={{
-    ...styles.td,
-    backgroundColor:
-      row.OnTiming === "A"
-        ? "#d4edda"
-        : row.OnTiming === "B"
-        ? "#fff3cd"
-        : row.OnTiming === "C"
-        ? "#cce5ff"
-        : row.OnTiming === "D"
-        ? "#f8d7da"
-        : "transparent",
-  }}
->
-  <select
-    value={row.OnTiming}
-    onChange={(e) => updateCell(i, "OnTiming", e.target.value)}
-    style={styles.cellInput}
+          {form.areaType === "Outdoor" && (
+  <td
+    style={{
+      ...styles.td,
+      backgroundColor:
+        row.OnTiming === "A"
+          ? "#FBE2CF"
+          : row.OnTiming === "B"
+          ? "#B1DCE6"
+          : row.OnTiming === "C"
+          ? "#C4D3A1"
+          : row.OnTiming === "D"
+          ? "#B3A3C9"
+          : "transparent",
+    }}
   >
-    <option value="">Select</option>
-    <option value="A">A</option>
-    <option value="B">B</option>
-    <option value="C">C</option>
-    <option value="D">D</option>
-  </select>
-</td>
+    <select
+      value={row.OnTiming}
+      onChange={(e) =>
+        updateCell(i, "OnTiming", e.target.value)
+      }
+      style={styles.cellInput}
+    >
+      <option value="">Select</option>
+      <option value="A">A</option>
+      <option value="B">B</option>
+      <option value="C">C</option>
+      <option value="D">D</option>
+    </select>
+  </td>
+)}
 <td style={styles.td}>
   <button
     onClick={() => deleteRow(i)}

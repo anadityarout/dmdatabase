@@ -35,6 +35,8 @@ export default function HomeNewsImage() {
 
       description: "",
 
+      link: "",
+
       date: ""
 
     });
@@ -154,6 +156,8 @@ export default function HomeNewsImage() {
 
         form.description,
 
+        form.link,
+
         form.date
 
       );
@@ -169,6 +173,8 @@ export default function HomeNewsImage() {
         title: "",
 
         description: "",
+
+        link: "",
 
         date: ""
 
@@ -403,6 +409,17 @@ export default function HomeNewsImage() {
             }
 
           />
+
+        <input
+  placeholder="Article Link"
+  value={form.link}
+  onChange={(e) =>
+    setForm({
+      ...form,
+      link: e.target.value
+    })
+  }
+/>
 
 
           <input

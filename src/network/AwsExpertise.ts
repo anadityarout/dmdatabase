@@ -250,3 +250,55 @@ async (
   }
 
 };
+
+/* ===============================
+   SAVE PROJECT ORDER
+=============================== */
+
+export const saveProjectOrder =
+async (projects: any[]) => {
+
+  try {
+
+    const res =
+      await fetch(API, {
+
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify({
+
+            action:
+              "saveProjectOrder",
+
+            projects
+
+          })
+
+      });
+
+    if (!res.ok)
+      throw new Error(
+        "Save order failed"
+      );
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error(
+      "Save Order Error:",
+      err
+    );
+
+    throw err;
+
+  }
+
+};

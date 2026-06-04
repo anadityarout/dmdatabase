@@ -6,7 +6,8 @@ import {
   getUploadUrl,
   uploadFileToS3,
   saveExpertiseProject,
-  deleteExpertiseProject
+  deleteExpertiseProject,
+  saveProjectOrder
 } from "../../../../network/AwsExpertise";
 import { saveSeoPages, getSeoPages } from "../../../../network/AwsSeo";
 
@@ -52,9 +53,16 @@ export default function Expertise() {
   /* ================= LOAD PROJECTS ================= */
 
   const loadProjects = async () => {
-    const data = await getExpertiseProjects();
-    setProjects(data);
-  };
+  const data = await getExpertiseProjects();
+
+  setProjects(
+    data.sort(
+      (a, b) =>
+        (a.order ?? 9999) -
+        (b.order ?? 9999)
+    )
+  );
+};
 
   useEffect(() => {
     loadProjects();
@@ -389,6 +397,54 @@ await saveSeoPages(seoList);
 
   /* ================= UI ================= */
 
+  const moveUp = async (index) => {
+
+  if (index === 0) return;
+
+  const updated = [...projects];
+
+  [updated[index - 1], updated[index]] =
+  [updated[index], updated[index - 1]];
+
+  setProjects(updated);
+
+  const orderedProjects =
+  updated.map((p, i) => ({
+    ...p,
+    order: i
+  }));
+
+setProjects(orderedProjects);
+
+await saveProjectOrder(
+  orderedProjects
+);
+};
+
+  const moveDown = async (index) => {
+
+  if (index === projects.length - 1) return;
+
+  const updated = [...projects];
+
+  [updated[index], updated[index + 1]] =
+  [updated[index + 1], updated[index]];
+
+  setProjects(updated);
+
+  const orderedProjects =
+  updated.map((p, i) => ({
+    ...p,
+    order: i
+  }));
+
+setProjects(orderedProjects);
+
+await saveProjectOrder(
+  orderedProjects
+);
+};
+
   return (
 
     <div style={styles.container}>
@@ -630,6 +686,7 @@ await saveSeoPages(seoList);
             <th style={styles.th}>Image</th>
             <th style={styles.th}>Name</th>
             <th style={styles.th}>Category</th>
+            <th style={styles.th}>Order</th>
             <th style={styles.th}>Action</th>
 
           </tr>
@@ -638,7 +695,7 @@ await saveSeoPages(seoList);
 
         <tbody>
 
-          {projects.map(p => (
+          {projects.map((p,index) => (
 
             <tr key={p.id}>
 
@@ -654,10 +711,33 @@ await saveSeoPages(seoList);
               </td>
 
               <td style={styles.td}>
-                {p.category}
-              </td>
+  {p.category}
+</td>
 
-              <td style={styles.td}>
+<td style={styles.td}>
+
+  <button
+    onClick={() => moveUp(index)}
+    style={{
+      marginRight: 5,
+      padding: "4px 8px"
+    }}
+  >
+    ↑
+  </button>
+
+  <button
+    onClick={() => moveDown(index)}
+    style={{
+      padding: "4px 8px"
+    }}
+  >
+    ↓
+  </button>
+
+</td>
+
+<td style={styles.td}>
 
                 <button
                   style={styles.deleteBtn}

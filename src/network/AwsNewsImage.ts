@@ -41,6 +41,7 @@ async (
   base64: string,
   title: string,
   description: string,
+  link: string,
   date: string
 ) => {
 
@@ -64,6 +65,8 @@ async (
             title,
 
             description,
+
+            link,
 
             date,
 

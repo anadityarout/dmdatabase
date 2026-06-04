@@ -10,7 +10,8 @@ import
 {
   getTeam,
   postTeam,
-  deleteTeam
+  deleteTeam,
+  saveTeamOrder
 }
 from "../../../../network/AwsTeam";
 
@@ -234,7 +235,55 @@ export default function Team()
   };
 
 
+const moveUp = async (index) => {
 
+  if (index === 0)
+    return;
+
+  const updated = [...team];
+
+  [updated[index - 1], updated[index]] =
+  [updated[index], updated[index - 1]];
+
+  setTeam(updated);
+
+  try {
+
+    await saveTeamOrder(updated);
+
+  }
+  catch {
+
+    alert("Failed to save order");
+
+  }
+
+};
+
+ const moveDown = async (index) => {
+
+  if (index === team.length - 1)
+    return;
+
+  const updated = [...team];
+
+  [updated[index], updated[index + 1]] =
+  [updated[index + 1], updated[index]];
+
+  setTeam(updated);
+
+  try {
+
+    await saveTeamOrder(updated);
+
+  }
+  catch {
+
+    alert("Failed to save order");
+
+  }
+
+};
   /* ================= UI ================= */
 
   return (
@@ -420,16 +469,34 @@ export default function Team()
 
                   <td style={styles.td}>
 
-                    <button
-                      style={styles.delete}
-                      onClick={() =>
-                        remove(t._id)
-                      }
-                    >
-                      Delete
-                    </button>
+  <button
+    onClick={() => moveUp(i)}
+    style={{
+      marginRight: 5,
+      padding: "4px 8px"
+    }}
+  >
+    ↑
+  </button>
 
-                  </td>
+  <button
+    onClick={() => moveDown(i)}
+    style={{
+      marginRight: 10,
+      padding: "4px 8px"
+    }}
+  >
+    ↓
+  </button>
+
+  <button
+    style={styles.delete}
+    onClick={() => remove(t._id)}
+  >
+    Delete
+  </button>
+
+</td>
 
                 </tr>
 

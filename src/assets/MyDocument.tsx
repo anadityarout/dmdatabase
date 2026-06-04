@@ -18,7 +18,58 @@ import {Images} from "../assets/constants/Images"
 import {getValueFromStorage, StorageKeys} from '../storage/StorageUtils';
 Font.registerHyphenationCallback(word => [word]);
 
+const TableRow = ({
+  no,
+  code,
+  desc,
+}: {
+  no: string;
+  code: string;
+  desc: string;
+}) => (
+  <View
+    style={{
+      flexDirection: "row",
+      borderBottom: "1px solid #B5B5B5",
+      height: 16,
+      alignItems: "center",
+    }}
+  >
+    <Text
+      style={{
+        width: 16,
+        fontSize: 7,
+        textAlign: "right",
+        paddingRight: 2,
+      }}
+    >
+      {no}
+    </Text>
 
+    <Text
+      style={{
+        width: 32,
+        fontSize: 7,
+        fontWeight: 700,
+        borderLeft: "1px solid #B5B5B5",
+        borderRight: "1px solid #B5B5B5",
+        paddingLeft: 2,
+      }}
+    >
+      {code}
+    </Text>
+
+    <Text
+      style={{
+        flex: 1,
+        fontSize: 7,
+        paddingLeft: 4,
+      }}
+    >
+      {desc}
+    </Text>
+  </View>
+);
 // Create styles
 const styles = StyleSheet.create({
     PDFViewer: {
@@ -219,10 +270,7 @@ const DetailPage = (props) => {
             return value + " kg";
         }
 
-        // System Wattage
-        if (fieldName === "System Wattage") {
-            return value + " W";
-        }
+        
 
         // System Lumen
         if (fieldName === "System Lumen") {
@@ -497,13 +545,20 @@ const DetailPage = (props) => {
                             const yy = String(dateObj.getFullYear()).slice(-2);
                             const revision = props.revision || "";
                             const projectInitial = props.project
-                                ? props.project
-                                    .split(/\s|,/)
-                                    .filter(Boolean)
-                                    .map(word => word.charAt(0))
-                                    .join("")
-                                    .toUpperCase()
-                                : "-";
+  ? props.project
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2) // first 2 words only
+      .map(word => word.charAt(0))
+      .join("")
+      .toUpperCase()
+  : "-";
+
+const locationInitial = props.location
+  ? props.location.trim().charAt(0).toUpperCase()
+  : "";
+
+const projectCode = `${projectInitial}${locationInitial}`;
 
                             const cleanArea = (props.area || "")
                                 .split("(")[0]
@@ -524,7 +579,7 @@ const DetailPage = (props) => {
 
                             const stage = props.stage || props.getValue("stage") || "S1";
 
-                            return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
+                            return `${yy}${mm}${dd}${revision}${projectCode}_${areaShort}_${stage}_${areaCode}`;
                         })()}
                     </Text>
                 </View>
@@ -1374,13 +1429,20 @@ const ImagePage = (props) => {
                             const yy = String(dateObj.getFullYear()).slice(-2);
                             const revision = props.revision || "";
                             const projectInitial = props.project
-                                ? props.project
-                                    .split(/\s|,/)
-                                    .filter(Boolean)
-                                    .map(word => word.charAt(0))
-                                    .join("")
-                                    .toUpperCase()
-                                : "-";
+  ? props.project
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2) // first 2 words only
+      .map(word => word.charAt(0))
+      .join("")
+      .toUpperCase()
+  : "-";
+
+const locationInitial = props.location
+  ? props.location.trim().charAt(0).toUpperCase()
+  : "";
+
+const projectCode = `${projectInitial}${locationInitial}`;
 
                             const cleanArea = (props.area || "")
                                 .split("(")[0]
@@ -1401,7 +1463,7 @@ const ImagePage = (props) => {
 
                             const stage = props.stage || props.getValue("stage") || "S1";
 
-                            return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
+                            return `${yy}${mm}${dd}${revision}${projectCode}_${areaShort}_${stage}_${areaCode}`;
                         })()}
                     </Text>
                 </View>
@@ -1427,14 +1489,16 @@ const grandTotalLoad = (controlData.rows || []).reduce((sum, row) => {
   return sum + (parseFloat(row.total) || 0);
 }, 0);
 const timingColors: any = {
-  A: "#d4edda",
-  B: "#fff3cd",
-  C: "#cce5ff",
-  D: "#f8d7da",
+  A: "#FBE2CF",
+  B: "#B1DCE6",
+  C: "#C4D3A1",
+  D: "#B3A3C9",
 };
  const hasOnTiming = (controlData.rows || []).some(
   (row) => row.OnTiming && row.OnTiming !== ""
 );
+const isOutdoor =
+  controlData.areaType === "Outdoor";
 
     const selectedFixtures = getSelectedFixtures();
     let selectedFixtureCount = 0;
@@ -1830,15 +1894,25 @@ const timingColors: any = {
   }}
 >
   {[
-    "Domain","Control Group","Elec. Circuit","Fixture Ref. Code",
-    "Fixture Qty","Units","Sys. Wattage","Total Load (W)",
-    "Control Type","No. of Drivers","Driver Wattage","Area","On Timing"
-  ].map((h, i) => (
+  "Domain",
+  "Control Group",
+  "Elec. Circuit",
+  "Fixture Ref. Code",
+  "Fixture Qty",
+  "Units",
+  "Sys. Wattage",
+  "Total Load (W)",
+  "Control Type",
+  "No. of Drivers",
+  "Driver Wattage",
+  "Area",
+  ...(isOutdoor ? ["On Timing"] : [])
+].map((h, i) => (
     <View
-      key={i}
-      style={{
-        width: 95,
-        height: 160,
+  key={i}
+  style={{
+    width: i === 11 ? 160 : 95,
+    height: 160,
         justifyContent: "flex-end",
         alignItems: "center",
         paddingBottom: 80
@@ -1895,31 +1969,32 @@ const timingColors: any = {
   row.drivers,
   row.driverWatt,
   row.area,
-  row.OnTiming
+  ...(isOutdoor ? [row.OnTiming] : [])
 ].map((cell, j) => (
-  <View
-    key={j}
-    style={{
-      width: 95,
-      height: 28,
+   <View
+  key={j}
+  style={{
+    width: j === 11 ? 160 : 95,
+    height: 28,
       justifyContent: "center",
       alignItems: "center",
 
       // ? COLOR ONLY FOR ON TIMING COLUMN
       backgroundColor:
-        j === 12
-          ? timingColors[row.OnTiming] || "transparent"
-          : "transparent",
+  isOutdoor && j === 12
+    ? timingColors[row.OnTiming] || "transparent"
+    : "transparent",
     }}
   >
     <Text
-      style={{
-        fontSize: 9,
-        textAlign: "center",
-      }}
-    >
-      {cell || "-"}
-    </Text>
+  style={{
+    fontSize: 8,
+    textAlign: "center",
+    width: "100%",
+  }}
+>
+  {cell || ""}
+</Text>
   </View>
 ))}
   </View>
@@ -1947,32 +2022,53 @@ const timingColors: any = {
       }}
     >
       {/* TOTAL LOAD TEXT */}
-      {j === 6 && (
-        <Text style={{ fontSize: 10, fontWeight: 700 }}>
-          TOTAL LOAD
-        </Text>
-      )}
+{j === 6 && (
+  <Text style={{ fontSize: 10, fontWeight: 700 }}>
+    TOTAL LOAD
+  </Text>
+)}
 
-      {/* TOTAL VALUE */}
-      {j === 7 && (
-        <Text style={{ fontSize: 10, fontWeight: 700 }}>
-          {grandTotalLoad}
-        </Text>
-      )}
+{/* TOTAL VALUE */}
+{j === 7 && (
+  <Text
+    style={{
+      fontSize: 10,
+      fontWeight: 700,
+      color: isOutdoor ? "#ff0000" : "#000000",
+    }}
+  >
+    {grandTotalLoad}
+  </Text>
+)}
+
+
+{/* UNIT */}
+{j === 8 && isOutdoor && (
+  <Text
+    style={{
+      fontSize: 10,
+      color: "#000",
+    }}
+  >
+    W
+  </Text>
+)}
     </View>
   ))}
 </View>
-<View style={{ marginTop: 6, paddingLeft: 10 }}>
-  
-  <Text style={{ fontSize: 8 }}>
-    * Please read general notes at the end of control schedule
-  </Text>
+ {!isOutdoor && (
+  <View style={{ marginTop: 6, paddingLeft: 10 }}>
 
-  <Text style={{ fontSize: 8, marginTop: 2 }}>
-    * Electrical circuit "X" to be decided by electrical consultant / supplier / control supplier - shop drawings to be submitted
-  </Text>
+    <Text style={{ fontSize: 8 }}>
+      * Please read general notes at the end of control schedule
+    </Text>
 
-</View>
+    <Text style={{ fontSize: 8, marginTop: 2 }}>
+      * Electrical circuit "X" to be decided by electrical consultant / supplier / control supplier - shop drawings to be submitted
+    </Text>
+
+  </View>
+)}
  <View
   fixed
   style={{
@@ -2002,7 +2098,7 @@ const timingColors: any = {
 
     {/* CODE + LOGO */}
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <Text style={{ fontSize: 10, marginRight: 4 }}>
+      <Text style={{ fontSize: 10, marginRight: 1,marginBottom: -10 }}>
         {controlCode}
       </Text>
 
@@ -2015,7 +2111,7 @@ const timingColors: any = {
   </View>
 </View>
 </Page>
- {hasOnTiming && (
+ {isOutdoor && hasOnTiming && (
   <Page size="A4" orientation="landscape" style={{ padding: 20 }}>
 
     {/* TOP HEADER (ADD THIS) */}
@@ -2112,7 +2208,7 @@ const timingColors: any = {
   {/* A */}
   {controlData.rows.some(r => r.OnTiming === "A") ? (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <View style={{ width: 40, height: 20, backgroundColor: "#e6cdb4" }} />
+      <View style={{ width: 40, height: 20, backgroundColor: "#FBE2CF" }} />
       <Text style={{ fontSize: 8, marginLeft: 6 }}>
         FROM DUSK TO MID NIGHT
       </Text>
@@ -2124,7 +2220,7 @@ const timingColors: any = {
   {/* C */}
   {controlData.rows.some(r => r.OnTiming === "C") && (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <View style={{ width: 40, height: 20, backgroundColor: "#c4d3a1" }} />
+      <View style={{ width: 40, height: 20, backgroundColor: "#C4D3A1" }} />
       <Text style={{ fontSize: 8, marginLeft: 6 }}>
         FROM DUSK TO 11PM
       </Text>
@@ -2144,7 +2240,7 @@ const timingColors: any = {
   {/* B */}
   {controlData.rows.some(r => r.OnTiming === "B") ? (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <View style={{ width: 40, height: 20, backgroundColor: "#9ec1cf" }} />
+      <View style={{ width: 40, height: 20, backgroundColor: "#B1DCE6" }} />
       <Text style={{ fontSize: 8, marginLeft: 6 }}>
         FROM TO
       </Text>
@@ -2156,7 +2252,7 @@ const timingColors: any = {
   {/* D */}
   {controlData.rows.some(r => r.OnTiming === "D") && (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <View style={{ width: 40, height: 20, backgroundColor: "#b3a3c9",marginLeft:68 }} />
+      <View style={{ width: 40, height: 20, backgroundColor: "#B3A3C9",marginLeft:68 }} />
       <Text style={{ fontSize: 8, marginLeft: 5 }}>
         FROM TO
       </Text>
@@ -2193,7 +2289,7 @@ const timingColors: any = {
 
     {/* CODE + LOGO */}
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <Text style={{ fontSize: 10, marginRight: 4 }}>
+      <Text style={{ fontSize: 10, marginRight: 1,marginBottom: -10 }}>
         {controlCode}
       </Text>
 
@@ -2207,7 +2303,9 @@ const timingColors: any = {
 </View>
   </Page>
 )}
-    <Page size="A4" orientation="landscape" style={{ padding: 25 }}>
+    {isOutdoor ? (
+
+<Page size="A4" orientation="landscape" style={{ padding: 25 }}>
 
   {/* ================= GENERAL NOTES ================= */}
   <Text style={{ fontSize: 11, fontWeight: 700 }}>
@@ -2564,7 +2662,7 @@ const timingColors: any = {
 
     {/* CODE + LOGO */}
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <Text style={{ fontSize: 10, marginRight: 4 }}>
+      <Text style={{ fontSize: 10, marginRight: 1,marginBottom: -10 }}>
         {controlCode}
       </Text>
 
@@ -2577,6 +2675,288 @@ const timingColors: any = {
   </View>
 </View>
 </Page>
+
+) : (
+
+<Page size="A4" orientation="landscape" style={{ padding: 25 }}>
+
+  <Text style={{ fontSize: 11, fontWeight: 700,marginLeft: 50 }}>
+    GENERAL NOTES
+  </Text>
+
+  <View style={{ flexDirection: "row", marginLeft: 60 }}>
+    <Text style={{ width: 20, fontSize: 8 }}>1</Text>
+    <Text style={{ fontSize: 8, width: 820 }}>
+      The CONTROL SCHEDULE document gives groups of light fittings to be controlled together.  The Electrical Engineer shall be responsible for actual circuiting / installation drawings 
+indicating DB panels required and sizes of wirings to be used.
+    </Text>
+  </View>
+  {/* NOTE 2 */}
+  <View
+    style={{
+      flexDirection: "row",
+      marginLeft: 60,
+      marginTop: 3,
+    }}
+  >
+    <Text style={{ width: 20, fontSize: 8 }}>2</Text>
+    <Text style={{ fontSize: 8, width: 820 }}>
+      Given below is an explanation of the terminology used in this document we have considered the following losses for different lamp types,however the electrical consultant / control specialist 
+to consider exact derating factor as required.
+    </Text>
+  </View>
+  {/* CONTROL TYPES TABLE */}
+<View
+  style={{
+    width: 360,
+    marginLeft: 40,
+    marginTop: 8,
+    marginBottom: 8,
+  }}
+>
+  
+
+ <View
+  style={{
+    width: 300,
+    marginLeft: 40,
+    marginTop: -4,
+    marginBottom: 4,
+  }}
+>
+  <View
+    style={{
+      border: "1px solid #B5B5B5",
+      height: 18,
+      justifyContent: "center",
+      alignItems: "center",
+    }}
+  >
+    <Text
+      style={{
+        fontSize: 8,
+        fontWeight: 700,
+        letterSpacing: 3,
+      }}
+    >
+      CONTROL TYPES
+    </Text>
+  </View>
+
+  <View style={{ border: "1px solid #B5B5B5", marginTop: -1 }}>
+    <Text
+      style={{
+        fontSize: 8,
+        fontWeight: 700,
+        padding: 4,
+      }}
+    >
+      TYPE I - CIRCUITS POWERED BY A NORMAL DB
+    </Text>
+
+    <Text
+      style={{
+        fontSize: 7,
+        padding: 3,
+        borderTop: "1px solid #B5B5B5",
+      }}
+    >
+      (not to be considered for lighting control system)
+    </Text>
+
+    <TableRow no="1" code="LS" desc="LOCAL SWITCH" />
+    <TableRow no="2" code="LD" desc="LOCAL DIMMING" />
+    <TableRow no="3" code="NSW" desc="SWITCHED AT NORMAL DB" />
+  </View>
+
+  <View style={{ border: "1px solid #B5B5B5", marginTop: 4 }}>
+    <View
+      style={{
+        height: 24,
+        justifyContent: "center",
+        paddingLeft: 4,
+        borderBottom: "1px solid #B5B5B5",
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 8,
+          fontWeight: 700,
+        }}
+      >
+        TYPE II - CIRCUITS POWERED BY AN INTELLIGENT DB
+      </Text>
+    </View>
+
+    <Text
+      style={{
+        fontSize: 8,
+        padding: 4,
+        borderBottom: "1px solid #B5B5B5",
+      }}
+    >
+      TYPE II a - No control wiring required
+    </Text>
+
+    <TableRow no="1" code="SW" desc="SWITCHED" />
+    <TableRow
+      no="2"
+      code="PD"
+      desc="PHASE CUT DIMMING / MAINS DIMMING (MD)"
+    />
+
+    <Text
+      style={{
+        fontSize: 8,
+        padding: 4,
+        borderBottom: "1px solid #B5B5B5",
+      }}
+    >
+      TYPE II b - Extra 2core 1sq.mm wire required for control
+    </Text>
+
+    <TableRow no="1" code="AD" desc="ANALOGUE DIMMING" />
+    <TableRow no="2" code="SPL" desc="SPECIAL" />
+
+    <Text
+      style={{
+        fontSize: 8,
+        padding: 4,
+        borderBottom: "1px solid #B5B5B5",
+      }}
+    >
+      TYPE II c - Extra 4core shielded wire required for control
+    </Text>
+
+    <TableRow no="1" code="DMX" desc="DMX CONTROL/SPECIAL" />
+
+    <Text
+      style={{
+        fontSize: 8,
+        padding: 4,
+        borderBottom: "1px solid #B5B5B5",
+      }}
+    >
+      TYPE II d - Extra 2 core 1sq.mm wire required to loop the drivers
+      (max. 64 drivers in each loop)
+    </Text>
+
+    <Text
+      style={{
+        fontSize: 8,
+        padding: 4,
+        borderBottom: "1px solid #B5B5B5",
+      }}
+    >
+      Suggested to use 5 wires for looping of drivers on single control
+      group
+    </Text>
+
+    <TableRow
+      no="1"
+      code="DALI"
+      desc="DIGITAL ADDRESSABLE LIGHTING INTERFACE"
+    />
+  </View>
+
+  <View
+    style={{
+      border: "1px solid #B5B5B5",
+      marginTop: 4,
+    }}
+  >
+    <TableRow no="" code="e" desc="EMERGENCY CIRCUIT" />
+    <TableRow no="" code="t" desc="TIME BASED CIRCUIT" />
+  </View>
+</View>
+  
+ 
+</View>
+ {/* NOTE 3 */}
+ <View style={{ marginTop: -10 }}>
+  <View style={{ flexDirection: "row", marginLeft: 60 }}>
+    <Text style={{ width: 20, fontSize: 8 }}>3</Text>
+    <Text style={{ fontSize: 8 }}>
+      Control System shall be provided with astronomic time clock.
+    </Text>
+  </View>
+  </View>
+{/* NOTE 4 */}
+  <View style={{ flexDirection: "row", marginLeft: 60, marginTop: 4 }}>
+    <Text style={{ width: 20, fontSize: 8 }}>4</Text>
+    <Text style={{ fontSize: 8 }}>
+       AV interface device as required.  Verify interface requirements with AV contractor as required.
+    </Text>
+  </View>
+  {/* NOTE 5 */}
+  <View style={{ flexDirection: "row", marginLeft: 60, marginTop: 4 }}>
+    <Text style={{ width: 20, fontSize: 8 }}>5</Text>
+    <Text style={{ fontSize: 8 }}>
+      Dimmer racks shall be provided with minimum 5% spare dimmer modules.
+    </Text>
+  </View>
+  {/* NOTE 6 */}
+  <View style={{ flexDirection: "row", marginLeft: 60, marginTop: 4 }}>
+    <Text style={{ width: 20, fontSize: 8 }}>6</Text>
+    <Text style={{ fontSize: 8 }}>
+      Dimmer rack dimensions will vary from manufacturer to manufacturer.  Provide minimum 300mm clear zone all around dimmer rack for trunking / ventilation as required. 
+Control system shall be capable of being set-up by portable lap-top computer, for programming of preset lighting levels, time clock functions, off-line storage of system disks, etc.  System 
+    </Text>
+  </View>
+  {/* NOTE 7 */}
+  <View style={{ flexDirection: "row", marginLeft: 60, marginTop: 4 }}>
+    <Text style={{ width: 20, fontSize: 8 }}>7</Text>
+    <Text style={{ fontSize: 8, width: 850 }}>
+      shall utilize MS Windows based software as required as per the control schedule. Control system manufacturers shall ensure that their respective dimmer modules are derated for loads as 
+required.  
+    </Text>
+  </View>
+  {/* NOTE 8 */}
+  <View style={{ flexDirection: "row", marginLeft: 60, marginTop: 4 }}>
+    <Text style={{ width: 20, fontSize: 8 }}>8</Text>
+    <Text style={{ fontSize: 8 }}>
+      Compatibility of the ballasts, transformers, drivers  and control system to be checked by the controls system supplier /  installer.
+    </Text>
+  </View>
+  {/* NOTE 9 */}
+  <View style={{ flexDirection: "row", marginLeft: 60, marginTop: 4 }}>
+    <Text style={{ width: 20, fontSize: 8 }}>9</Text>
+    <Text style={{ fontSize: 8, width: 850 }}>
+      If total load per circuit exceeds more than 300 W consultant/designer. However, if required circuit may be broken into smaller electrical circuits as per electrical consultant / designer. 
+However as per control schedule or lighting design requirement these circuits must be treated as single control circuit group.
+    </Text>
+  </View>
+{/* LEFT EMPTY */}
+  <View />
+
+  {/* RIGHT SIDE */}
+  <View style={{ alignItems: "flex-end" }}>
+
+    {/* PAGE NUMBER */}
+    <Text
+      style={{ fontSize: 8, marginBottom: 2 }}
+      render={({ pageNumber, totalPages }) =>
+        `Page ${pageNumber} / ${totalPages}`
+      }
+    />
+
+    {/* CODE + LOGO */}
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Text style={{ fontSize: 10, marginRight: 1,marginBottom: -10 }}>
+        {controlCode}
+      </Text>
+
+      <Image
+        src={Images.dmSmall}
+        style={{ width: 22, height: 22 }}
+      />
+    </View>
+
+  </View>
+</Page>
+
+)}
+{isOutdoor && (
 <Page size="A4" orientation="landscape" style={{ padding: 25 }}>
   {/* NOTES LIST */}
   <View style={{ marginTop: 10, paddingLeft: 20 }}>
@@ -2636,7 +3016,7 @@ const timingColors: any = {
       />
 
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Text style={{ fontSize: 10, marginRight: 4 }}>
+        <Text style={{ fontSize: 10, marginRight: 1,marginBottom: -10 }}>
           {controlCode}
         </Text>
 
@@ -2649,6 +3029,7 @@ const timingColors: any = {
   </View>
 
 </Page>
+)}
 
       </Document>
     </PDFViewer>
@@ -2801,7 +3182,7 @@ const timingColors: any = {
 </Text>
 
 
-    <Text style={{ fontSize: 10, marginTop: 1,marginLeft: 50,}}>
+    <Text style={{ fontSize: 10, marginTop: 1,marginLeft: 40,}}>
       {props.getValue("revision")
         ? `(Revision ${props.getValue("revision")})`
         : "(Revision -)"}
@@ -2870,13 +3251,20 @@ const timingColors: any = {
                                 const yy = String(dateObj.getFullYear()).slice(-2);
                                 const revision = props.getValue("revision") || "";
                                 const projectInitial = props.getValue("projectName")
-                                    ? props.getValue("projectName")
-                                        .split(/\s|,/)
-                                        .filter(Boolean)
-                                        .map(word => word.charAt(0))
-                                        .join("")
-                                        .toUpperCase()
-                                    : "-";
+  ? props.getValue("projectName")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(word => word.charAt(0))
+      .join("")
+      .toUpperCase()
+  : "-";
+
+const locationInitial = props.getValue("location")
+  ? props.getValue("location").trim().charAt(0).toUpperCase()
+  : "";
+
+const projectCode = `${projectInitial}${locationInitial}`;
 
                                 const cleanArea = (props.getValue("areas")?.keys?.[0] || "")
                                     .split("(")[0]
@@ -2897,7 +3285,7 @@ const timingColors: any = {
 
                                 const stage = props.stage || props.getValue("stage") || "S1";
 
-                                return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
+                                return `${yy}${mm}${dd}${revision}${projectCode}_${areaShort}_${stage}_${areaCode}`;
                             })()}
                         </Text>
                     </View>
@@ -3036,11 +3424,18 @@ const generateControlCode = (data) => {
   const revision = data.revision || "0";
 
   const projectInitial = (data.projectName || data.project || "")
-    .split(/\s|,/)
-    .filter(Boolean)
-    .map(w => w.charAt(0))
-    .join("")
-    .toUpperCase();
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2) // first 2 words only
+  .map(w => w.charAt(0))
+  .join("")
+  .toUpperCase();
+
+const locationInitial = data.location
+  ? data.location.trim().charAt(0).toUpperCase()
+  : "";
+
+const projectCode = `${projectInitial}${locationInitial}`;
 
   const cleanArea = (data.area || "")
     .split("(")[0]
@@ -3060,6 +3455,6 @@ const generateControlCode = (data) => {
 
   const stage = data.stage || "S1";
 
-  return `${yy}${mm}${dd}${revision}${projectInitial}_${areaShort}_${stage}_${areaCode}`;
+  return `${yy}${mm}${dd}${revision}${projectCode}_${areaShort}_${stage}_${areaCode}`;
 };
 

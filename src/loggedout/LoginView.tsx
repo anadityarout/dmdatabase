@@ -2,7 +2,6 @@
 import React from 'react';
 import { LoginUser } from '../network/User';
 import { ErrorView } from '../assets/ErrorView';
-import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
 export const LoginView = (props) => {
     const username = React.useRef(null);
@@ -92,11 +91,6 @@ export const LoginView = (props) => {
                         color: "#555"
                     }}
                 >
-                    {showPassword ? (
-                        <FaEyeSlash />
-                    ) : (
-                        <FaEye />
-                    )}
                 </span>
             </div>
 

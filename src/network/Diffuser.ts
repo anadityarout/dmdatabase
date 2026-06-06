@@ -19,6 +19,7 @@ export const DEFAULT_DIFFUSER_PAYLOAD = {
         csp_pitch_x_mm: 25,
         csp_pitch_y_mm: 25,
         csp_size_mm: 3.0,
+        lumens_per_csp: 150,
         air_gap_mm: 12,
         recess_depth_mm: 0.0,
         film_thickness_mm: 1.5

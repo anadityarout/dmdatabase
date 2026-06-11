@@ -451,6 +451,7 @@ const [pastedTo, setPastedTo] = useState(null);
         setFormData(metadata);
         setSelectedProject(id);
         setSelectedArea(selectedAreaName);
+        localStorage.setItem("selectedArea", selectedAreaName);
         setSelectedFixture(metadata.areas?.values[selectedAreaName]?.fixtures.keys[0] ?? "");
 
         setKey(key + 1)
@@ -482,6 +483,26 @@ const handleFieldChange = (field, value) => {
     context.setCurrentState(projects.current[selectedProject]);
     setValueInStorage(StorageKeys.project, JSON.stringify(formData));
     setKey(k => k + 1);
+};
+   
+const handleAreaChange = (field, value) => {
+    if (!selectedArea) return;
+
+    formData.areas.values[selectedArea][field] = value;
+
+    projects.current[selectedProject].metadata =
+        JSON.stringify(formData);
+
+    setFormData({ ...formData });
+
+    setValueInStorage(
+        StorageKeys.project,
+        JSON.stringify(formData)
+    );
+
+    context.setCurrentState(
+        projects.current[selectedProject]
+    );
 };
 
     const handleProjectChange = (field, value) => {
@@ -567,11 +588,31 @@ const renameFixture = (oldRef, newRef) => {
     const addArea = (areaName) => {
         formData.areas.keys.push(areaName);
         formData.areas.values[areaName] = {
-            fixtures: {
-                keys: [],
-                values: {}
-            }
-        };
+    location:
+    formData.areas?.values?.[
+        selectedArea
+    ]?.location ?? "",
+
+revision:
+    formData.areas?.values?.[
+        selectedArea
+    ]?.revision ?? "",
+
+stage:
+    formData.areas?.values?.[
+        selectedArea
+    ]?.stage ?? "",
+
+dwgRef:
+    formData.areas?.values?.[
+        selectedArea
+    ]?.dwgRef ?? "",
+
+    fixtures: {
+        keys: [],
+        values: {}
+    }
+};
 
         projects.current[selectedProject].metadata = JSON.stringify(formData);
         setFormData(prev => ({ ...prev, ...formData }));
@@ -1031,8 +1072,18 @@ const copyFixtureRow = (fixtureRef) => {
                     <FormRow label="Revision">
                         <select
                             disabled={canEdit === false}
-                            value={formData.revision || ""}
-                            onChange={(e) => handleProjectChange("revision", e.target.value)}
+                            value={
+    formData.areas?.values?.[
+        selectedArea
+    ]?.revision ?? ""
+}
+
+onChange={(e) =>
+    handleAreaChange(
+        "revision",
+        e.target.value
+    )
+}
                             style={{ width: "95%" }}
                         >
                             <option value="">Select Revision</option>
@@ -1074,8 +1125,23 @@ const copyFixtureRow = (fixtureRef) => {
                         </FormRow>
                     )}
 
-                    <FormRow label="Location"><input disabled={canEdit === false} type="text" value={formData.location} onChange={(e) => handleProjectChange('location', e.target.value)} style={{ width: '100%' }} /></FormRow>
-                    <FormRow label="DWG Ref"><input disabled={canEdit === false} type="text" value={formData.dwgRef} onChange={(e) => handleProjectChange('dwgRef', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                    <FormRow label="Location"><input disabled={canEdit === false} type="text" value={
+    formData.areas?.values?.[
+        selectedArea
+    ]?.location ?? ""
+}
+
+onChange={(e) =>
+    handleAreaChange(
+        "location",
+        e.target.value
+    )
+} style={{ width: '100%' }} /></FormRow>
+                    <FormRow label="DWG Ref"><input disabled={canEdit === false} type="text" value={
+    formData.areas?.values?.[
+        selectedArea
+    ]?.dwgRef ?? ""
+} onChange={(e) => handleAreaChange('dwgRef', e.target.value)} style={{ width: '100%' }} /></FormRow>
                     <FormRow label="Area">
                         <div style={{ display: "flex", gap: "6px", width: "100%" }}>
                             <Dropdown
@@ -1083,11 +1149,14 @@ const copyFixtureRow = (fixtureRef) => {
                                 delete={canEdit && deleteArea}
                                 setValue={(name) => addArea(name)}
                                 onSelect={(name) => {
-                                    setSelectedArea(name);
-                                    setSelectedFixture(
-                                    formData.areas.values[name]?.fixtures.keys[0] ?? ""
-                                    );
-                                }}
+    setSelectedArea(name);
+
+    localStorage.setItem("selectedArea", name);
+
+    setSelectedFixture(
+        formData.areas.values[name]?.fixtures.keys[0] ?? ""
+    );
+}}
                                 data={selectedArea}
                                 showAdd={true}
                                 values={formData.areas?.keys ?? []}
@@ -1114,8 +1183,18 @@ const copyFixtureRow = (fixtureRef) => {
                     <FormRow label="Stage">
                         <select
                             disabled={canEdit === false}
-                            value={formData.stage || ""}
-                            onChange={(e) => handleProjectChange("stage", e.target.value)}
+                           value={
+    formData.areas?.values?.[
+        selectedArea
+    ]?.stage ?? ""
+}
+
+onChange={(e) =>
+    handleAreaChange(
+        "stage",
+        e.target.value
+    )
+}
                             style={{ width: "95%" }}
                         >
                             <option value="">Select Stage</option>
@@ -2740,7 +2819,18 @@ const copyFixtureRow = (fixtureRef) => {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', }}>
                             <fieldset disabled={selectedFixture == null} style={{ width: '65%', border: '1px solid #ccc', borderRadius: '0.5rem' }}>
                                 <FormRow label="Project" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={formData.projectName} input type="text" onChange={(e) => handleFieldChange('Project', e.target.value)} style={{ width: '100%' }} /></FormRow>
-                                <FormRow label="Location" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={formData.location} type="text" onChange={(e) => handleFieldChange('Location', e.target.value)} style={{ width: '100%' }} /></FormRow>
+                                <FormRow label="Location" alignLeft gridTemplateColumns={'15% 85%'}>
+    <input
+        disabled
+        value={
+            formData.areas?.values?.[
+                selectedArea
+            ]?.location ?? ""
+        }
+        type="text"
+        style={{ width: '100%' }}
+    />
+</FormRow>
                                 <FormRow label="Area" alignLeft gridTemplateColumns={'15% 85%'}><input disabled value={selectedArea} type="text" onChange={(e) => handleFieldChange('Area', e.target.value)} style={{ width: '100%' }} /></FormRow>
                             </fieldset>
                             

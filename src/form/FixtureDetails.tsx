@@ -236,12 +236,11 @@ export function Dropdown(props) {
     const [value, setValue] = React.useState('');
     const ref = React.useRef()
 
-    React.useState(() => {
-        setAdding(false);
-        setSearching(false);
-        setDeleting(false);
-
-    }, [props.key]);
+    React.useEffect(() => {
+    setAdding(false);
+    setSearching(false);
+    setDeleting(false);
+}, [props.key]);
 
     if (props.hide === true) {
         return null
@@ -336,20 +335,42 @@ export function Dropdown(props) {
                 {searching && searchComponent}
                 <Container hide={(props.values?.length === 0 || adding || deleting || searching) == true} style={{ width: "100%" }}>
                     <select
-                    hint="Select project"
-                        ref={ref}
-                        onChange={props.handleChange}
-                        name={props.label}
-                        id={props.label}
-                        value={props.data}
-                        style={{ fontWeight: "normal", fontSize: 16, textAlign: "center", width: "100%" }} >
-                        {props.defaultLabel && <option disabled selected value>{props.defaultLabel}</option>}
-                        {props.values?.map(item => {
-                            return (
-                                <option style={{ fontWeight: "normal", fontSize: 20, textAlignLast: "center" }} value={item}>{item}</option>
-                            );
-                        })}
-                    </select>
+    hint="Select project"
+    ref={ref}
+    name={props.label}
+    id={props.label}
+    value={props.data ?? ""}
+    onChange={(e) => {
+        props.handleChange?.(e);
+        props.onSelect?.(e.target.value);
+    }}
+    style={{
+        fontWeight: "normal",
+        fontSize: 16,
+        textAlign: "center",
+        width: "100%"
+    }}
+>
+    {props.defaultLabel && (
+        <option disabled value="">
+            {props.defaultLabel}
+        </option>
+    )}
+
+    {props.values?.map(item => (
+        <option
+            key={item}
+            value={item}
+            style={{
+                fontWeight: "normal",
+                fontSize: 20,
+                textAlignLast: "center"
+            }}
+        >
+            {item}
+        </option>
+    ))}
+</select>
                     {<IconButton
                         override={true}
                         icon={Icons.search}

@@ -44,18 +44,24 @@ export const LoginView = (props) => {
 
     return (
         <div
-            style={{
-                display: "flex",
-                flexDirection: "column",
-                padding: 48
-            }}
-        >
+    style={{
+        display: "flex",
+        flexDirection: "column",
+        padding: 48,
+        width: "100%",
+        maxWidth: "900px",
+        boxSizing: "border-box"
+    }}
+>
             <input
-                ref={username}
-                style={{
-                    height: 36,
-                    fontSize: 24
-                }}
+    ref={username}
+    style={{
+        height: 45,
+        fontSize: 24,
+        width: "100%",
+        boxSizing: "border-box",
+        padding: "0 12px"
+    }}
                 placeholder="Username"
                 type="email"
             />
@@ -63,36 +69,42 @@ export const LoginView = (props) => {
             <div style={{ height: 10 }} />
 
             {/* Password Field with Eye Icon */}
-            <div style={{ position: "relative" }}>
-                <input
-                    ref={password}
-                    style={{
-                        height: 36,
-                        fontSize: 24,
-                        width: "100%",
-                        paddingRight: "45px",
-                        boxSizing: "border-box"
-                    }}
-                    placeholder="Password"
-                    type={showPassword ? "text" : "password"}
-                />
+            <div
+    style={{
+        position: "relative",
+        width: "100%"
+    }}
+>
+    <input
+        ref={password}
+        placeholder="Password"
+        type={showPassword ? "text" : "password"}
+        style={{
+            height: 45,
+            fontSize: 24,
+            width: "100%",
+            boxSizing: "border-box",
+            padding: "0 45px 0 12px"
+        }}
+    />
 
-                <span
-                    onClick={() =>
-                        setShowPassword(!showPassword)
-                    }
-                    style={{
-                        position: "absolute",
-                        right: "15px",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        cursor: "pointer",
-                        fontSize: "20px",
-                        color: "#555"
-                    }}
-                >
-                </span>
-            </div>
+    <span
+        onClick={() =>
+            setShowPassword(!showPassword)
+        }
+        style={{
+            position: "absolute",
+            right: "12px",
+            top: "50%",
+            transform: "translateY(-50%)",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center"
+        }}
+    >
+        {showPassword ? "🙈" : "👁️"}
+    </span>
+</div>
 
             <div style={{ height: 30 }} />
 

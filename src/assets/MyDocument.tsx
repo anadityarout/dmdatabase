@@ -1504,9 +1504,16 @@ const isOutdoor =
     let selectedFixtureCount = 0;
     const selectedAreas = [];
     const showAllFixtures = Object.keys(selectedFixtures).length === 0;
+    const selectedArea = localStorage.getItem("selectedArea");
+    console.log("Selected Area:", selectedArea);
+console.log("Areas Data:", props.getValue("areas"));
 
     if (pdfType !== "control") {
-        props.getValue("areas")?.keys.forEach(areaName => {
+        const areasToProcess = selectedArea
+    ? [selectedArea]
+    : props.getValue("areas")?.keys || [];
+
+areasToProcess.forEach(areaName => {
             const areaFixtures = props.getValue("areas").values[areaName].fixtures.keys;
             let selectedInArea = [];
 
@@ -3125,18 +3132,29 @@ However as per control schedule or lighting design requirement these circuits mu
     PROJECT :
   </Text>
 
-  <Text
-    style={{
-      fontSize: 14,
-      fontFamily: "Open Sans",
-      fontWeight: 600
-    }}
-  >
-    {" "}
-    {(props.getValue("projectName") || "").toUpperCase()}
-    {" "}
-    {(props.getValue("location") || "").toUpperCase()}
-  </Text>
+   {(() => {
+    const selectedArea =
+        localStorage.getItem("selectedArea") ||
+        props.getValue("areas")?.keys?.[0];
+
+    const areaData =
+        props.getValue("areas")?.values?.[selectedArea] || {};
+
+    return (
+        <Text
+            style={{
+                fontSize: 14,
+                fontFamily: "Open Sans",
+                fontWeight: 600
+            }}
+        >
+            {" "}
+            {(props.getValue("projectName") || "").toUpperCase()}
+            {" "}
+            {(areaData.location || "").toUpperCase()}
+        </Text>
+    );
+})()}
 
 </Text>
 </View>
@@ -3169,24 +3187,39 @@ However as per control schedule or lighting design requirement these circuits mu
   </Text>
 
   <Text
-    style={{
-      fontSize: 12,
-      fontFamily: "Open Sans",
-      fontWeight: 700
-    }}
-  >
-    {" "}
-    {props.getValue("areas")?.keys.map(a => a.toUpperCase()).join(", ")}
-  </Text>
+  style={{
+    fontSize: 12,
+    fontFamily: "Open Sans",
+    fontWeight: 700
+  }}
+>
+  {" "}
+  {(
+    localStorage.getItem("selectedArea") ||
+    props.getValue("areas")?.keys?.[0] ||
+    ""
+  ).toUpperCase()}
+</Text>
 
 </Text>
 
 
-    <Text style={{ fontSize: 10, marginTop: 1,marginLeft: 40,}}>
-      {props.getValue("revision")
-        ? `(Revision ${props.getValue("revision")})`
-        : "(Revision -)"}
-    </Text>
+   {(() => {
+    const selectedArea =
+        localStorage.getItem("selectedArea") ||
+        props.getValue("areas")?.keys?.[0];
+
+    const areaData =
+        props.getValue("areas")?.values?.[selectedArea] || {};
+
+    return (
+        <Text style={{ fontSize: 10, marginTop: 1, marginLeft: 40 }}>
+            {areaData.revision
+                ? `(Revision ${areaData.revision})`
+                : "(Revision -)"}
+        </Text>
+    );
+})()}
   </View>
 
   {/* RIGHT SIDE ? DWG VALUES */}
@@ -3197,16 +3230,27 @@ However as per control schedule or lighting design requirement these circuits mu
     justifyContent: "center"
   }}
 >
-  <Text
-    style={{
-      fontSize: 12,
-      textAlign: "center",
-      width: "100%",
-      flexWrap: "wrap",
-    }}
-  >
-    {(props.getValue("dwgRef") || "").replace(/\n/g, " ")}
-  </Text>
+  {(() => {
+    const selectedArea =
+        localStorage.getItem("selectedArea") ||
+        props.getValue("areas")?.keys?.[0];
+
+    const areaData =
+        props.getValue("areas")?.values?.[selectedArea] || {};
+
+    return (
+        <Text
+            style={{
+                fontSize: 12,
+                textAlign: "center",
+                width: "100%",
+                flexWrap: "wrap",
+            }}
+        >
+            {(areaData.dwgRef || "").replace(/\n/g, " ")}
+        </Text>
+    );
+})()}
 </View>
 </View>
 
@@ -3249,41 +3293,54 @@ However as per control schedule or lighting design requirement these circuits mu
                                 const dd = String(dateObj.getDate()).padStart(2, "0");
                                 const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
                                 const yy = String(dateObj.getFullYear()).slice(-2);
-                                const revision = props.getValue("revision") || "";
-                                const projectInitial = props.getValue("projectName")
-  ? props.getValue("projectName")
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(word => word.charAt(0))
-      .join("")
-      .toUpperCase()
-  : "-";
+                               const selectedCoverArea =
+    localStorage.getItem("selectedArea") ||
+    props.getValue("areas")?.keys?.[0] ||
+    "";
 
-const locationInitial = props.getValue("location")
-  ? props.getValue("location").trim().charAt(0).toUpperCase()
-  : "";
+const areaData =
+    props.getValue("areas")?.values?.[selectedCoverArea] || {};
+
+const revision = areaData.revision || "";
+
+const projectInitial = props.getValue("projectName")
+    ? props.getValue("projectName")
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map(word => word.charAt(0))
+          .join("")
+          .toUpperCase()
+    : "-";
+
+const locationInitial = areaData.location
+    ? areaData.location.trim().charAt(0).toUpperCase()
+    : "";
 
 const projectCode = `${projectInitial}${locationInitial}`;
 
-                                const cleanArea = (props.getValue("areas")?.keys?.[0] || "")
-                                    .split("(")[0]
-                                    .trim()
-                                    .toLowerCase();
+const cleanArea = selectedCoverArea
+    .split("(")[0]
+    .trim()
+    .toLowerCase();
 
-                                const areaShort = cleanArea ? cleanArea.slice(0, 3).toUpperCase() : "---";
+const areaShort = cleanArea
+    ? cleanArea.slice(0, 3).toUpperCase()
+    : "---";
 
-                                const areaCode = (() => {
-                                    if (cleanArea === "interior") return "106";
-                                    if (cleanArea === "cover") return "0";
-                                    if (cleanArea === "facade") return "206";
-                                    if (cleanArea === "landscape") return "306";
-                                    if (cleanArea === "combined") return "406";
-                                    if (cleanArea === "ext") return "5";
-                                    return "-";
-                                })();
+const areaCode = (() => {
+    if (cleanArea === "interior") return "106";
+    if (cleanArea === "cover") return "0";
+    if (cleanArea === "facade") return "206";
+    if (cleanArea === "landscape") return "306";
+    if (cleanArea === "combined") return "406";
+    if (cleanArea === "ext") return "5";
+    return "-";
+})();
 
-                                const stage = props.stage || props.getValue("stage") || "S1";
+const stage = areaData.stage || "S1";
+
+return `${yy}${mm}${dd}${revision}${projectCode}_${areaShort}_${stage}_${areaCode}`;
 
                                 return `${yy}${mm}${dd}${revision}${projectCode}_${areaShort}_${stage}_${areaCode}`;
                             })()}
@@ -3358,13 +3415,22 @@ const projectCode = `${projectInitial}${locationInitial}`;
                                     >
                                         <DetailPage
                                             project={props.getValue("projectName")}
-                                            location={props.getValue("location")}
+                                            location={
+        props.getValue("areas")
+            ?.values?.[area.name]?.location || ""
+    }
                                             area={area.name}
                                             pageNumber={pageIndex * 2 + 2} // +2 because cover is page 1
                                             totalPages={totalPages}
                                             dwg={props.getValue("dwgRef")}
-                                            revision={props.getValue("revision")}
-                                            stage={props.getValue("stage")}
+                                            revision={
+        props.getValue("areas")
+            ?.values?.[area.name]?.revision || ""
+    }
+                                            stage={
+        props.getValue("areas")
+            ?.values?.[area.name]?.stage || ""
+    }
                                             getValue={name => fixtureData[name]}
                                             projectDate={props.getValue("projectDate")}
                                         />
@@ -3380,13 +3446,22 @@ const projectCode = `${projectInitial}${locationInitial}`;
                                     >
                                         <ImagePage
                                             project={props.getValue("projectName")}
-                                            location={props.getValue("location")}
+                                            location={
+        props.getValue("areas")
+            ?.values?.[area.name]?.location || ""
+    }
                                             pageNumber={pageIndex * 2 + 3} // +3 because cover is page 1
                                             totalPages={totalPages}
                                             dwg={props.getValue("dwgRef")}
                                             area={area.name}
-                                            revision={props.getValue("revision")}
-                                            stage={props.getValue("stage")}
+                                             revision={
+        props.getValue("areas")
+            ?.values?.[area.name]?.revision || ""
+    }
+                                            stage={
+        props.getValue("areas")
+            ?.values?.[area.name]?.stage || ""
+    }
                                             getValue={name => fixtureData[name]}
                                             projectDate={props.getValue("projectDate")}
                                         />

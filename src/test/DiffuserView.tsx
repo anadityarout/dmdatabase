@@ -3,7 +3,9 @@ import React from "react";
 import { Container } from "../assets/Container";
 import {
     calculateDiffuser,
-    DEFAULT_DIFFUSER_PAYLOAD
+    DEFAULT_DIFFUSER_PAYLOAD,
+    DIFFUSER_PRESET_OPTIONS,
+    getDiffuserPresetPayload
 } from "../network/Diffuser";
 
 const panelStyle = {
@@ -84,9 +86,16 @@ const buildExplanations = (result: any, validation: any[]) => {
         });
     }
 
-    if (performance?.lux_note) {
+    if (ugr?.shape_estimate && ugr?.method_note) {
         notes.push({
-            title: performance?.lux_average == null ? "Lux average unavailable" : "Lux average note",
+            title: "UGR estimate note",
+            text: ugr.method_note,
+        });
+    }
+
+    if (performance?.lux_average == null && performance?.lux_note) {
+        notes.push({
+            title: "Lux average unavailable",
             text: performance.lux_note,
         });
     }
@@ -130,6 +139,9 @@ const deriveHardFailures = (result: any, validation: any[]) => {
         .filter((item: any) => item.passed === false && item.warning !== true)
         .map((item: any) => item.detail);
 };
+
+const getUgrValidation = (validation: any[]) =>
+    validation.find((item: any) => String(item.name).toLowerCase().includes("ugr limit"));
 
 const tabButtonStyle = (active: boolean) => ({
     padding: "10px 14px",
@@ -201,10 +213,235 @@ const buildValidationRows = (validation: any[]) => (
     </div>
 );
 
+const traceFormulaStyle = {
+    marginTop: 8,
+    padding: 10,
+    backgroundColor: "#f7f8fa",
+    border: "1px solid #e5e7eb",
+    borderRadius: 8,
+    fontFamily: "Consolas, monospace",
+    fontSize: 12,
+    whiteSpace: "pre-wrap" as const,
+    color: "#334155",
+    lineHeight: 1.5,
+};
+
+const traceBlock = (title: string, formula: string, resultValue: any) => (
+    <div style={{ padding: "10px 0", borderBottom: "1px solid #efefef" }} key={title}>
+        <div style={{ fontWeight: 700, color: "#111" }}>{title}</div>
+        <div style={traceFormulaStyle}>{formula}</div>
+        <div style={{ marginTop: 6, fontWeight: 700, color: "#0f172a" }}>
+            Result: {formatValue(resultValue)}
+        </div>
+    </div>
+);
+
+const CalculationTraceView = ({ result, performance, beam, diagram, material, inputPayload }) => {
+    const ugr = performance?.ugr;
+    const space = inputPayload?.space ?? {};
+    const luminaire = inputPayload?.luminaire ?? {};
+    const zone = inputPayload?.zone ?? {};
+
+    const throwMm = Number(space?.ceiling_height_mm ?? 0) - Number(space?.workplane_height_mm ?? 0);
+    const boardLength = Number(luminaire?.board_length_mm ?? 0);
+    const boardWidth = Number(luminaire?.board_width_mm ?? 0);
+    const pitchX = Number(luminaire?.csp_pitch_x_mm ?? 0);
+    const pitchY = Number(luminaire?.csp_pitch_y_mm ?? 0);
+    const lumensPerCsp = Number(luminaire?.lumens_per_csp ?? 0);
+    const zoneLength = Number(zone?.length_mm ?? 0);
+    const zoneWidth = Number(zone?.width_mm ?? zone?.length_mm ?? 0);
+    const materialN = Number(material?.n ?? 0);
+    const transmission = Number(material?.transmission_pct ?? 0) / 100;
+    const ledCols = pitchX > 0 ? Math.max(1, Math.floor(boardLength / pitchX)) : 0;
+    const ledRows = pitchY > 0 ? Math.max(1, Math.floor(boardWidth / pitchY)) : 0;
+    const ledCount = ledCols * ledRows;
+    const totalLumens = lumensPerCsp > 0 ? lumensPerCsp * ledCount * transmission : null;
+    const zoneAreaM2 = zoneLength > 0 && zoneWidth > 0 ? (zoneLength * zoneWidth) / 1e6 : null;
+    const boardAreaM2 = boardLength > 0 && boardWidth > 0 ? (boardLength * boardWidth) / 1e6 : null;
+    const boardLuminance =
+        totalLumens !== null && boardAreaM2 ? totalLumens / (Math.PI * boardAreaM2) : null;
+    const backgroundLuminance =
+        performance?.lux_average != null ? (performance.lux_average * 0.2) / Math.PI : null;
+    const solidAngle =
+        boardAreaM2 && throwMm > 0 ? boardAreaM2 / Math.max((throwMm / 1000) ** 2, 0.25) : null;
+
+    const sections = [
+        {
+            title: "Geometry",
+            blocks: [
+                traceBlock(
+                    "Throw",
+                    `throw_mm = ceiling_height_mm - workplane_height_mm\n= ${space?.ceiling_height_mm} - ${space?.workplane_height_mm}`,
+                    result?.throw_mm
+                ),
+                traceBlock(
+                    "Tilt",
+                    `tilt_angle_deg = atan2(sqrt(offset_x^2 + offset_y^2), throw_mm)\n= atan2(sqrt(${zone?.offset_x_mm}^2 + ${zone?.offset_y_mm}^2), ${result?.throw_mm})`,
+                    result?.tilt_angle_deg
+                ),
+                traceBlock(
+                    "Zone center / extents",
+                    `zone centre and near/far coordinates are derived from board centre + zone offsets + zone size`,
+                    `${formatValue(diagram?.zone_centre_x)}, ${formatValue(diagram?.zone_centre_y)}`
+                ),
+            ],
+        },
+        {
+            title: "Beam / TIR",
+            blocks: [
+                traceBlock(
+                    "Beam angles",
+                    `x_near = atan2(zone_near_x, throw)\nx_far = atan2(zone_far_x, throw)\ny_near = atan2(zone_near_y, throw)\ny_far = atan2(zone_far_y, throw)`,
+                    `X ${formatValue(beam?.x_near_deg)} -> ${formatValue(beam?.x_far_deg)}, Y ${formatValue(beam?.y_near_deg)} -> ${formatValue(beam?.y_far_deg)}`
+                ),
+                traceBlock(
+                    "Max angle",
+                    `max_angle_deg = max(|x_near|, |x_far|, |y_near|, |y_far|)`,
+                    beam?.max_angle_deg
+                ),
+                traceBlock(
+                    "TIR headroom",
+                    `tir_headroom_deg = tir_limit_deg - max_angle_deg\n= ${beam?.tir_limit_deg} - ${beam?.max_angle_deg}`,
+                    beam?.tir_headroom_deg
+                ),
+            ],
+        },
+        {
+            title: "Material / Transmission",
+            blocks: [
+                traceBlock(
+                    "Material selection",
+                    `material is auto-selected from mode, max angle, board span, lumens, CSP size, and air gap`,
+                    `${formatValue(material?.selected)} (${formatValue(material?.name)})`
+                ),
+                traceBlock(
+                    "Transmission",
+                    `transmission = ${material?.transmission_pct}% = ${transmission.toFixed(3)}`,
+                    material?.transmission_pct
+                ),
+            ],
+        },
+        {
+            title: "Uniformity / Surface",
+            blocks: [
+                traceBlock(
+                    "Uniformity",
+                    `u0_lower / u0_upper come from the diffuser engine heightmap result`,
+                    `${formatValue(performance?.u0_lower)} -> ${formatValue(performance?.u0_upper)}`
+                ),
+                traceBlock(
+                    "Surface depth",
+                    `surface_depth_mm = actual_d returned by heightmap solver`,
+                    result?.surface_depth_mm
+                ),
+            ],
+        },
+        {
+            title: "UGR / Lux",
+            blocks: [
+                traceBlock(
+                    "LED count",
+                    `nc = floor(board_length_mm / pitch_x_mm)\n= floor(${boardLength} / ${pitchX}) = ${ledCols}\n` +
+                    `nr = floor(board_width_mm / pitch_y_mm)\n= floor(${boardWidth} / ${pitchY}) = ${ledRows}\n` +
+                    `led_count = nc * nr = ${ledCols} * ${ledRows}`,
+                    ledCount
+                ),
+                traceBlock(
+                    "Total lumens through optic",
+                    totalLumens !== null
+                        ? `total_lumens = lumens_per_csp * led_count * transmission\n= ${lumensPerCsp} * ${ledCount} * ${transmission.toFixed(3)}`
+                        : `lumens_per_csp not provided, so absolute lux/UGR chain is unavailable`,
+                    totalLumens
+                ),
+                traceBlock(
+                    "Lux average",
+                    totalLumens !== null && zoneAreaM2
+                        ? `lux_average = total_lumens / zone_area_m2\nzone_area_m2 = (${zoneLength} * ${zoneWidth}) / 1e6 = ${zoneAreaM2.toFixed(4)}\n= ${formatValue(totalLumens)} / ${zoneAreaM2.toFixed(4)}`
+                        : formatValue(performance?.lux_note),
+                    performance?.lux_average
+                ),
+                traceBlock(
+                    "Absolute UGR inputs",
+                    boardLuminance !== null && backgroundLuminance !== null && solidAngle !== null
+                        ? `board_area_m2 = (${boardLength} * ${boardWidth}) / 1e6 = ${boardAreaM2?.toFixed(4)}\n` +
+                          `L_array = total_lumens / (pi * board_area_m2) = ${boardLuminance.toFixed(2)} cd/m^2\n` +
+                          `L_background = lux_average * 0.20 / pi = ${backgroundLuminance.toFixed(2)} cd/m^2\n` +
+                          `omega = board_area_m2 / throw_m^2 = ${solidAngle.toFixed(5)} sr`
+                        : formatValue(ugr?.method_note),
+                    `${formatValue(ugr?.lower)} -> ${formatValue(ugr?.upper)}`
+                ),
+                traceBlock(
+                    "UGR result",
+                    ugr?.shape_estimate
+                        ? `shape estimate based on max beam angle and TIR headroom\n${formatValue(ugr?.method_note)}`
+                        : `UGR = 8 * log10(0.25 / Lb * L_array^2 * omega)\nReturned as lower/upper bound range`,
+                    `${formatValue(ugr?.lower)} -> ${formatValue(ugr?.upper)}`
+                ),
+            ],
+        },
+        {
+            title: "Loss / Mechanical",
+            blocks: [
+                traceBlock(
+                    "Fresnel loss",
+                    `fresnel_loss_pct = (1 - fresnel_T(n)) * 100\nn = ${materialN}`,
+                    performance?.fresnel_loss_pct
+                ),
+                traceBlock(
+                    "Chromatic fringing",
+                    `chromatic fringing is computed from max angle, refractive index, Abbe number, and throw`,
+                    performance?.chromatic_fringing_mm
+                ),
+                traceBlock(
+                    "Film sag",
+                    `film sag is computed from span, thickness, modulus, and density\n${formatValue(performance?.film_sag_note)}`,
+                    `${formatValue(performance?.film_sag_short_mm)} / ${formatValue(performance?.film_sag_long_mm)}`
+                ),
+            ],
+        },
+        {
+            title: "Outcome",
+            blocks: [
+                traceBlock(
+                    "Overall status",
+                    `overall_status is derived from hard failures vs warnings`,
+                    result?.overall_status
+                ),
+                traceBlock(
+                    "Hard failures / warnings",
+                    `hard_failures = validation items with passed=false and warning=false\nwarnings = advisory items from validation`,
+                    `Hard failures: ${Array.isArray(result?.hard_failures) ? result.hard_failures.length : 0}, warnings: ${Array.isArray(result?.warnings) ? result.warnings.length : 0}`
+                ),
+            ],
+        },
+    ];
+
+    return (
+        <>
+            <div style={{ ...panelStyle, padding: 24 }}>
+                <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 8 }}>Calculation Trace</div>
+                <div style={{ color: "#555", lineHeight: 1.6 }}>
+                    This view exposes the values the Lambda returned for each major calculation area. It is a result trace, not a step-by-step symbolic derivation.
+                </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
+                {sections.map((section) => (
+                    <div key={section.title} style={panelStyle}>
+                        <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>{section.title}</div>
+                        {section.blocks}
+                    </div>
+                ))}
+            </div>
+        </>
+    );
+};
+
 const EngineeringDashboard = ({ result, validation, warnings, performance, beam, diagram, material, rawResult, showRaw, setShowRaw }) => {
     const hardFailures = deriveHardFailures(result, validation);
     const notes = buildExplanations(result, validation);
     const ugr = performance?.ugr;
+    const ugrValidation = getUgrValidation(validation);
     return (
     <>
         {summaryCardGrid(
@@ -231,6 +468,23 @@ const EngineeringDashboard = ({ result, validation, warnings, performance, beam,
                 </div>
             </>
         )}
+
+        <div style={{ ...panelStyle, borderColor: "#f1d27a", backgroundColor: "#fffaf0" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+                <div>
+                    <div style={{ ...labelStyle, color: "#8a5b00" }}>UGR Compliance</div>
+                    <div style={{ ...valueStyle, marginTop: 8 }}>
+                        {formatValue(ugr?.lower)} - {formatValue(ugr?.upper)} vs {formatValue(ugr?.limit)}
+                    </div>
+                    <div style={{ color: "#7c5a15", marginTop: 8, lineHeight: 1.5 }}>
+                        {ugrValidation?.detail || ugr?.method_note}
+                    </div>
+                </div>
+                <span style={statusPill(ugr?.pass_result ? "PASS" : "WARNING")}>
+                    {ugr?.pass_result ? "UGR PASS" : "UGR WARNING"}
+                </span>
+            </div>
+        </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
             <div style={panelStyle}>
@@ -264,6 +518,7 @@ const EngineeringDashboard = ({ result, validation, warnings, performance, beam,
                 {metricRow("UGR Upper", formatValue(ugr?.upper))}
                 {metricRow("UGR Limit", formatValue(ugr?.limit))}
                 {metricRow("UGR Pass", formatValue(ugr?.pass_result))}
+                {metricRow("UGR Method", ugr?.shape_estimate ? "Estimated" : "Absolute")}
                 {metricRow("Lux Average", formatValue(performance?.lux_average))}
                 {metricRow("Fringing (mm)", formatValue(performance?.chromatic_fringing_mm))}
                 {metricRow("Fresnel Loss (%)", formatValue(performance?.fresnel_loss_pct))}
@@ -349,6 +604,7 @@ const TrafficLightView = ({ result, validation, warnings, performance, beam, mat
     const hardFailures = deriveHardFailures(result, validation);
     const notes = buildExplanations(result, validation);
     const ugr = performance?.ugr;
+    const ugrValidation = getUgrValidation(validation);
 
     return (
         <>
@@ -385,6 +641,14 @@ const TrafficLightView = ({ result, validation, warnings, performance, beam, mat
                     <div style={{ ...valueStyle, marginTop: 10 }}>
                         {formatValue(ugr?.lower)} - {formatValue(ugr?.upper)}
                     </div>
+                    <div style={{ color: "#666", marginTop: 6, fontSize: 13 }}>
+                        {ugr?.shape_estimate ? "Estimated from beam geometry" : "Absolute board-luminance method"}
+                    </div>
+                    {ugrValidation?.detail && (
+                        <div style={{ color: "#8a5b00", marginTop: 8, fontSize: 13, lineHeight: 1.5 }}>
+                            {ugrValidation.detail}
+                        </div>
+                    )}
                 </div>
                 <div style={panelStyle}>
                     <div style={labelStyle}>Lux Average</div>
@@ -447,6 +711,7 @@ const SummaryDiagnosticsView = ({ result, validation, warnings, performance, bea
     const hardFailures = deriveHardFailures(result, validation);
     const notes = buildExplanations(result, validation);
     const ugr = performance?.ugr;
+    const ugrValidation = getUgrValidation(validation);
 
     return (
         <>
@@ -486,6 +751,14 @@ const SummaryDiagnosticsView = ({ result, validation, warnings, performance, bea
                             <div style={{ ...valueStyle, marginTop: 10 }}>
                                 {formatValue(ugr?.lower)} - {formatValue(ugr?.upper)}
                             </div>
+                            <div style={{ color: "#666", marginTop: 6, fontSize: 13 }}>
+                                {ugr?.shape_estimate ? "Estimated from beam geometry" : "Absolute board-luminance method"}
+                            </div>
+                            {ugrValidation?.detail && (
+                                <div style={{ color: "#8a5b00", marginTop: 8, fontSize: 13, lineHeight: 1.5 }}>
+                                    {ugrValidation.detail}
+                                </div>
+                            )}
                         </div>
                         <div style={panelStyle}>
                             <div style={labelStyle}>Lux Average</div>
@@ -579,6 +852,7 @@ const SummaryDiagnosticsView = ({ result, validation, warnings, performance, bea
 };
 
 export const DiffuserView = () => {
+    const [selectedPreset, setSelectedPreset] = React.useState("baselineIndoor");
     const [payload, setPayload] = React.useState(
         JSON.stringify(DEFAULT_DIFFUSER_PAYLOAD, null, 2)
     );
@@ -587,7 +861,13 @@ export const DiffuserView = () => {
     const [rawResult, setRawResult] = React.useState("");
     const [error, setError] = React.useState("");
     const [showRaw, setShowRaw] = React.useState(false);
-    const [activeView, setActiveView] = React.useState<"dashboard" | "traffic" | "split">("dashboard");
+    const [activeView, setActiveView] = React.useState<"dashboard" | "traffic" | "split" | "trace">("dashboard");
+
+    const onPresetChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+        const nextPreset = event.target.value;
+        setSelectedPreset(nextPreset);
+        setPayload(JSON.stringify(getDiffuserPresetPayload(nextPreset), null, 2));
+    };
 
     const onRun = async () => {
         setLoading(true);
@@ -613,6 +893,12 @@ export const DiffuserView = () => {
     const beam = result?.beam;
     const diagram = result?.diagram;
     const material = result?.material;
+    let parsedPayloadForView = null;
+    try {
+        parsedPayloadForView = JSON.parse(payload);
+    } catch (_err) {
+        parsedPayloadForView = null;
+    }
 
     return (
         <Container
@@ -646,6 +932,28 @@ export const DiffuserView = () => {
                 <div style={{ ...panelStyle, position: "sticky", top: 0 }}>
                     <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 12 }}>
                         Request Payload
+                    </div>
+                    <div style={{ marginBottom: 12 }}>
+                        <div style={{ ...labelStyle, marginBottom: 6 }}>Preset</div>
+                        <select
+                            value={selectedPreset}
+                            onChange={onPresetChange}
+                            style={{
+                                width: "100%",
+                                padding: "10px 12px",
+                                border: "1px solid #bbb",
+                                borderRadius: 6,
+                                fontSize: 14,
+                                backgroundColor: "#fff",
+                                color: "#111",
+                            }}
+                        >
+                            {DIFFUSER_PRESET_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                     <textarea
                         value={payload}
@@ -700,6 +1008,9 @@ export const DiffuserView = () => {
                                 <button style={tabButtonStyle(activeView === "split")} onClick={() => setActiveView("split")}>
                                     Summary + Diagnostics
                                 </button>
+                                <button style={tabButtonStyle(activeView === "trace")} onClick={() => setActiveView("trace")}>
+                                    Calculation Trace
+                                </button>
                             </div>
 
                             {activeView === "dashboard" && (
@@ -738,6 +1049,17 @@ export const DiffuserView = () => {
                                     diagram={diagram}
                                     material={material}
                                     rawResult={rawResult}
+                                />
+                            )}
+
+                            {activeView === "trace" && (
+                                <CalculationTraceView
+                                    result={result}
+                                    performance={performance}
+                                    beam={beam}
+                                    diagram={diagram}
+                                    material={material}
+                                    inputPayload={parsedPayloadForView}
                                 />
                             )}
                         </>

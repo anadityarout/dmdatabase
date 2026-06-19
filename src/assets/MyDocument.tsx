@@ -351,7 +351,7 @@ const DetailPage = (props) => {
     flexDirection: "row",
     marginLeft: 143,   // ? same alignment as header
         marginTop: -6,
-         maxHeight: 80,
+         maxHeight: 100,
   overflow: "hidden"
   }}>
 

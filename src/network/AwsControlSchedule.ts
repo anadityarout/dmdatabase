@@ -25,7 +25,7 @@ export type ControlScheduleRow = {
   OnTiming: string;
 };
 
-export type ControlScheduleMetadata = {
+ export type ControlScheduleMetadata = {
   project: string;
   date: string;
   stage: string;
@@ -33,10 +33,27 @@ export type ControlScheduleMetadata = {
   location: string;
   dwgRef: string;
   area: string;
+  areas: string[];
+
+  areaData?: {
+  [key: string]: {
+    date?: string;
+    location?: string;
+    stage?: string;
+    revision?: string;
+    dwgRef?: string;
+
+    controlSubSystem: string;
+    noOfControlPanels: string;
+    areaType: string;
+    rows: ControlScheduleRow[];
+  };
+};
+
   fixture: string;
   controlSubSystem: string;
   noOfControlPanels: string;
-    areaType: string;
+  areaType: string;
   rows: ControlScheduleRow[];
 };
 
@@ -222,29 +239,43 @@ throw new Error(
         "temp-token",
 
       metadata: JSON.stringify({
-        project: metadata.project || "",
-        date: metadata.date || "",
-        stage: metadata.stage || "",
-        revision: metadata.revision || "",
-        location: metadata.location || "",
-        dwgRef: metadata.dwgRef || "",
-        area: metadata.area || "",
-        fixture: metadata.fixture || "",
-        controlSubSystem:
-          metadata.controlSubSystem || "",
-        noOfControlPanels:
-          metadata.noOfControlPanels || "",
-          areaType:
+  project: metadata.project || "",
+  date: metadata.date || "",
+  stage: metadata.stage || "",
+  revision: metadata.revision || "",
+  location: metadata.location || "",
+  dwgRef: metadata.dwgRef || "",
+
+  area: metadata.area || "",
+  areas: metadata.areas || [],
+
+  // ADD THIS
+  areaData: metadata.areaData || {},
+
+  fixture: metadata.fixture || "",
+  controlSubSystem:
+    metadata.controlSubSystem || "",
+
+  noOfControlPanels:
+    metadata.noOfControlPanels || "",
+
+  areaType:
     metadata.areaType || "Indoor",
-        rows: metadata.rows || [],
-      }),
+
+  rows: metadata.rows || [],
+}),
       version: Number(version ?? 0),
     };
 
     console.log(
-      "UPDATE PAYLOAD",
-      payload
-    );
+  "AREA DATA BEFORE SAVE",
+  metadata.areaData
+);
+
+console.log(
+  "UPDATE PAYLOAD",
+  payload
+);
 
     const response = await fetch(
       CONTROL_SCHEDULE_API,

@@ -34,6 +34,22 @@ type RowType = {
   location: string;
   dwgRef: string;
   area: string;
+  areas: string[];
+
+ areaData?: {
+  [key: string]: {
+    date?: string;
+    location?: string;
+    stage?: string;
+    revision?: string;
+    dwgRef?: string;
+
+    controlSubSystem: string;
+    noOfControlPanels: string;
+    areaType: string;
+    rows: RowType[];
+  };
+};
   fixture: string;
   controlSubSystem: string;
   noOfControlPanels: string;
@@ -51,6 +67,8 @@ const ControlSchedule: React.FC = () => {
   location: "",
   dwgRef: "",
   area: "",
+  areas: [],
+areaData: {},
   fixture: "",
   controlSubSystem: "",
   noOfControlPanels: "",
@@ -108,6 +126,14 @@ const ControlSchedule: React.FC = () => {
   id: item.id,
   version: item.version,
   areaType: parsedMetadata.areaType || "Indoor",
+
+  areas:
+    parsedMetadata.areas?.length > 0
+      ? parsedMetadata.areas
+      : parsedMetadata.area
+      ? [parsedMetadata.area]
+      : [],
+
   ...parsedMetadata,
 };
     });
@@ -180,10 +206,29 @@ const ControlSchedule: React.FC = () => {
     OnTiming:"",
   };
 
-  const updatedForm = {
-    ...form,
-    rows: [...form.rows, newRow],
-  };
+  const updatedRows = [...form.rows, newRow];
+
+const updatedForm = {
+  ...form,
+  rows: updatedRows,
+
+  areaData: {
+    ...(form.areaData || {}),
+
+    [form.area]: {
+  date: form.date,
+  location: form.location,
+  stage: form.stage,
+  revision: form.revision,
+  dwgRef: form.dwgRef,
+
+  controlSubSystem: form.controlSubSystem,
+  noOfControlPanels: form.noOfControlPanels,
+  areaType: form.areaType,
+  rows: updatedRows,
+},
+  },
+};
 
   setForm(updatedForm);
 
@@ -194,23 +239,66 @@ const ControlSchedule: React.FC = () => {
   setProjects(updatedProjects);
 };
 
-  const handleChange = (key: keyof FormType, value: string) => {
-    const updatedForm = { ...form, [key]: value };
-    setForm(updatedForm);
+  const handleChange = (
+  key: keyof FormType,
+  value: string
+) => {
 
-    const updatedProjects = projects.map(p =>
-  p.id === form.id ? updatedForm : p
-);
+  const updatedForm = {
+    ...form,
+    [key]: value,
 
-    setProjects(updatedProjects);
-    if (updatedForm.id) {
+    areaData: {
+      ...(form.areaData || {}),
 
-  projectsRef.current[updatedForm.id] = {
-    ...projectsRef.current[updatedForm.id],
-    ...updatedForm,
+      [form.area]: {
+  date:
+    key === "date"
+      ? value
+      : form.date,
+
+  location:
+    key === "location"
+      ? value
+      : form.location,
+
+  stage:
+    key === "stage"
+      ? value
+      : form.stage,
+
+  revision:
+    key === "revision"
+      ? value
+      : form.revision,
+
+  dwgRef:
+    key === "dwgRef"
+      ? value
+      : form.dwgRef,
+
+  controlSubSystem:
+    key === "controlSubSystem"
+      ? value
+      : form.controlSubSystem,
+
+  noOfControlPanels:
+    key === "noOfControlPanels"
+      ? value
+      : form.noOfControlPanels,
+
+  areaType:
+    key === "areaType"
+      ? value
+      : form.areaType,
+
+  rows: form.rows,
+},
+    },
   };
-}
-  };
+
+  setForm(updatedForm);
+};
 
 
   const handleAddProject = () => {
@@ -231,6 +319,8 @@ const handleSaveProject = async () => {
       location: "",
       dwgRef: "",
       area: "",
+      areaData: {},
+      areas: [],
       fixture: "",
       controlSubSystem: "",
       noOfControlPanels: "",
@@ -276,10 +366,18 @@ if (currentProject) {
       : currentProject.metadata;
 
   setForm({
-    id: currentProject.id,
-    version: currentProject.version,
-    ...parsed,
-  });
+  id: currentProject.id,
+  version: currentProject.version,
+
+  areas:
+    parsed.areas?.length > 0
+      ? parsed.areas
+      : parsed.area
+      ? [parsed.area]
+      : [],
+
+  ...parsed,
+});
 }
 
 setIsAddingProject(false);
@@ -328,6 +426,7 @@ setNewProject("");
         location: "",
         dwgRef: "",
         area: "",
+        areas: [],
         fixture: "",
         controlSubSystem: "",
         noOfControlPanels: "",
@@ -389,6 +488,13 @@ const parsedMetadata =
   location: parsedMetadata.location || "",
   dwgRef: parsedMetadata.dwgRef || "",
   area: parsedMetadata.area || "",
+  areas:
+  parsedMetadata.areas?.length > 0
+    ? parsedMetadata.areas
+    : parsedMetadata.area
+    ? [parsedMetadata.area]
+    : [],
+    areaData: parsedMetadata.areaData || {},
   fixture: parsedMetadata.fixture || "",
   controlSubSystem: parsedMetadata.controlSubSystem || "",
   noOfControlPanels: parsedMetadata.noOfControlPanels || "",
@@ -434,8 +540,17 @@ if (editResponse) {
 
   const latestEditProject = {
   ...parsedMetadata,
+areaData: parsedMetadata.areaData || {},
+  areas:
+    parsedMetadata.areas?.length > 0
+      ? parsedMetadata.areas
+      : parsedMetadata.area
+      ? [parsedMetadata.area]
+      : [],
+
   areaType:
     parsedMetadata.areaType || "Indoor",
+
   id: editResponse.id,
   version: editResponse.version,
   currentAction: "edit",
@@ -538,11 +653,83 @@ if (updatedProject) {
   };
 
   const handleSaveArea = () => {
-    if (!newArea.trim()) return;
+  if (!newArea.trim()) return;
 
-    handleChange("area", newArea);
-    setIsAddingArea(false);
-  };
+  let updatedAreas = [...(form.areas || [])];
+
+  // Add old area if not already present
+  if (
+    form.area &&
+    !updatedAreas.includes(form.area)
+  ) {
+    updatedAreas.push(form.area);
+  }
+
+  // Prevent duplicates
+  if (updatedAreas.includes(newArea)) {
+    alert("Area already exists");
+    return;
+  }
+
+  // Add new area
+  updatedAreas.push(newArea);
+
+  const updatedForm = {
+  ...form,
+  area: newArea,
+  areas: updatedAreas,
+
+  areaData: {
+  ...(form.areaData || {}),
+
+  ...(form.area
+  ? {
+      [form.area]: {
+        date: form.date,
+        location: form.location,
+        stage: form.stage,
+        revision: form.revision,
+        dwgRef: form.dwgRef,
+
+        controlSubSystem: form.controlSubSystem,
+        noOfControlPanels: form.noOfControlPanels,
+        areaType: form.areaType,
+        rows: form.rows,
+      },
+    }
+  : {}),
+
+  [newArea]: {
+  date: "",
+  location: "",
+  stage: "",
+  revision: "",
+  dwgRef: "",
+
+  controlSubSystem: "",
+  noOfControlPanels: "",
+  areaType: "Indoor",
+  rows: [],
+},
+},
+
+  controlSubSystem: "",
+  noOfControlPanels: "",
+  areaType: "Indoor",
+  rows: [],
+};
+
+  setForm(updatedForm);
+
+  setProjects((prev) =>
+    prev.map((p) =>
+      p.id === form.id ? updatedForm : p
+    )
+  );
+
+  setIsAddingArea(false);
+  setNewArea("");
+};
 
   const handleCancelArea = () => {
     setIsAddingArea(false);
@@ -595,7 +782,27 @@ if (updatedProject) {
     }
   }
 
-  const updatedForm = { ...form, rows: updatedRows };
+  const updatedForm = {
+  ...form,
+  rows: updatedRows,
+
+  areaData: {
+    ...(form.areaData || {}),
+
+    [form.area]: {
+  date: form.date,
+  location: form.location,
+  stage: form.stage,
+  revision: form.revision,
+  dwgRef: form.dwgRef,
+
+  controlSubSystem: form.controlSubSystem,
+  noOfControlPanels: form.noOfControlPanels,
+  areaType: form.areaType,
+  rows: updatedRows,
+},
+  },
+};
 
   setForm(updatedForm);
 
@@ -607,19 +814,38 @@ if (updatedProject) {
 
   
 };
-const deleteRow = (index: number) => {
+ const deleteRow = (index: number) => {
   const updatedRows = form.rows.filter((_, i) => i !== index);
 
-  const updatedForm = { ...form, rows: updatedRows };
+  const updatedForm = {
+    ...form,
+    rows: updatedRows,
+
+    areaData: {
+      ...(form.areaData || {}),
+
+      [form.area]: {
+  date: form.date,
+  location: form.location,
+  stage: form.stage,
+  revision: form.revision,
+  dwgRef: form.dwgRef,
+
+  controlSubSystem: form.controlSubSystem,
+  noOfControlPanels: form.noOfControlPanels,
+  areaType: form.areaType,
+  rows: updatedRows,
+},
+    },
+  };
 
   setForm(updatedForm);
 
-  const updatedProjects = projects.map(p =>
-  p.id === form.id ? updatedForm : p
-);
-
-  setProjects(updatedProjects);
-
+  setProjects(prev =>
+    prev.map(p =>
+      p.id === form.id ? updatedForm : p
+    )
+  );
 };
 
   return (
@@ -805,22 +1031,85 @@ const deleteRow = (index: number) => {
               <div style={styles.projectRow}>
                 {!isAddingArea ? (
                   <>
-                    {isEditingProject ? (
-  <input
-    value={form.area}
-    onChange={(e) =>
-      handleChange("area", e.target.value)
-    }
-    style={styles.select}
-    placeholder="Enter Area"
-  />
-) : (
-  <input
-    value={form.area}
-    readOnly
-    style={styles.select}
-  />
-)}
+                    <select
+  value={form.area}
+  onChange={(e) => {
+
+  const currentArea = form.area;
+
+  const updatedAreaData = {
+  ...(form.areaData || {}),
+
+  [currentArea]: {
+    date: form.date,
+    location: form.location,
+    stage: form.stage,
+    revision: form.revision,
+    dwgRef: form.dwgRef,
+
+    controlSubSystem: form.controlSubSystem,
+    noOfControlPanels: form.noOfControlPanels,
+    areaType: form.areaType,
+    rows: form.rows,
+  },
+};
+
+  const selectedArea = e.target.value;
+
+  const areaInfo =
+    updatedAreaData[selectedArea];
+    console.log(
+  "AREA SWITCH",
+  selectedArea,
+  updatedAreaData
+);
+
+  setForm({
+  ...form,
+
+  area: selectedArea,
+
+  areaData: updatedAreaData,
+
+  date:
+    areaInfo?.date || "",
+
+  location:
+    areaInfo?.location || "",
+
+  stage:
+    areaInfo?.stage || "",
+
+  revision:
+    areaInfo?.revision || "",
+
+  dwgRef:
+    areaInfo?.dwgRef || "",
+
+  controlSubSystem:
+    areaInfo?.controlSubSystem || "",
+
+  noOfControlPanels:
+    areaInfo?.noOfControlPanels || "",
+
+  areaType:
+    areaInfo?.areaType || "Indoor",
+
+  rows:
+    areaInfo?.rows || [],
+});
+}}
+  style={styles.select}
+  disabled={isAddingArea}
+>
+  <option value="">Select Area</option>
+
+  {(form.areas || []).map((a, index) => (
+    <option key={index} value={a}>
+      {a}
+    </option>
+  ))}
+</select>
                     <button onClick={handleAddArea} style={styles.iconBtn}>
                       <img src={Icons.add} width={14} />
                     </button>

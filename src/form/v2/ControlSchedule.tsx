@@ -735,7 +735,73 @@ if (updatedProject) {
     setIsAddingArea(false);
     setNewArea("");
   };
+const handleDeleteArea = () => {
+  if (!isEditingProject) {
+    alert("Please click Edit first");
+    return;
+  }
 
+  if (!form.area) {
+    alert("Select an Area first");
+    return;
+  }
+
+  const confirmDelete = window.confirm(
+    `Delete Area "${form.area}"?`
+  );
+
+  if (!confirmDelete) return;
+
+  const updatedAreas = (form.areas || []).filter(
+    (a) => a !== form.area
+  );
+
+  const updatedAreaData = {
+    ...(form.areaData || {}),
+  };
+
+  delete updatedAreaData[form.area];
+
+  const nextArea =
+    updatedAreas.length > 0
+      ? updatedAreas[0]
+      : "";
+
+  const nextAreaInfo =
+    updatedAreaData[nextArea] || {};
+
+  const updatedForm = {
+    ...form,
+    area: nextArea,
+    areas: updatedAreas,
+    areaData: updatedAreaData,
+
+    date: nextAreaInfo.date || "",
+    location: nextAreaInfo.location || "",
+    stage: nextAreaInfo.stage || "",
+    revision: nextAreaInfo.revision || "",
+    dwgRef: nextAreaInfo.dwgRef || "",
+
+    controlSubSystem:
+      nextAreaInfo.controlSubSystem || "",
+
+    noOfControlPanels:
+      nextAreaInfo.noOfControlPanels || "",
+
+    areaType:
+      nextAreaInfo.areaType || "Indoor",
+
+    rows: nextAreaInfo.rows || [],
+  };
+
+  setForm(updatedForm);
+
+  setProjects((prev) =>
+    prev.map((p) =>
+      p.id === form.id ? updatedForm : p
+    )
+  );
+};
 
   const handleAddFixture = () => {
     if (!form.area) {
@@ -1110,9 +1176,25 @@ if (updatedProject) {
     </option>
   ))}
 </select>
-                    <button onClick={handleAddArea} style={styles.iconBtn}>
-                      <img src={Icons.add} width={14} />
-                    </button>
+                    <button
+  onClick={handleAddArea}
+  style={styles.iconBtn}
+>
+  <img src={Icons.add} width={14} />
+</button>
+
+<button
+  onClick={handleDeleteArea}
+  style={{
+    ...styles.iconBtn,
+    opacity: !isEditingProject ? 0.5 : 1,
+    cursor: !isEditingProject
+      ? "not-allowed"
+      : "pointer",
+  }}
+>
+  <img src={Icons.delete} width={14} />
+</button>
                   </>
                 ) : (
                   <>

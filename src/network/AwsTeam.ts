@@ -31,7 +31,57 @@ async () => {
 
 };
 
+/* ===============================
+   UPDATE TEAM MEMBER
+=============================== */
 
+export const updateTeam =
+async (data: any) => {
+
+  try {
+
+    const res =
+      await fetch(API, {
+
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify({
+
+            action:
+              "updateTeam",
+
+            ...data
+
+          })
+
+      });
+
+    if (!res.ok)
+      throw new Error(
+        "Update failed"
+      );
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error(
+      "UPDATE team error:",
+      err
+    );
+
+    throw err;
+
+  }
+
+};
 
 /* ===============================
    POST TEAM MEMBER

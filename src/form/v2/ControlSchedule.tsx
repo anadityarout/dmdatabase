@@ -6,6 +6,7 @@ import {
   UpdateControlSchedule,
   DeleteControlSchedule,
 } from "../../network/AwsControlSchedule";
+import { StartEditingItem, UpdateItem,} from "../../network/AwsDbUpdate";
 
  
 type RowType = {
@@ -334,6 +335,27 @@ const handleSaveProject = async () => {
   0,
   "create"
 );
+// Create the same project in FixtureDetails
+try {
+  await StartEditingItem(
+    newProject, // <-- use project name
+    {
+        projectName: newProject,
+        projectDate: "",
+        location: "",
+        dwgRef: "",
+        areas: {
+            keys: [],
+            values: {},
+        },
+        images: {},
+    },
+    0,
+    "create"
+);
+} catch (err) {
+  console.error("Fixture project create failed:", err);
+}
 
 const createdVersion = Number(response.version) || 0;
 
@@ -602,6 +624,46 @@ setIsEditingProject(true);
     );
 
 if (updatedProject) {
+  try {
+  await UpdateItem(
+    form.project,
+    {
+      projectName: form.project,
+      projectDate: form.date,
+      location: form.location,
+      stage: form.stage,
+      revision: form.revision,
+      dwgRef: form.dwgRef,
+
+      areas: {
+  keys: form.areas || [],
+  values: (form.areas || []).reduce((obj: any, area) => {
+
+    const areaInfo: any = form.areaData?.[area] ?? {};
+
+    obj[area] = {
+      location: areaInfo.location ?? "",
+      stage: areaInfo.stage ?? "",
+      revision: areaInfo.revision ?? "",
+      dwgRef: areaInfo.dwgRef ?? "",
+
+      fixtures: {
+        keys: [],
+        values: {},
+      },
+    };
+
+    return obj;
+
+  }, {} as any),
+},
+
+      images: {},
+    }
+  );
+} catch (err) {
+  console.error("Fixture update failed", err);
+}
 
   const parsedMetadata =
     typeof updatedProject.metadata === "string"

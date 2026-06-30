@@ -1,17 +1,18 @@
 // @ts-nocheck
 import React, { useEffect, useState } from "react";
 
-import {
+ import {
   getNews,
   addNews,
-  deleteNews
+  deleteNews,
+  updateNews
 } from "../../../../network/AwsNewsUpload";
-
 export default function NewsUpload() {
 
   const [showForm, setShowForm] = useState(false);
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   const [form, setForm] = useState({
     title: "",
@@ -108,8 +109,24 @@ export default function NewsUpload() {
     reader.readAsDataURL(file);
 
   };
+ 
+const handleReplace = (item) => {
 
+  setEditingId(item.id);
 
+  setForm({
+    title: item.title || "",
+    date: item.date || "",
+    category: item.category || "awards",
+    description: item.description || "",
+    published: item.published || "",
+    link: item.link || "",
+    image: item.imageUrl || ""
+  });
+
+  setShowForm(true);
+
+};
   /* ================= SAVE NEWS ================= */
 
   const saveNews = async () => {
@@ -128,19 +145,39 @@ export default function NewsUpload() {
 
       setLoading(true);
 
-      await addNews({
+      if (editingId) {
 
-        title: form.title,
-        date: form.date,
-        category: form.category,
-        description: form.description,
-        published: form.published || "",
-        link: form.link || "",
-        base64: form.image
+  await updateNews(
+    editingId,
+    {
+      title: form.title,
+      date: form.date,
+      category: form.category,
+      description: form.description,
+      published: form.published || "",
+      link: form.link || "",
+      base64: form.image
+    }
+  );
 
-      });
+  alert("News Updated Successfully");
 
-      alert("News Uploaded Successfully");
+} else {
+
+  await addNews({
+
+    title: form.title,
+    date: form.date,
+    category: form.category,
+    description: form.description,
+    published: form.published || "",
+    link: form.link || "",
+    base64: form.image
+
+  });
+
+  alert("News Uploaded Successfully");
+}
 
       setForm({
         title: "",
@@ -153,6 +190,7 @@ export default function NewsUpload() {
       });
 
       setShowForm(false);
+      setEditingId(null);
 
       fetchNews();
 
@@ -302,16 +340,35 @@ export default function NewsUpload() {
                     {item.date}
                   </td>
 
-                  <td style={styles.td}>
-                    <button
-                      style={styles.delBtn}
-                      onClick={() =>
-                        handleDelete(item.id)
-                      }
-                    >
-                      Delete
-                    </button>
-                  </td>
+                 <td style={styles.td}>
+
+  <button
+    style={{
+      background:"#0d6efd",
+      color:"#fff",
+      padding:"5px 12px",
+      borderRadius:"5px",
+      border:"none",
+      cursor:"pointer",
+      marginRight:"8px"
+    }}
+    onClick={() =>
+      handleReplace(item)
+    }
+  >
+    Edit
+  </button>
+
+  <button
+    style={styles.delBtn}
+    onClick={() =>
+      handleDelete(item.id)
+    }
+  >
+    Delete
+  </button>
+
+</td>
 
                 </tr>
 
@@ -417,11 +474,11 @@ export default function NewsUpload() {
           />
 
           <button
-            style={styles.saveBtn}
-            onClick={saveNews}
-          >
-            Save News
-          </button>
+  style={styles.saveBtn}
+  onClick={saveNews}
+>
+  {editingId ? "Update News" : "Save News"}
+</button>
 
           <button
             style={{

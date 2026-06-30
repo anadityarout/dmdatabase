@@ -206,7 +206,57 @@ async (
 
 };
 
+/* ===============================
+   UPDATE PROJECT
+=============================== */
 
+export const updateExpertiseProject =
+async (project: any) => {
+
+  try {
+
+    const res =
+      await fetch(API, {
+
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify({
+
+            action:
+              "updateProject",
+
+            ...project
+
+          })
+
+      });
+
+    if (!res.ok)
+      throw new Error(
+        "Update failed"
+      );
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error(
+      "Update Project Error:",
+      err
+    );
+
+    throw err;
+
+  }
+
+};
 
 /* ===============================
    DELETE PROJECT

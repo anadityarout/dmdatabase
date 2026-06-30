@@ -24,6 +24,8 @@ export default function Team()
 
   const [showForm, setShowForm] =
     useState(false);
+    const [editingId, setEditingId] =
+  useState(null);
 
   const [form, setForm] =
     useState({
@@ -131,7 +133,19 @@ export default function Team()
 
   };
 
+const editMember = (member) => {
 
+  setEditingId(member._id);
+
+  setForm({
+    name: member.name || "",
+    image: member.imageUrl || "",
+    link: member.link || ""
+  });
+
+  setShowForm(true);
+
+};
 
   /* ================= UPLOAD ================= */
 
@@ -157,13 +171,19 @@ export default function Team()
     try
     {
 
-      await postTeam(
+      if (editingId) {
 
-        form.name,
-        form.image,
-        form.link || ""   // 🔥 send empty if no link
+  await deleteTeam(editingId);
 
-      );
+}
+
+await postTeam(
+
+  form.name,
+  form.image,
+  form.link || ""
+
+);
 
       alert(
         "Uploaded successfully"
@@ -178,6 +198,7 @@ export default function Team()
       });
 
       setShowForm(false);
+      setEditingId(null);
 
       loadTeam();
 
@@ -370,11 +391,13 @@ const moveUp = async (index) => {
           }}>
 
             <button
-              style={styles.submit}
-              onClick={submit}
-            >
-              Submit
-            </button>
+  style={styles.submit}
+  onClick={submit}
+>
+  {editingId
+    ? "Update Member"
+    : "Submit"}
+</button>
 
             <button
               style={styles.cancel}
@@ -490,11 +513,23 @@ const moveUp = async (index) => {
   </button>
 
   <button
-    style={styles.delete}
-    onClick={() => remove(t._id)}
-  >
-    Delete
-  </button>
+  style={{
+    background:"#1976d2",
+    color:"#fff",
+    padding:6,
+    marginRight:8
+  }}
+  onClick={() => editMember(t)}
+>
+  Edit
+</button>
+
+<button
+  style={styles.delete}
+  onClick={() => remove(t._id)}
+>
+  Delete
+</button>
 
 </td>
 

@@ -95,7 +95,69 @@ export const addNews = async (
 
 };
 
+/* ===============================
+   UPDATE NEWS
+=============================== */
 
+export const updateNews = async (
+
+  oldId: string,
+
+  news: {
+    title: string,
+    date: string,
+    category: string,
+    description: string,
+    published: string,
+    link?: string,
+    base64: string
+  }
+
+) => {
+
+  try {
+
+    const res = await fetch(API, {
+
+      method: "PUT",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+
+        oldId,
+
+        title: news.title,
+        date: news.date,
+        category: news.category,
+        description: news.description,
+        published: news.published || "",
+        link: news.link || "",
+        base64: news.base64
+
+      })
+
+    });
+
+    if (!res.ok)
+      throw new Error("Update failed");
+
+    const data = await res.json();
+
+    return data;
+
+  }
+  catch (err) {
+
+    console.error("Update News Error:", err);
+
+    throw err;
+
+  }
+
+};
 
 /* ===============================
    DELETE NEWS

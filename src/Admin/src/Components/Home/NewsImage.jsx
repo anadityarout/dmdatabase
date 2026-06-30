@@ -4,7 +4,8 @@ import React, { useEffect, useState } from "react";
 import {
   getNewsImages,
   postNewsImage,
-  deleteNewsImage
+  deleteNewsImage,
+  updateNewsImage
 } from "../../../../network/AwsNewsImage";
 
 
@@ -24,6 +25,7 @@ export default function HomeNewsImage() {
 
   const [loading, setLoading] =
     useState(false);
+    const [editingItem, setEditingItem] = useState(null);
 
 
   const [form, setForm] =
@@ -148,23 +150,45 @@ export default function HomeNewsImage() {
 
       setLoading(true);
 
-      await postNewsImage(
+      if (editingItem) {
 
-        form.image,
+  await updateNewsImage(
 
-        form.title,
+    editingItem.id,
 
-        form.description,
+    form.image,
 
-        form.link,
+    form.title,
 
-        form.date
+    form.description,
 
-      );
+    form.link,
 
-      alert(
-        "Uploaded successfully"
-      );
+    form.date
+
+  );
+
+  alert("Updated Successfully");
+
+} else {
+
+  await postNewsImage(
+
+    form.image,
+
+    form.title,
+
+    form.description,
+
+    form.link,
+
+    form.date
+
+  );
+
+  alert("Uploaded Successfully");
+
+}
 
       setForm({
 
@@ -183,6 +207,7 @@ export default function HomeNewsImage() {
       setShowForm(false);
 
       loadItems();
+      setEditingItem(null);
 
     }
     catch {
@@ -200,7 +225,27 @@ export default function HomeNewsImage() {
 
   };
 
+  const replaceItem = (item) => {
 
+  setEditingItem(item);
+
+  setForm({
+
+    image: item.imageUrl,
+
+    title: item.title,
+
+    description: item.description,
+
+    link: item.link,
+
+    date: item.date
+
+  });
+
+  setShowForm(true);
+
+};
 
   /* ===============================
      DELETE ITEM
@@ -460,7 +505,7 @@ export default function HomeNewsImage() {
               }
 
             >
-              Submit
+              {editingItem ? "Update" : "Submit"}
             </button>
 
 
@@ -470,9 +515,27 @@ export default function HomeNewsImage() {
                 styles.cancelBtn
               }
 
-              onClick={() =>
-                setShowForm(false)
-              }
+              onClick={() => {
+
+  setShowForm(false);
+
+  setEditingItem(null);
+
+  setForm({
+
+    image: "",
+
+    title: "",
+
+    description: "",
+
+    link: "",
+
+    date: ""
+
+  });
+
+}}
 
             >
               Cancel
@@ -633,22 +696,23 @@ export default function HomeNewsImage() {
                     styles.td
                   }>
 
-                    <button
+                    <div style={{ display: "flex", gap: 10 }}>
 
-                      style={
-                        styles.deleteBtn
-                      }
+  <button
+    style={styles.editBtn}
+    onClick={() => replaceItem(item)}
+  >
+    Edit
+  </button>
 
-                      onClick={() =>
-                        deleteItem(
-                          item.id
-                        )
-                      }
+  <button
+    style={styles.deleteBtn}
+    onClick={() => deleteItem(item.id)}
+  >
+    Delete
+  </button>
 
-                    >
-                      Delete
-
-                    </button>
+</div>
 
                   </td>
 

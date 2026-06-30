@@ -32,6 +32,22 @@ export const GetAllProjects = async (cacheOverride) => {
     return normalized;
 }
 
+export const GetProjectById = async (id) => {
+    const projects = await GetAllProjects(false);
+
+    const project = projects.find((p) => p.id === id);
+
+    if (!project) return null;
+
+    return {
+        ...project,
+        metadata:
+            typeof project.metadata === "string"
+                ? JSON.parse(project.metadata)
+                : project.metadata,
+    };
+};
+
 export const StartEditingItem = async (id, metadata, version, action) => {
     console.log("🚨 DEBUG: Creating new project", id);
     
@@ -90,23 +106,51 @@ export const StartEditingItem = async (id, metadata, version, action) => {
     }
 }
 
-export const UpdateItem = async (id, metadata) => {
-    const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/fixtures?id=${id}`, {
-        method: 'POST',
-        mode: 'cors',
-        headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            id: id,
-            metadata: JSON.stringify(metadata),
-            currentUser: "NONE"
-        })
-    });
+ export const UpdateItem = async (
+    id,
+    metadata,
+    version = 0
+) => {
+
+    const payload = {
+        id,
+
+        currentAction: "done",
+
+        currentUser:
+            getValueFromStorage(StorageKeys.userId) ||
+            "temp-user",
+
+        loginToken:
+            getValueFromStorage(StorageKeys.token) ||
+            "temp-token",
+
+        metadata: JSON.stringify(metadata),
+
+        version: Number(version ?? 0),
+    };
+
+    console.log("UPDATE PAYLOAD", payload);
+
+    const response = await fetch(
+        "https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/fixtures",
+        {
+            method: "POST",
+            mode: "cors",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+        }
+    );
+
+    const text = await response.text();
+
+    console.log("UPDATE RESPONSE", text);
 
     return response.ok;
-}
+};
 
 export const DeleteItem = async (id) => {
     const response = await fetch(`https://mmvll0cqfh.execute-api.us-east-1.amazonaws.com/beta/fixtures`, {

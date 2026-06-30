@@ -1,4 +1,4 @@
-// @ts-nocheck
+ // @ts-nocheck
 import React, { useEffect, useState } from "react";
 
 import {
@@ -7,7 +7,8 @@ import {
   uploadFileToS3,
   saveExpertiseProject,
   deleteExpertiseProject,
-  saveProjectOrder
+  saveProjectOrder,
+    updateExpertiseProject,
 } from "../../../../network/AwsExpertise";
 import { saveSeoPages, getSeoPages } from "../../../../network/AwsSeo";
 
@@ -15,6 +16,7 @@ export default function Expertise() {
 
   const [projects, setProjects] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   const [form, setForm] = useState({
   name: "",
@@ -207,6 +209,36 @@ const updateSliderField = (
     return new File([u8arr], name, { type: mime });
 
   };
+  const editProject = (project) => {
+
+  setEditingId(project.id);
+
+  setForm({
+    name: project.name || "",
+    image: project.imageUrl || "",
+
+    secondaryImages:
+      project.secondaryImages?.map(item => ({
+        image: item.image || "",
+        title: item.title || "",
+        description: item.description || ""
+      })) || [],
+
+    category: project.category || "",
+    quality: project.quality || "",
+    tagLine: project.tagLine || "",
+    description: project.description || "",
+    address: project.address || "",
+
+    metaTitle: project.metaTitle || "",
+    metaKeywords: project.metaKeywords || "",
+    metaDescription: project.metaDescription || "",
+
+    status: project.status || "Active"
+  });
+
+  setShowForm(true);
+};
 
   /* ================= SUBMIT ================= */
 
@@ -271,35 +303,49 @@ for (let item of form.secondaryImages) {
 
       /* SAVE PROJECT */
 
-      await saveExpertiseProject({
+      /* SAVE OR UPDATE PROJECT */
 
-        fileName: main.fileName,
+const payload = {
 
-        imageUrl: main.fileUrl,
+  id: editingId,
 
-        secondaryImages: secondaryUrls,
+  fileName: main.fileName,
 
-        name: form.name,
+  imageUrl: main.fileUrl,
 
-        category: form.category,
+  secondaryImages: secondaryUrls,
 
-        quality: form.quality,
+  name: form.name,
 
-        tagLine: form.tagLine,
+  category: form.category,
 
-        description: form.description,
+  quality: form.quality,
 
-        address: form.address,
+  tagLine: form.tagLine,
 
-        metaTitle: form.metaTitle,
+  description: form.description,
 
-        metaKeywords: form.metaKeywords,
+  address: form.address,
 
-        metaDescription: form.metaDescription,   // ⭐ ADD
+  metaTitle: form.metaTitle,
 
-        status: form.status
+  metaKeywords: form.metaKeywords,
 
-      });
+  metaDescription: form.metaDescription,
+
+  status: form.status
+
+};
+
+if (editingId) {
+
+  await updateExpertiseProject(payload);
+
+} else {
+
+  await saveExpertiseProject(payload);
+
+}
 
       /* SAVE SEO DATA TO S3 */
 
@@ -349,6 +395,7 @@ await saveSeoPages(seoList);
       alert("Uploaded Successfully");
 
       setShowForm(false);
+      setEditingId(null);
 
       setForm({
         name: "",
@@ -667,11 +714,11 @@ await saveProjectOrder(
 />
 
           <button
-            style={styles.submitBtn}
-            onClick={submit}
-          >
-            Submit
-          </button>
+  style={styles.submitBtn}
+  onClick={submit}
+>
+  {editingId ? "Update Project" : "Submit"}
+</button>
 
         </div>
 
@@ -737,16 +784,31 @@ await saveProjectOrder(
 
 </td>
 
-<td style={styles.td}>
+ <td style={styles.td}>
 
-                <button
-                  style={styles.deleteBtn}
-                  onClick={() => remove(p.id)}
-                >
-                  Delete
-                </button>
+  <button
+    style={{
+      background: "#1976d2",
+      color: "#fff",
+      border: "none",
+      padding: "6px 12px",
+      borderRadius: 6,
+      marginRight: 8,
+      cursor: "pointer"
+    }}
+    onClick={() => editProject(p)}
+  >
+    Edit
+  </button>
 
-              </td>
+  <button
+    style={styles.deleteBtn}
+    onClick={() => remove(p.id)}
+  >
+    Delete
+  </button>
+
+</td>
 
             </tr>
 

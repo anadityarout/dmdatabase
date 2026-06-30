@@ -1,10 +1,11 @@
-// @ts-nocheck
+ // @ts-nocheck
 import React, { useEffect, useState } from "react";
 
 import {
   getAboutLeaders,
   postAboutLeader,
-  deleteAboutLeader
+  deleteAboutLeader,
+    updateAboutLeader
 } from "../../../../network/AwsAbout";
 
 export default function About() {
@@ -12,6 +13,7 @@ export default function About() {
   const [leaders, setLeaders] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   const [form, setForm] = useState({
     image: "",
@@ -111,17 +113,37 @@ export default function About() {
 
       setLoading(true);
 
-      await postAboutLeader(
+      if (editingId) {
 
-        form.image,
-        form.name,
-        form.description,
-        form.designation,
-        form.linkedin
+  if (editingId) {
 
-      );
+  console.log("Editing ID:", editingId);
+  console.log("Image:", form.image.substring(0, 50));
 
-      alert("Leader saved");
+  await updateAboutLeader(
+    editingId,
+    form.image,
+    form.name,
+    form.description,
+    form.designation,
+    form.linkedin
+  );
+
+  alert("Leader updated");
+}
+
+} else {
+
+  await postAboutLeader(
+    form.image,
+    form.name,
+    form.description,
+    form.designation,
+    form.linkedin
+  );
+
+  alert("Leader saved");
+}
 
       setForm({
 
@@ -296,7 +318,13 @@ Image size should be : 550px × 610px
               onClick={submitLeader}
               disabled={loading}
             >
-              {loading ? "Saving..." : "Submit"}
+              {
+  loading
+    ? "Saving..."
+    : editingId
+    ? "Update"
+    : "Submit"
+}
             </button>
 
             <button
@@ -409,13 +437,33 @@ Image size should be : 550px × 610px
                   <td style={styles.td}>
 
                     <button
-                      style={styles.deleteBtn}
-                      onClick={() =>
-                        deleteLeader(item.id)
-                      }
-                    >
-                      Delete
-                    </button>
+  style={styles.editBtn}
+  onClick={() => {
+
+    setForm({
+      image: item.imageUrl,
+      name: item.name,
+      description: item.description,
+      designation: item.designation,
+      linkedin: item.linkedin || ""
+    });
+
+    setEditingId(item.id);
+    setShowForm(true);
+
+  }}
+>
+  Edit
+</button>
+
+<button
+  style={styles.deleteBtn}
+  onClick={() =>
+    deleteLeader(item.id)
+  }
+>
+  Delete
+</button>
 
                   </td>
 

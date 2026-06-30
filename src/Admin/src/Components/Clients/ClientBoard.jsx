@@ -1,16 +1,18 @@
 // @ts-nocheck
 import React, { useEffect, useState } from "react";
 
-import {
+ import {
   getClients,
   addClient,
-  deleteClient
+  deleteClient,
+  updateClient
 } from "../../../../network/AwsClient";
 
 export default function ClientBoard() {
 
   const [clients, setClients] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   const [form, setForm] = useState({
     name: "",
@@ -91,7 +93,19 @@ export default function ClientBoard() {
 
   };
 
+const handleReplace = (client) => {
 
+  setEditingId(client._id);
+
+  setForm({
+    name: client.name,
+    link: client.link,
+    category: client.category,
+    logo: client.imageUrl
+  });
+
+  setShowForm(true);
+};
 
   /* ================= ADD CLIENT ================= */
 
@@ -109,16 +123,33 @@ export default function ClientBoard() {
 
     try {
 
-      await addClient({
+      if (editingId) {
 
-        name: form.name,
-        link: form.link,
-        category: form.category,
-        base64: form.logo
+  await updateClient(
+    editingId,
+    {
+      name: form.name,
+      link: form.link,
+      category: form.category,
+      base64: form.logo
+    }
+  );
 
-      });
+  alert("Client replaced successfully");
 
-      alert("Client uploaded successfully");
+} else {
+
+  await addClient({
+
+    name: form.name,
+    link: form.link,
+    category: form.category,
+    base64: form.logo
+
+  });
+
+  alert("Client uploaded successfully");
+}
 
       setForm({
         name: "",
@@ -128,6 +159,7 @@ export default function ClientBoard() {
       });
 
       setShowForm(false);
+      setEditingId(null);
 
       loadClients();
 
@@ -355,15 +387,32 @@ export default function ClientBoard() {
                   </td>
 
                   <td style={styles.td}>
-                    <button
-                      onClick={() =>
-                        handleDelete(c._id)
-                      }
-                      style={styles.deleteBtn}
-                    >
-                      Delete
-                    </button>
-                  </td>
+
+  <button
+    onClick={() => handleReplace(c)}
+    style={{
+      background: "#1976d2",
+      color: "#fff",
+      border: "none",
+      padding: "6px 12px",
+      borderRadius: "4px",
+      cursor: "pointer",
+      marginRight: "8px"
+    }}
+  >
+    Replace
+  </button>
+
+  <button
+    onClick={() =>
+      handleDelete(c._id)
+    }
+    style={styles.deleteBtn}
+  >
+    Delete
+  </button>
+
+</td>
 
                 </tr>
 

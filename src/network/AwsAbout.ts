@@ -67,7 +67,52 @@ export const postAboutLeader =
 
 };
 
+/* ===============================
+   UPDATE LEADER
+=============================== */
+export const updateAboutLeader =
+  async (
+    id: string,
+    imageBase64: string,
+    name: string,
+    description: string,
+    designation: string,
+    linkedin: string
+  ) => {
 
+  const res =
+    await fetch(
+      `${API}/${id}`,
+      {
+
+        method: "PUT",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body: JSON.stringify({
+
+          imageBase64,
+          name,
+          description,
+          designation,
+          linkedin
+
+        })
+
+      }
+    );
+
+  if (!res.ok)
+    throw new Error(
+      "Update failed"
+    );
+
+  return await res.json();
+
+};
 
 /* ===============================
    DELETE LEADER

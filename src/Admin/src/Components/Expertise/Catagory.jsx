@@ -1,10 +1,11 @@
 // @ts-nocheck
 import React, { useEffect, useState } from "react";
 
-import {
+ import {
   getCategories,
   postCategory,
-  deleteCategory
+  deleteCategory,
+  updateCategory
 } from "../../../../network/AwsCategory";
 
 
@@ -18,6 +19,9 @@ export default function Category() {
 
   const [loading, setLoading] =
     useState(false);
+
+    const [editingId, setEditingId] =
+  useState(null);
 
   const categoryOptions = [
 
@@ -174,17 +178,26 @@ export default function Category() {
 
       setLoading(true);
 
-      await postCategory(
+      if (editingId) {
 
-        form.image,
+  await updateCategory(
+    editingId,
+    form.image,
+    form.name
+  );
 
-        form.name
+  alert("Category updated");
 
-      );
+} else {
 
-      alert(
-        "Category uploaded"
-      );
+  await postCategory(
+    form.image,
+    form.name
+  );
+
+  alert("Category uploaded");
+
+}
 
       setForm({
 
@@ -367,7 +380,11 @@ export default function Category() {
                 submit
               }
             >
-              Submit
+              {
+  editingId
+    ? "Update"
+    : "Submit"
+}
             </button>
 
 
@@ -510,17 +527,34 @@ export default function Category() {
                   }>
 
                     <button
-                      style={
-                        styles.delete
-                      }
-                      onClick={() =>
-                        remove(
-                          c._id
-                        )
-                      }
-                    >
-                      Delete
-                    </button>
+  style={styles.edit}
+  onClick={() => {
+
+    setForm({
+
+      name: c.name,
+
+      image: c.imageUrl
+
+    });
+
+    setEditingId(c._id);
+
+    setShowForm(true);
+
+  }}
+>
+  Edit
+</button>
+
+<button
+  style={styles.delete}
+  onClick={() =>
+    remove(c._id)
+  }
+>
+  Delete
+</button>
 
                   </td>
 

@@ -88,7 +88,57 @@ export const addClient = async (
 };
 
 
+/* ===============================
+   UPDATE CLIENT
+=============================== */
+export const updateClient = async (
+  oldId: string,
+  client: {
+    name: string,
+    link: string,
+    category: string,
+    base64: string
+  }
+) => {
 
+  try {
+
+    const res = await fetch(API, {
+
+      method: "PUT",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+
+        oldId,
+
+        name: client.name,
+        link: client.link,
+        category: client.category,
+        base64: client.base64
+
+      })
+
+    });
+
+    if (!res.ok)
+      throw new Error("Update failed");
+
+    return await res.json();
+
+  }
+  catch (err) {
+
+    console.error("Update Client Error:", err);
+
+    throw err;
+
+  }
+
+};
 /* ===============================
    DELETE CLIENT
 =============================== */

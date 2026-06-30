@@ -449,10 +449,36 @@ const [pastedTo, setPastedTo] = useState(null);
         metadata = cachedMetadata.projectName === id ? cachedMetadata : metadata;
 
         setFormData(metadata);
+        if (!metadata.areas) {
+    metadata.areas = {
+        keys: [],
+        values: {},
+    };
+}
+
+metadata.areas.keys.forEach((area) => {
+    if (!metadata.areas.values[area]) {
+        metadata.areas.values[area] = {};
+    }
+
+    if (!metadata.areas.values[area].fixtures) {
+        metadata.areas.values[area].fixtures = {
+            keys: [],
+            values: {},
+        };
+    }
+});
         setSelectedProject(id);
         setSelectedArea(selectedAreaName);
         localStorage.setItem("selectedArea", selectedAreaName);
-        setSelectedFixture(metadata.areas?.values[selectedAreaName]?.fixtures.keys[0] ?? "");
+        const fixtures =
+    metadata?.areas?.values?.[selectedAreaName]?.fixtures;
+
+setSelectedFixture(
+    fixtures?.keys?.length
+        ? fixtures.keys[0]
+        : ""
+);
 
         setKey(key + 1)
     }
@@ -485,8 +511,17 @@ const handleFieldChange = (field, value) => {
     setKey(k => k + 1);
 };
    
-const handleAreaChange = (field, value) => {
+ const handleAreaChange = (field, value) => {
     if (!selectedArea) return;
+
+    if (!formData.areas.values[selectedArea]) {
+        formData.areas.values[selectedArea] = {
+            fixtures: {
+                keys: [],
+                values: {}
+            }
+        };
+    }
 
     formData.areas.values[selectedArea][field] = value;
 
@@ -500,9 +535,7 @@ const handleAreaChange = (field, value) => {
         JSON.stringify(formData)
     );
 
-    context.setCurrentState(
-        projects.current[selectedProject]
-    );
+    context.setCurrentState(projects.current[selectedProject]);
 };
 
     const handleProjectChange = (field, value) => {

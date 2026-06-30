@@ -91,6 +91,57 @@ async (
 
 };
 
+/* ===============================
+UPDATE CATEGORY
+=============================== */
+export const updateCategory =
+async (
+key: string,
+imageBase64: string,
+name: string
+) => {
+
+const res =
+await fetch(
+
+
+  `${API}?key=${encodeURIComponent(key)}`,
+
+  {
+
+    method: "PUT",
+
+    headers: {
+      "Content-Type":
+        "application/json"
+    },
+
+    body:
+      JSON.stringify({
+
+        name,
+
+        base64:
+          imageBase64,
+
+        fileType:
+          "image/jpeg"
+
+      })
+
+  }
+
+);
+
+if (!res.ok)
+throw new Error(
+"Update failed"
+);
+
+return await res.json();
+
+};
+
 
 /* ===============================
    DELETE CATEGORY
